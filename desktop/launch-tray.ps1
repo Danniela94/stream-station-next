@@ -12,6 +12,18 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+$trayMutex = New-Object System.Threading.Mutex($false, 'Local\StreamStationNextTray')
+$ownsTrayMutex = $false
+try {
+  $ownsTrayMutex = $trayMutex.WaitOne(0)
+} catch [System.Threading.AbandonedMutexException] {
+  $ownsTrayMutex = $true
+}
+if (-not $ownsTrayMutex) {
+  $trayMutex.Dispose()
+  exit 0
+}
+
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $serverScript = Join-Path $projectRoot 'server.mjs'
 $nodePath = $null
@@ -286,4 +298,6 @@ try {
   $statusTimer.Dispose()
   $tray.Dispose()
   $menu.Dispose()
+  if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
+  $trayMutex.Dispose()
 }
