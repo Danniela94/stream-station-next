@@ -130,6 +130,42 @@ export function createSs550WindowsHidWakeClearBrightnessSequenceCandidate(bright
   ];
 }
 
+export function createSs550BrightnessSequence(brightnessPercent) {
+  if (!Number.isFinite(brightnessPercent) || brightnessPercent < 0 || brightnessPercent > 100) {
+    throw new RangeError('Brightness must be between 0 and 100.');
+  }
+  const brightness = Math.trunc(brightnessPercent * 0.64);
+  return [
+    createSs550CommandPacket(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])), // DIS / wake display
+    createSs550CommandPacket(new Uint8Array([0x4c, 0x49, 0x47, 0x00, 0x00, brightness])), // LIG
+  ];
+}
+
+export function createSs550WindowsHidBrightnessSequenceCandidate(brightnessPercent) {
+  if (!Number.isFinite(brightnessPercent) || brightnessPercent < 0 || brightnessPercent > 100) {
+    throw new RangeError('Brightness must be between 0 and 100.');
+  }
+  const brightness = Math.trunc(brightnessPercent * 0.64);
+  return [
+    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])),
+    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x4c, 0x49, 0x47, 0x00, 0x00, brightness])),
+  ];
+}
+
+export function createSs550ClearAllSequence() {
+  return [
+    createSs550CommandPacket(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])), // DIS
+    createSs550CommandPacket(new Uint8Array([0x43, 0x4c, 0x45, 0x00, 0x00, 0x00, 0xff])), // CLE all
+  ];
+}
+
+export function createSs550WindowsHidClearAllSequenceCandidate() {
+  return [
+    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])),
+    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x43, 0x4c, 0x45, 0x00, 0x00, 0x00, 0xff])),
+  ];
+}
+
 // Verified read-only on SS-550 0200:1000. Unknown reports remain undecoded.
 export function decodeSs550InputReport({ vendorId, productId, reportId, bytes }) {
   if (vendorId !== SS550_CONFIRMED_DEVICE.vendorId

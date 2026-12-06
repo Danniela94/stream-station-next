@@ -16,7 +16,8 @@ const words = {
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Puedes enviar una tecla o aplicar las imágenes configuradas de esta página; las teclas vacías quedan intactas. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Aplicar página', sendingPageImages: 'Enviando página…', confirmSendPageImages: 'Se enviarán {count} teclas configuradas de la página «{page}». Sus imágenes físicas actuales se reemplazarán. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Informes HID enviados a la tecla {key} · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
-    hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1; faltan imágenes reales de perfil y brillo. Stream Station original puede reescribir o vaciar teclas al cambiar su hoja; evita que ambas aplicaciones escriban al SS-550 a la vez.', testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
+    hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. El brillo está disponible, pero requiere comprobarse en el hardware. Evita que Stream Station original y Next escriban a la vez.', deviceBrightness: 'Brillo del SS-550', deviceBrightnessDesc: 'Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.', applyDeviceBrightness: 'Aplicar brillo', brightnessSent: 'Comando de brillo enviado · comprueba la pantalla física', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
+    testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Actualizar imágenes al cambiar de página', autoPageImagesDesc: 'Al cambiar de página, reemplaza las imágenes de las teclas configuradas del SS-550. Las teclas vacías no se modifican.', confirmEnableAutoPageImages: 'Al cambiar de página, se reemplazarán sin otra confirmación las imágenes de las teclas configuradas. ¿Activar actualización automática?', autoPageImagesOn: 'Actualización automática de imágenes activada', autoPageImagesOff: 'Actualización automática de imágenes desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
@@ -44,7 +45,8 @@ const words = {
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. You can send one key or apply configured images on this page; empty keys stay unchanged. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Apply page', sendingPageImages: 'Sending page…', confirmSendPageImages: '{count} configured keys on “{page}” will be sent. Their current device images will be replaced. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'HID reports sent to key {key} · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
-    hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys, and every key still registered presses. Next page sync was physically confirmed on key 1; real profile images and brightness remain unverified. Stream Station original can rewrite or clear keys when its page changes; do not let both apps write to the SS-550 at the same time.', testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
+    hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Brightness control is available but still needs a hardware check. Do not let Stream Station original and Next write at the same time.', deviceBrightness: 'SS-550 brightness', deviceBrightnessDesc: 'Set the backlight from 0 to 100%. The device command maps this to its 0–64 range.', applyDeviceBrightness: 'Apply brightness', brightnessSent: 'Brightness command sent · check the physical display', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
+    testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Update images when changing pages', autoPageImagesDesc: 'When you change pages, replace the configured key images on the SS-550. Empty keys remain unchanged.', confirmEnableAutoPageImages: 'When changing pages, configured key images will be replaced without another prompt. Enable automatic updates?', autoPageImagesOn: 'Automatic image updates enabled', autoPageImagesOff: 'Automatic image updates disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
@@ -567,6 +569,9 @@ function updateDeviceOutputButtons() {
   const configuredCount = (currentPage()?.buttons || []).filter(Boolean).length;
   const sendImageButton = document.querySelector('#sendKeyImageButton');
   const testButton = document.querySelector('#testPendingKeysButton');
+  const brightnessInput = document.querySelector('#deviceBrightness');
+  const brightnessButton = document.querySelector('#applyDeviceBrightnessButton');
+  const clearDeviceButton = document.querySelector('#clearDeviceKeysButton');
   if (sendImageButton) {
     sendImageButton.textContent = t('sendKeyImage');
     sendImageButton.disabled = !connected || state.deviceOutputBusy;
@@ -578,6 +583,52 @@ function updateDeviceOutputButtons() {
   if (testButton) {
     testButton.textContent = t(state.deviceOutputBusy ? 'sendingTestImages' : 'testPendingKeys');
     testButton.disabled = !connected || state.deviceOutputBusy;
+  }
+  if (brightnessInput) brightnessInput.disabled = !connected || state.deviceOutputBusy;
+  if (brightnessButton) brightnessButton.disabled = !connected || state.deviceOutputBusy;
+  if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
+}
+
+async function postDeviceCommand(path, payload) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'device_command_failed');
+  return result;
+}
+
+async function applyDeviceBrightness() {
+  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
+  const brightness = Number(document.querySelector('#deviceBrightness').value);
+  state.deviceOutputBusy = true;
+  updateDeviceOutputButtons();
+  try {
+    await postDeviceCommand('/api/device/brightness', { brightness });
+    showToast(t('brightnessSent'));
+  } catch {
+    showToast(t('deviceCommandFailed'));
+  } finally {
+    state.deviceOutputBusy = false;
+    updateDeviceOutputButtons();
+  }
+}
+
+async function clearDeviceKeys() {
+  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
+  if (!window.confirm(t('confirmClearDeviceKeys'))) return;
+  state.deviceOutputBusy = true;
+  updateDeviceOutputButtons();
+  try {
+    await postDeviceCommand('/api/device/clear', { confirmed: true });
+    showToast(t('deviceCleared'));
+  } catch {
+    showToast(t('deviceCommandFailed'));
+  } finally {
+    state.deviceOutputBusy = false;
+    updateDeviceOutputButtons();
   }
 }
 
@@ -1602,6 +1653,11 @@ async function init() {
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
   document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
   document.querySelector('#testPendingKeysButton').addEventListener('click', sendPendingKeyTests);
+  document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
+    document.querySelector('#deviceBrightnessValue').value = `${event.target.value} %`;
+  });
+  document.querySelector('#applyDeviceBrightnessButton').addEventListener('click', applyDeviceBrightness);
+  document.querySelector('#clearDeviceKeysButton').addEventListener('click', clearDeviceKeys);
   document.querySelector('#newProfileButton').addEventListener('click', () => {
     const input = document.querySelector('#profileInput');
     input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';

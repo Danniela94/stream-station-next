@@ -6,7 +6,11 @@ import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promis
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSs550WindowsHidImageSequenceCandidate } from './device/ss550-protocol.js';
+import {
+  createSs550WindowsHidBrightnessSequenceCandidate,
+  createSs550WindowsHidClearAllSequenceCandidate,
+  createSs550WindowsHidImageSequenceCandidate,
+} from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -853,6 +857,56 @@ async function sendDeviceImage(request, response) {
   }
 }
 
+async function sendDeviceCommand(request, response, createReports, successPayload = {}) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (deviceHostState !== 'connected') {
+    sendJson(response, 409, { error: 'device_not_connected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request, 4096);
+    const reports = createReports(payload);
+    if (!Array.isArray(reports) || reports.length === 0) throw new Error('empty_device_command');
+    const queuedSequence = deviceOutputQueue.then(async () => {
+      for (const report of reports) await writeDeviceReport(Buffer.from(report));
+    });
+    deviceOutputQueue = queuedSequence.catch(() => {});
+    await queuedSequence;
+    sendJson(response, 200, { ok: true, reports: reports.length, ...successPayload(payload) });
+  } catch (error) {
+    const clientError = error instanceof RangeError || error.message === 'clear_confirmation_required';
+    const status = error.message === 'request_too_large' ? 413
+      : error.message === 'device_not_connected' ? 409
+        : error instanceof SyntaxError || clientError ? 400
+          : 502;
+    sendJson(response, status, { error: error.message || 'device_command_failed' });
+  }
+}
+
+async function setDeviceBrightness(request, response) {
+  await sendDeviceCommand(request, response, (payload) => {
+    const brightness = payload?.brightness;
+    if (!Number.isInteger(brightness) || brightness < 0 || brightness > 100) {
+      throw new RangeError('invalid_brightness');
+    }
+    return createSs550WindowsHidBrightnessSequenceCandidate(brightness);
+  }, (payload) => ({ brightness: payload.brightness }));
+}
+
+async function clearDeviceKeys(request, response) {
+  await sendDeviceCommand(request, response, (payload) => {
+    if (payload?.confirmed !== true) throw new Error('clear_confirmation_required');
+    return createSs550WindowsHidClearAllSequenceCandidate();
+  }, () => ({ cleared: true }));
+}
+
 async function importLegacyProfile(request, response) {
   const chunks = [];
   let size = 0;
@@ -1000,6 +1054,14 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/device/image') {
     await sendDeviceImage(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/brightness') {
+    await setDeviceBrightness(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/clear') {
+    await clearDeviceKeys(request, response);
     return;
   }
   if (request.method === 'POST' && pathname === '/api/import-streamdock-profile') {

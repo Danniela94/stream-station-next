@@ -642,6 +642,26 @@ button{
   border-radius:7px;
   padding:8px 10px;
   font-size:11px}
+.device-setting-control{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  flex:0 0 auto}
+.device-setting-control input[type="range"]{
+  width:110px;
+  accent-color:var(--accent)}
+.device-setting-control output{
+  width:34px;
+  color:var(--muted);
+  font-size:11px;
+  text-align:right}
+.danger-button{
+  border-color:#8c4750;
+  color:#ffb1b8}
+.danger-button:hover{
+  background:#53272e}
 .setting-toggle{
   width:17px;
   height:17px;
