@@ -21,7 +21,7 @@ export const SS550_PHYSICAL_KEY_BY_INPUT_CODE = Object.freeze(
 );
 
 // Candidate image-slot order published by the Redragon SS-550 community driver.
-// Keep physical keys and firmware image slots separate; only slots 1 and 2
+// Keep physical keys and firmware image slots separate; slots 1, 2 and 3
 // have been confirmed on hardware so far.
 const referenceImageSlotByPhysicalKey = [
   null,
