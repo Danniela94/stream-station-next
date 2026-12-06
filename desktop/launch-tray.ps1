@@ -80,10 +80,14 @@ $startInfo.WorkingDirectory = $projectRoot
 $startInfo.UseShellExecute = $false
 $startInfo.CreateNoWindow = $true
 $startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+$startInfo.RedirectStandardOutput = $true
+$startInfo.RedirectStandardError = $true
 $startInfo.EnvironmentVariables['STREAM_STATION_PORT'] = [string]$Port
 $startInfo.EnvironmentVariables['STREAM_STATION_SHUTDOWN_TOKEN'] = $shutdownToken
 
 $serverProcess = [System.Diagnostics.Process]::Start($startInfo)
+$serverStdout = $serverProcess.StandardOutput.ReadToEndAsync()
+$serverStderr = $serverProcess.StandardError.ReadToEndAsync()
 $ready = $false
 $deadline = [DateTime]::UtcNow.AddSeconds(12)
 while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
@@ -96,8 +100,20 @@ while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
   }
 }
 if (-not $ready) {
-  if (-not $serverProcess.HasExited) { $serverProcess.Kill() }
-  [System.Windows.Forms.MessageBox]::Show('No se pudo iniciar el servidor local. Comprueba que el puerto no esté ocupado.', 'Stream Station Next') | Out-Null
+  $serverExited = $serverProcess.HasExited
+  if (-not $serverExited) {
+    $serverProcess.Kill()
+    $null = $serverProcess.WaitForExit(4000)
+  }
+  $exitCode = if ($serverExited) { [string]$serverProcess.ExitCode } else { 'sin respuesta tras detenerlo' }
+  $output = @($serverStdout.GetAwaiter().GetResult(), $serverStderr.GetAwaiter().GetResult()) -join "`r`n"
+  $logDirectory = Join-Path $env:LOCALAPPDATA 'Stream Station Next\logs'
+  $null = New-Item -ItemType Directory -Path $logDirectory -Force
+  $logPath = Join-Path $logDirectory 'server-startup.log'
+  $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`nNode: $nodePath`r`nServidor: $serverScript`r`nPuerto: $Port`r`nCódigo de salida: $exitCode`r`n`r`n$output"
+  [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
+  $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
+  [System.Windows.Forms.MessageBox]::Show("No se pudo iniciar el servidor local. Comprueba que el puerto no esté ocupado.`r`nRegistro: $logPath$details", 'Stream Station Next') | Out-Null
   exit 1
 }
 
