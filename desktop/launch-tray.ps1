@@ -15,7 +15,6 @@ Add-Type -AssemblyName System.Drawing
 $windowControllerSource = @'
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -28,7 +27,6 @@ namespace StreamStationNext {
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
@@ -38,14 +36,12 @@ namespace StreamStationNext {
       EnumWindows(delegate(IntPtr window, IntPtr parameter) {
         if (!IsWindowVisible(window)) return true;
         var title = new System.Text.StringBuilder(256);
-        if (GetWindowText(window, title, title.Capacity) == 0 || title.ToString() != "Stream Station Next") return true;
-        uint processId;
-        GetWindowThreadProcessId(window, out processId);
-        try {
-          using (var process = Process.GetProcessById((int)processId)) {
-            if (String.Equals(process.ProcessName, "msedge", StringComparison.OrdinalIgnoreCase)) found.Add(window);
-          }
-        } catch { }
+        if (GetWindowText(window, title, title.Capacity) == 0) return true;
+        var windowTitle = title.ToString();
+        if (windowTitle == "Stream Station Next" ||
+            windowTitle == "Stream Station Next - Brave" ||
+            windowTitle == "Stream Station Next - Google Chrome" ||
+            windowTitle == "Stream Station Next - Microsoft Edge") found.Add(window);
         return true;
       }, IntPtr.Zero);
       return found;
@@ -177,25 +173,34 @@ try {
 if (-not $ready) {
   $firstPort = $Port
   $availablePort = $false
-  while ($Port -le 4190) {
-    $candidateUrl = "http://127.0.0.1:$Port"
+
+  # Prefer any valid Next host in the range before starting a second server on
+  # a lower, currently free port. Otherwise stale hosts create parallel apps.
+  for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
+    $candidateUrl = "http://127.0.0.1:$candidatePort"
     try {
       $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
       if (Test-NextServerStatus $candidateStatus) {
         $existingStatus = $candidateStatus
         $serverUrl = $candidateUrl
+        $Port = $candidatePort
         $ready = $true
         break
       }
     } catch { }
-
-    if (Test-LocalPortAvailable $Port) {
-      $serverUrl = $candidateUrl
-      $availablePort = $true
-      break
-    }
-    $Port++
   }
+
+  if (-not $ready) {
+    for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
+      if (Test-LocalPortAvailable $candidatePort) {
+        $Port = $candidatePort
+        $serverUrl = "http://127.0.0.1:$candidatePort"
+        $availablePort = $true
+        break
+      }
+    }
+  }
+
   if (-not $ready -and -not $availablePort) {
     [System.Windows.Forms.MessageBox]::Show('No hay un puerto local disponible entre 4174 y 4190.', 'Stream Station Next') | Out-Null
     exit 1
