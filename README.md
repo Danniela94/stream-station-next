@@ -1,0 +1,47 @@
+# Stream Station Next
+
+Prototipo local para reemplazar Stream Station en Windows, empezando por el SS-550. No depende de paquetes externos: requiere Node.js 18 o posterior para servir la interfaz en `localhost`.
+
+## Ejecutar
+
+1. Abre una terminal en esta carpeta.
+2. Ejecuta `node server.mjs`.
+3. Abre `http://localhost:4174` en Edge, Chrome o Brave.
+
+Los perfiles se guardan en IndexedDB del navegador (con respaldo compatible en `localStorage`). El idioma se guarda en una preferencia JSON versionada; también se leen las preferencias antiguas `es`/`en` y se recupera español si el dato está dañado o el almacenamiento no está disponible. Se puede exportar un perfil o crear un respaldo JSON con todos los perfiles y el idioma; importar ese respaldo añade sus perfiles a los actuales y activa el perfil que estaba seleccionado al exportarlo. El importador `.streamDockProfile` conserva el manifiesto, las acciones originales y los recursos de imagen referenciados.
+
+## Estado actual
+
+- Interfaz localizable en español e inglés, con selector persistente.
+- Vista simulada del SS-550 de 15 teclas y cinco páginas.
+- Catálogo de acciones leído desde `plugins/core.json`; etiquetas ES/EN de 97 acciones conocidas de Stream Station en `plugins/legacy-labels.json`.
+- Asignación de acciones, edición de título y parámetros declarativos ES/EN; gestión visible de perfiles (seleccionar, renombrar, eliminar con confirmación), crear páginas e importar/exportar perfiles o respaldos completos.
+- Editor de imagen por tecla para PNG/JPEG/GIF/WebP de hasta 8 MB, con vista previa y almacenamiento dentro del perfil; al exportar perfil o respaldo completo, la imagen viaja junto con la configuración.
+- Prueba manual explícita de abrir aplicación/archivo, URL, atajo y texto. La preferencia «Acciones desde teclas físicas» permite ejecutar estas cuatro acciones en SS-550: viene desactivada y requiere conexión HID y la página abierta. El servidor no invoca una shell y el perfil importado no se ejecuta al cargarlo.
+- Importación de `.streamDockProfile` ZIP y carpetas personales `.sdProfile`: permite seleccionar la carpeta `profiles` de Stream Dock e importa cada paquete principal por separado, conservando páginas anidadas y recursos en un ZIP original descargable. Los campos comunes de Abrir, Sitio web y Atajo se adaptan al editor interno; los atajos no reconocidos permanecen intactos en los datos originales. Los títulos predeterminados usan el idioma actual y los títulos personalizados se conservan. PNG/JPEG/GIF se muestran en el perfil; `.mbg` se conserva sin decodificar. Los subperfiles de contexto que el editor aún no modela permanecen dentro del paquete original. El paquete original descargado no incluye los cambios editados en la app; estos se guardan en el perfil JSON. Las acciones físicas solo admiten Abrir, Sitio web, Atajo y Escribir texto; el envío de imágenes y la ejecución de otras acciones aún no están implementados.
+- Diagnóstico WebHID de solo lectura para `0200:1000` y `0200:3000`: muestra colecciones, tamaños de informes y los últimos 24 informes completos; **Copiar diagnóstico** copia a solicitud un JSON con esa información al portapapeles. No incluye perfiles ni envía comandos o datos fuera de la app.
+- Conversor independiente de imagen de perfil a JPEG 100×100 con recorte central y rotación de 180°, según la referencia SS-550; está preparado para la futura ruta de salida, pero no conectado al hardware.
+- Lectura real confirmada para SS-550 `0200:1000`: colección `0xFFA0/0x0001`, informes WebHID de 512 bytes de datos con ID `0x00` separado. Se pulsaron y liberaron individualmente las 15 teclas con Stream Station abierta. La cabecera `41 43 4B 00 00 4F 4B 00 00` precede el código de posición `01`–`0F` en byte 9 y el estado `01` (presionada) / `00` (liberada) en byte 10. El mapa físico completo está documentado en `device/README.md`; no se han enviado informes de salida. La asignación física del perfil puede ejecutar Abrir, Sitio web, Atajo y Escribir texto con autorización explícita en Ajustes; requiere que el navegador siga abierto.
+- La biblioteca nativa instalada contiene nombres de paquetes de handshake, heartbeat, pantalla, brillo y ajustes, además de señales de ACK, reintento y transferencia fragmentada. Esta evidencia es genérica de varios modelos y no se toma aún como el protocolo confirmado del SS-550.
+
+## Arquitectura prevista
+
+- `ui/`: aplicación web local, perfiles y localización.
+- `plugins/`: manifiestos de acciones que amplían el catálogo.
+- `device/`: controlador HID y geometrías por modelo, separado de la UI. Existe una implementación comunitaria abierta y con licencia MIT que declara funcionar con SS-550 `0200:1000`; se usará como referencia técnica, con verificación propia en Windows antes de habilitar escritura.
+- `profiles/`: modelo interno, almacenamiento IndexedDB y adaptadores de importación/exportación de perfiles.
+- `server.mjs`: servidor loopback, importador de perfiles y ejecución local acotada por origen y tipo de acción.
+
+La app de escritorio final debe ocultar la ventana a la bandeja al cerrarla y mantener vivo el controlador HID dentro del proceso residente; «Salir» desconectará el hardware. La referencia abierta específica para SS-550 sigue ese ciclo de vida: su README indica que el hilo de teclas vive en el proceso de la GUI. El prototipo WebHID actual es solo de diagnóstico y se cierra al salir de la página.
+
+WebHID requiere Edge, Chrome o Brave en `localhost`. El permiso se solicita al pulsar **Conectar SS-550**. Este modo de diagnóstico abre el dispositivo para leer descriptores e informes de entrada y lo cierra al salir de la página; **Copiar diagnóstico** requiere una pulsación explícita y copia solo al portapapeles local. No escribe en el dispositivo. El protocolo de salida para teclas/brillo sigue pendiente de validación en Windows con el SS-550 conectado. El driver comunitario Redragon confirma `0200:1000`; el identificador V3 se mantiene como compatibilidad candidata hasta identificar el equipo concreto.
+
+## Referencias de compatibilidad
+
+- [Documentación del SDK de plugins de MiraBox](https://github.com/MiraboxSpace/StreamDock-Plugin-SDK)
+- [Notas públicas de protocolo de un driver comunitario para un clon MiraBox/HOTSPOTEK](https://github.com/stevemurr/streamdock)
+- [Driver comunitario de Redragon SS-550](https://github.com/Rene-Kuhm/redragon-streamdeck-linux)
+- [Plugin OpenDeck con soporte SS-550 y SS-550 V3](https://github.com/MMonkeyKiller/opendeck-ss550)
+- [WebHID en MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API)
+
+El controlador comunitario de MiraBox documenta `0x5548:0x1000` para otro modelo; no se reutiliza esa identificación para Redragon. El driver [Redragon Stream Deck for Linux](https://github.com/Rene-Kuhm/redragon-streamdeck-linux) declara soporte del SS-550 `0200:1000` y licencia MIT. Su README dice que cerrar oculta la ventana a la bandeja y el hilo de control vive en el proceso de la GUI; sirve como referencia de comportamiento y protocolo para orientar el port a Windows. El informe de salida deberá validarse localmente antes de usarlo.

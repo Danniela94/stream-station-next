@@ -1,0 +1,588 @@
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { inflateRawSync } from 'node:zlib';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
+const host = '127.0.0.1';
+const port = Number(process.env.STREAM_STATION_PORT || 4174);
+const types = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['.svg', 'image/svg+xml'],
+]);
+
+function extractZipFile(buffer, wantedName) {
+  const min = Math.max(0, buffer.length - 65_557);
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= min; i -= 1) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('No se encontró la tabla del paquete ZIP.');
+
+  const entries = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  for (let i = 0; i < entries; i += 1) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error('Índice ZIP no válido.');
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLength).toString('utf8');
+    if (name === wantedName) {
+      if (buffer.readUInt32LE(localOffset) !== 0x04034b50) throw new Error('Entrada ZIP no válida.');
+      const localNameLength = buffer.readUInt16LE(localOffset + 26);
+      const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const compressed = buffer.subarray(start, start + compressedSize);
+      if (method === 0) return compressed;
+      if (method === 8) return inflateRawSync(compressed, { maxOutputLength: 32 * 1024 * 1024 });
+      throw new Error(`Método de compresión ZIP no compatible: ${method}`);
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return null;
+}
+
+function readZipManifest(buffer) {
+  const bytes = extractZipFile(buffer, 'manifest.json');
+  if (!bytes) throw new Error('El paquete no contiene manifest.json.');
+  return JSON.parse(bytes.toString('utf8'));
+}
+
+const zipCrcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit += 1) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+  return crc >>> 0;
+});
+
+function zipCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = zipCrcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function createStoredZip(files) {
+  const localParts = [];
+  const centralParts = [];
+  let localOffset = 0;
+  for (const file of files) {
+    const name = Buffer.from(file.path, 'utf8');
+    const data = file.bytes;
+    const crc = zipCrc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    localParts.push(local, name, data);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(localOffset, 42);
+    centralParts.push(central, name);
+    localOffset += local.length + name.length + data.length;
+  }
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(localOffset, 16);
+  return Buffer.concat([...localParts, centralDirectory, end]);
+}
+
+function readLegacyPageManifests(buffer, manifest) {
+  const pageFiles = Array.isArray(manifest.Pages?.Pages) ? manifest.Pages.Pages : [];
+  if (!pageFiles.length) return { pageFiles: [], pageManifests: [manifest], missing: [] };
+  const currentIndex = pageFiles.indexOf(manifest.Pages?.Current);
+  const rootPageIndex = currentIndex >= 0 ? currentIndex : 0;
+  const missing = [];
+  const pageManifests = pageFiles.map((file, index) => {
+    if (index === rootPageIndex) return manifest;
+    if (typeof file !== 'string' || file !== path.posix.basename(file) || !file.toLowerCase().endsWith('.sdprofile')) {
+      missing.push(String(file));
+      return null;
+    }
+    try {
+      const bytes = extractZipFile(buffer, `profiles/${file}/manifest.json`);
+      if (!bytes) { missing.push(file); return null; }
+      const pageManifest = JSON.parse(bytes.toString('utf8'));
+      if (!pageManifest || typeof pageManifest !== 'object' || Array.isArray(pageManifest)) { missing.push(file); return null; }
+      return pageManifest;
+    } catch {
+      missing.push(file);
+      return null;
+    }
+  });
+  return { pageFiles, pageManifests, missing };
+}
+
+function collectImageReferences(value, references = new Set()) {
+  if (typeof value === 'string') {
+    const match = value.match(/([^/\\]+\.(?:png|jpe?g|gif|mbg))$/i);
+    if (match) references.add(match[1].toLowerCase());
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectImageReferences(item, references);
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectImageReferences(item, references);
+  }
+  return references;
+}
+
+function extractReferencedImages(buffer, manifests) {
+  const references = collectImageReferences(manifests);
+  if (!references.size) return { assets: {}, missing: [] };
+  const min = Math.max(0, buffer.length - 65_557);
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= min; i -= 1) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('No se encontró la tabla del paquete ZIP.');
+
+  const images = {};
+  let totalBytes = 0;
+  const entries = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  for (let i = 0; i < entries; i += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error('Índice ZIP no válido.');
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLength).toString('utf8');
+    const leaf = path.posix.basename(name).toLowerCase();
+    if (references.has(leaf) && /(?:^|\/)Images\//i.test(name) && uncompressedSize <= 8 * 1024 * 1024 && totalBytes + uncompressedSize <= 24 * 1024 * 1024) {
+      if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== 0x04034b50) throw new Error('Entrada ZIP no válida.');
+      const localNameLength = buffer.readUInt16LE(localOffset + 26);
+      const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const compressed = buffer.subarray(start, start + compressedSize);
+      const bytes = method === 0
+        ? compressed
+        : method === 8
+          ? inflateRawSync(compressed, { maxOutputLength: 8 * 1024 * 1024 })
+          : null;
+      if (bytes && bytes.length === uncompressedSize) {
+        const ext = path.extname(leaf).toLowerCase();
+        const mimeType = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.gif' ? 'image/gif' : 'application/x-streamdock-mbg';
+        images[leaf] = { mimeType, data: bytes.toString('base64'), size: bytes.length };
+        totalBytes += bytes.length;
+      }
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return { assets: images, missing: [...references].filter((reference) => !images[reference]) };
+}
+
+function mapLegacyAction(uuid = '') {
+  const id = uuid.toLowerCase();
+  if (id.includes('system.hotkey')) return 'system.hotkey';
+  if (id.includes('system.open')) return 'system.open';
+  if (id.includes('system.text') || id.includes('plain.text')) return 'system.text';
+  if (id.includes('system.website') || id.includes('browser')) return 'system.website';
+  if (id.includes('multiactions.routine') || id.includes('multi.action')) return 'multi.action';
+  return 'legacy.action';
+}
+
+function legacyActionConfig(uuid = '', settings = {}) {
+  const id = uuid.toLowerCase();
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
+  if (id.includes('system.open')) return { target: String(settings.path || '') };
+  if (id.includes('system.website') || id.includes('browser')) return { url: String(settings.path || '') };
+  if (id.includes('system.text') || id.includes('plain.text')) return { text: String(settings.text || settings.Text || '') };
+  if (id.includes('system.hotkey')) {
+    if (settings.KeyCmd) return {};
+    const code = Number(settings.VKeyCode);
+    const key = code >= 0x41 && code <= 0x5a
+      ? String.fromCharCode(code)
+      : code >= 0x30 && code <= 0x39
+        ? String.fromCharCode(code)
+        : code >= 0x70 && code <= 0x87
+          ? `F${code - 0x6f}`
+          : ({ 8: 'Backspace', 9: 'Tab', 13: 'Enter', 27: 'Esc', 32: 'Space', 37: 'Left', 38: 'Up', 39: 'Right', 40: 'Down', 46: 'Delete', 188: 'Comma', 189: 'Minus', 190: 'Period' })[code];
+    if (!key) return {};
+    const modifiers = [];
+    if (settings.KeyCtrl) modifiers.push('Ctrl');
+    if (settings.KeyOption) modifiers.push('Alt');
+    if (settings.KeyShift) modifiers.push('Shift');
+    return { shortcut: [...modifiers, key].join('+') };
+  }
+  return settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {};
+}
+
+function legacyDefaultTitle(uuid = '', title = '', label = legacyActionLabels[uuid.toLowerCase()]) {
+  const id = uuid.toLowerCase();
+  const value = title.trim().toLocaleLowerCase();
+  const labels = [label?.name?.es, label?.name?.en, ...(label?.sourceNames || [])].filter(Boolean).map((name) => name.trim().toLocaleLowerCase());
+  labels.push(...(id.includes('system.open')
+    ? ['open', 'abrir', '打开']
+    : id.includes('system.website') || id.includes('browser')
+      ? ['website', 'sitio web', '网址']
+      : id.includes('system.hotkey')
+        ? ['hotkey', 'atajo de teclado', '热键']
+        : id.includes('system.text') || id.includes('plain.text')
+          ? ['text', 'escribir texto', '文本']
+          : []));
+  return labels.includes(value) ? '' : title.slice(0, 40);
+}
+
+function convertLegacyProfile(manifest, assets = {}, pageManifests = [manifest], missingPageManifests = []) {
+  const names = Array.isArray(manifest.Pages?.Pages) ? manifest.Pages.Pages : [];
+  const pageCount = Math.max(1, names.length);
+  const currentPageIndex = names.indexOf(manifest.Pages?.Current);
+  const rootPageIndex = currentPageIndex >= 0 ? currentPageIndex : 0;
+  const pages = Array.from({ length: pageCount }, (_, i) => ({
+    name: String(i === rootPageIndex ? i + 1 : pageManifests[i]?.Name || i + 1),
+    buttons: Array(15).fill(null),
+  }));
+  const sources = pageManifests.length ? pageManifests : [manifest];
+  for (const [sourcePageIndex, pageManifest] of sources.entries()) {
+    if (!pageManifest || !pageManifest.Actions || typeof pageManifest.Actions !== 'object') continue;
+    for (const [coordinate, action] of Object.entries(pageManifest.Actions)) {
+      const values = coordinate.split(',').map(Number);
+      let pageIndex = sourcePageIndex;
+      let x;
+      let y;
+      if (values.length === 2) [x, y] = values;
+      else if (values.length === 3) [pageIndex, x, y] = values;
+      else continue;
+      if (![pageIndex, x, y].every(Number.isInteger) || x < 0 || x > 4 || y < 0 || y > 2 || pageIndex < 0 || pageIndex >= pageCount) continue;
+      const uuid = String(action?.UUID || '');
+      const label = legacyActionLabels[uuid.toLowerCase()];
+      pages[pageIndex].buttons[y * 5 + x] = {
+        actionId: mapLegacyAction(uuid),
+        title: legacyDefaultTitle(uuid, String(action?.Name || ''), label),
+        ...(label ? { actionLabel: label } : {}),
+        config: legacyActionConfig(uuid, action?.Settings),
+        imageRef: String(action?.States?.[Number(action?.State) || 0]?.Image || action?.States?.[0]?.Image || '').split(/[\\/]/).pop().toLowerCase(),
+        legacy: action,
+      };
+    }
+  }
+
+  const activePage = Math.max(0, names.indexOf(manifest.Pages?.Current));
+
+  return {
+    format: 'org.streamstation.next.profile',
+    version: 1,
+    device: { model: String(manifest.DeviceUUID || manifest.DeviceModel || 'SS-550'), keyCount: 15, columns: 5, rows: 3 },
+    name: String(manifest.Name || 'Perfil importado').slice(0, 48),
+    activePage,
+    pages,
+    legacy: { appIdentifier: manifest.AppIdentifier || '', deviceModel: manifest.DeviceModel || '', deviceUUID: manifest.DeviceUUID || '', pageFiles: names, missingPageManifests, sourceManifest: manifest, assets },
+  };
+}
+
+function sendJson(response, status, value) {
+  const body = Buffer.from(JSON.stringify(value));
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
+  response.end(body);
+}
+
+function launchDetached(file, args = []) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true, shell: false });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+function runPowerShellSendKeys(payload) {
+  if (process.platform !== 'win32') return Promise.reject(new Error('unsupported_platform'));
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = "$ErrorActionPreference='Stop'; try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait($env:SSNEXT_SENDKEYS); exit 0 } catch { exit 1 }";
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
+      detached: false,
+      env: { ...process.env, SSNEXT_SENDKEYS: payload },
+      stdio: 'ignore',
+      windowsHide: true,
+      shell: false
+    });
+    child.once('error', reject);
+    child.once('close', (code) => code === 0 ? resolve() : reject(new Error('sendkeys_failed')));
+  });
+}
+
+function parseShortcut(value) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 80 || /[\0\r\n]/.test(value)) return null;
+  const parts = value.split('+').map((part) => part.trim().toUpperCase());
+  if (parts.some((part) => !part) || parts.length > 5) return null;
+  const modifiers = new Map([['CTRL', '^'], ['CONTROL', '^'], ['SHIFT', '+'], ['ALT', '%']]);
+  let prefix = '';
+  const seen = new Set();
+  for (const modifier of parts.slice(0, -1)) {
+    const token = modifiers.get(modifier);
+    if (!token || seen.has(token)) return null;
+    seen.add(token);
+    prefix += token;
+  }
+  const key = parts.at(-1);
+  const named = {
+    ENTER: '{ENTER}', RETURN: '{ENTER}', TAB: '{TAB}', SPACE: ' ', ESC: '{ESC}', ESCAPE: '{ESC}',
+    BACKSPACE: '{BACKSPACE}', DELETE: '{DELETE}', INSERT: '{INSERT}', HOME: '{HOME}', END: '{END}',
+    PAGEUP: '{PGUP}', PAGEDOWN: '{PGDN}', LEFT: '{LEFT}', RIGHT: '{RIGHT}', UP: '{UP}', DOWN: '{DOWN}',
+    PLUS: '{+}', MINUS: '{-}', COMMA: '{,}', PERIOD: '{.}'
+  };
+  const keySequence = named[key] || (/^[A-Z0-9]$/.test(key) ? key : /^F(?:[1-9]|1[0-9]|2[0-4])$/.test(key) ? `{${key}}` : null);
+  return keySequence ? prefix + keySequence : null;
+}
+
+function escapeSendKeysText(value) {
+  let result = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const char = value[i];
+    if (char === '\r' && value[i + 1] === '\n') { result += '{ENTER}'; i += 1; }
+    else if (char === '\r' || char === '\n') result += '{ENTER}';
+    else if (char === '\t') result += '{TAB}';
+    else if ('+^%~(){}'.includes(char)) result += `{${char}}`;
+    else result += char;
+  }
+  return result;
+}
+
+async function executeAction(request, response) {
+  const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 64 * 1024) {
+      sendJson(response, 413, { error: 'request_too_large' });
+      request.resume();
+      return;
+    }
+    chunks.push(chunk);
+  }
+
+  try {
+    const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const actionId = payload?.actionId;
+    const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
+    if (actionId === 'system.hotkey') {
+      const shortcut = parseShortcut(config.shortcut);
+      if (!shortcut) {
+        sendJson(response, 422, { error: 'invalid_shortcut' });
+        return;
+      }
+      await runPowerShellSendKeys(shortcut);
+      sendJson(response, 200, { ok: true });
+      return;
+    }
+    if (actionId === 'system.text') {
+      const text = config.text;
+      if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) {
+        sendJson(response, 422, { error: 'invalid_text' });
+        return;
+      }
+      await runPowerShellSendKeys(escapeSendKeysText(text));
+      sendJson(response, 200, { ok: true });
+      return;
+    }
+
+    let target;
+    if (actionId === 'system.website') target = config.url;
+    else if (actionId === 'system.open') target = config.target;
+    else {
+      sendJson(response, 422, { error: 'action_not_supported' });
+      return;
+    }
+    if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) {
+      sendJson(response, 422, { error: 'target_required' });
+      return;
+    }
+    target = target.trim();
+    if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
+      let url;
+      try { url = new URL(target); } catch {
+        sendJson(response, 422, { error: 'invalid_url' });
+        return;
+      }
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        sendJson(response, 422, { error: 'invalid_url' });
+        return;
+      }
+      const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+      await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
+    } else {
+      await launchDetached(target);
+    }
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    sendJson(response, 500, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : 'launch_failed', detail: error?.code || '' });
+  }
+}
+
+async function importLegacyProfile(request, response) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 32 * 1024 * 1024) {
+      sendJson(response, 413, { error: 'El perfil supera el límite de 32 MB.' });
+      request.resume();
+      return;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    const archive = Buffer.concat(chunks);
+    sendJson(response, 200, importLegacyArchive(archive));
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'No se pudo leer el perfil.' });
+  }
+}
+
+function importLegacyArchive(archive) {
+  const manifest = readZipManifest(archive);
+  const legacyPages = readLegacyPageManifests(archive, manifest);
+  const extracted = extractReferencedImages(archive, legacyPages.pageManifests.filter(Boolean));
+  const profile = convertLegacyProfile(manifest, extracted.assets, legacyPages.pageManifests, legacyPages.missing);
+  profile.legacy.missingAssets = extracted.missing;
+  profile.legacy.originalPackage = {
+    mediaType: 'application/vnd.streamstation.profile+zip',
+    size: archive.length,
+    data: archive.toString('base64'),
+  };
+  return profile;
+}
+
+async function importStreamDockDirectoryProfile(request, response) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 48 * 1024 * 1024) {
+      sendJson(response, 413, { error: 'La carpeta de perfil supera el límite de 48 MB.' });
+      request.resume();
+      return;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!Array.isArray(payload?.files) || payload.files.length < 1 || payload.files.length > 2048) {
+      throw new Error('La carpeta no contiene una lista válida de archivos.');
+    }
+    let totalBytes = 0;
+    const seen = new Set();
+    const files = payload.files.map((file) => {
+      if (typeof file?.path !== 'string' || typeof file?.data !== 'string') throw new Error('Archivo de perfil no válido.');
+      const normalized = file.path.replaceAll('\\', '/');
+      const segments = normalized.split('/');
+      if (!normalized || normalized.startsWith('/') || segments.some((part) => !part || part === '.' || part === '..') || normalized.includes('\0')) {
+        throw new Error('La carpeta contiene una ruta no válida.');
+      }
+      if (seen.has(normalized)) throw new Error('La carpeta contiene rutas repetidas.');
+      seen.add(normalized);
+      if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.data)) throw new Error('Un archivo tiene datos codificados no válidos.');
+      const bytes = Buffer.from(file.data, 'base64');
+      totalBytes += bytes.length;
+      if (totalBytes > 32 * 1024 * 1024) throw new Error('El perfil supera el límite de 32 MB.');
+      return { path: normalized, bytes };
+    });
+    if (!seen.has('manifest.json')) throw new Error('La carpeta no contiene manifest.json en la raíz.');
+    const archive = createStoredZip(files);
+    if (archive.length > 32 * 1024 * 1024) throw new Error('El perfil supera el límite de 32 MB.');
+    sendJson(response, 200, importLegacyArchive(archive));
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'No se pudo leer la carpeta del perfil.' });
+  }
+}
+
+const server = http.createServer(async (request, response) => {
+  const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'POST' && pathname === '/api/import-streamdock-profile') {
+    await importLegacyProfile(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/import-streamdock-directory-profile') {
+    await importStreamDockDirectoryProfile(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/execute-action') {
+    await executeAction(request, response);
+    return;
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed');
+    return;
+  }
+
+  const relative = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
+  const target = path.resolve(root, `.${relative}`);
+  if (target !== root && !target.startsWith(`${root}${path.sep}`)) {
+    response.writeHead(403).end('Forbidden');
+    return;
+  }
+  const relativeFile = path.relative(root, target);
+  const extension = path.extname(target);
+  const isPublicDirectoryAsset = (
+    (relativeFile.startsWith(`ui${path.sep}`) && ['.js', '.css'].includes(extension)) ||
+    (relativeFile.startsWith(`plugins${path.sep}`) && extension === '.json') ||
+    (relativeFile.startsWith(`device${path.sep}`) && extension === '.js')
+  );
+  if (!['index.html', 'manifest.webmanifest'].includes(relativeFile) && !isPublicDirectoryAsset) {
+    response.writeHead(404).end('Not found');
+    return;
+  }
+
+  try {
+    const info = await stat(target);
+    if (!info.isFile()) throw new Error('Not a file');
+    const body = await readFile(target);
+    response.writeHead(200, {
+      'Content-Type': types.get(path.extname(target)) || 'application/octet-stream',
+      'Content-Length': body.length,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    });
+    if (request.method === 'HEAD') response.end();
+    else response.end(body);
+  } catch {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+  }
+});
+
+server.listen(port, host, () => {
+  console.log(`Stream Station Next: http://${host}:${port}`);
+  console.log('Loopback only. Press Ctrl+C to stop.');
+});

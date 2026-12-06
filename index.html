@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101318">
+    <title>Stream Station Next</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/ui/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b></span></div>
+        <div class="device-card" id="deviceCard">
+          <div class="device-label" data-i18n="device">DISPOSITIVO</div>
+          <div class="device-name"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceBadge" data-i18n="demo">DEMO</span></div>
+          <p id="deviceIdentity" data-i18n="devicePending">Controlador físico pendiente de verificar</p>
+          <button class="identify-button" id="identifyDeviceButton" data-i18n="connectDevice">Conectar SS-550</button>
+          <p class="device-readout" id="deviceDescriptor"></p>
+          <pre class="device-readout" id="deviceReadout" aria-live="polite"></pre>
+          <button class="identify-button copy-diagnostics-button" id="copyDeviceDiagnosticsButton" data-i18n="copyDeviceDiagnostics" hidden>Copiar diagnóstico</button>
+        </div>
+        <div class="sidebar-heading" data-i18n="profiles">PERFILES</div>
+        <button class="profile-row active" id="profileButton"><span class="profile-icon">▦</span><span id="profileNameSide">Funciones Windows</span><span class="chevron">⌄</span></button>
+        <button class="sidebar-action" id="newProfileButton"><span>＋</span><span data-i18n="newProfile">Nuevo perfil</span></button>
+        <div class="sidebar-spacer"></div>
+        <button class="sidebar-link" id="settingsButton"><span>⚙</span><span data-i18n="settings">Ajustes</span></button>
+        <div class="sidebar-footer">v0.1 · Local</div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div><h1 id="profileTitle">Funciones Windows</h1><div class="subline"><span data-i18n="savedLocally">Se guarda en este navegador</span><span class="sep">·</span><span id="saveState" data-i18n="saved">Guardado</span></div></div>
+          <div class="top-actions">
+            <button class="icon-button" id="importButton" title="Importar perfil" data-i18n-title="import" data-i18n-aria-label="import">⇧</button>
+            <input type="file" id="importInput" accept="application/json,.json,.streamDockProfile" hidden>
+            <input type="file" id="importStreamDockDirectoryInput" webkitdirectory directory multiple hidden>
+            <button class="icon-button" id="exportButton" title="Exportar perfil" data-i18n-title="export" data-i18n-aria-label="export">⇩</button>
+            <button class="language-button" id="languageButton" data-i18n-aria-label="languageButtonLabel">ES <span>⌄</span></button>
+            <button class="avatar-button" id="settingsTopButton" data-i18n-aria-label="settingsButtonLabel">⚙</button>
+          </div>
+        </header>
+
+        <section class="content-grid">
+          <section class="deck-panel">
+            <div class="section-heading">
+              <div><h2 data-i18n="deck">Stream Deck</h2><p data-i18n="deckHint">Selecciona una tecla y asigna una acción</p></div>
+              <button class="quiet-button" id="clearKeyButton" data-i18n="clearKey">Limpiar tecla</button>
+            </div>
+            <div class="deck-frame">
+            <div class="key-grid" id="keyGrid" data-i18n-aria-label="keyGridLabel"></div>
+            </div>
+            <nav class="page-nav" id="pageNav" data-i18n-aria-label="pageNavLabel"></nav>
+            <div class="hardware-note"><span class="note-icon">i</span><span data-i18n="hardwareNote">Modo de edición local. Las teclas aún no envían comandos al hardware.</span></div>
+          </section>
+
+          <aside class="inspector">
+            <div class="inspector-tabs"><button class="tab active" data-i18n="actions">Acciones</button><button class="tab" id="inspectorSettingsButton" data-i18n="settings">Ajustes</button></div>
+            <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar acciones" data-i18n-placeholder="searchActions"></div>
+            <div class="category-list" id="categoryList"></div>
+            <div class="action-list" id="actionList"></div>
+            <div class="selection-editor" id="selectionEditor"></div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="settingsDialog" class="settings-dialog">
+      <form method="dialog">
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="preferences">PREFERENCIAS</div><h2 data-i18n="settings">Ajustes</h2></div><button class="close-button" data-i18n-aria-label="closeDialog">×</button></div>
+        <label class="setting-row"><span><b data-i18n="language">Idioma</b><small data-i18n="languageDesc">Cambia los textos de la aplicación</small></span><select id="languageSelect"><option value="es">Español</option><option value="en">English</option></select></label>
+        <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
+        <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La entrada HID está verificada. La salida de imágenes y brillo sigue pendiente de validar en Windows.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida pendiente</span></div>
+        <div class="dialog-footer"><button class="primary-button" data-i18n="done">Listo</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="profileDialog" class="settings-dialog compact-dialog">
+      <form id="profileForm" method="dialog">
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="profile">PERFIL</div><h2 data-i18n="newProfile">Nuevo perfil</h2></div><button class="close-button" data-i18n-aria-label="closeDialog">×</button></div>
+        <label class="field-label" for="profileInput" data-i18n="profileName">Nombre del perfil</label>
+        <input id="profileInput" class="text-input" maxlength="48" required value="Nuevo perfil">
+        <div class="dialog-footer"><button class="primary-button" data-i18n="create">Crear</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="profilesDialog" class="settings-dialog">
+      <form method="dialog">
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="profiles">PERFILES</div><h2 data-i18n="manageProfiles">Gestionar perfiles</h2></div><button class="close-button" data-i18n-aria-label="closeDialog">×</button></div>
+        <div id="profileList" class="profile-list"></div>
+        <div class="dialog-footer profile-manager-footer"><button class="quiet-button" id="importStreamDockDirectoryButton" type="button" data-i18n="importStreamDockDirectory">Importar carpeta Stream Dock</button><button class="quiet-button" id="backupProfilesButton" type="button" data-i18n="backupProfiles">Exportar respaldo</button><button class="primary-button" id="managerNewProfileButton" type="button" data-i18n="newProfile">Nuevo perfil</button></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/ui/app.js"></script>
+  </body>
+</html>

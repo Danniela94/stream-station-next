@@ -1,0 +1,9 @@
+# Plugins
+
+`index.json` declara `version: 1` y lista rutas relativas de manifiestos JSON. Cada manifiesto declara un `pluginId` estable, `version: 1` y una lista `actions`. Una acción contiene un ID estable, nombre y categoría localizados (`es` y `en`), icono, tipo, configuración por defecto y, opcionalmente, un `configSchema`. Las rutas no pueden salir de `plugins/`; un manifiesto ausente, ilegible o de versión no admitida se omite sin descartar los demás plugins.
+
+Cada campo de `configSchema` declara `key`, `type` (`text`, `url`, `number`, `textarea` o `select`) y `label` localizado. Puede añadir `placeholder` localizado, límites numéricos, `maxLength` o `options` para listas. La app construye el editor desde ese esquema, usa el idioma disponible como respaldo y omite campos con tipo o clave no admitidos. Los ID duplicados se ignoran para evitar que una acción cargue la configuración de otra.
+
+`legacy-labels.json` es el catálogo ES/EN de nombres de acciones antiguas detectadas en los plugins instalados. Se usa para traducir acciones importadas aunque aún no exista un ejecutor; los títulos personalizados del perfil tienen prioridad. Las variantes de nombre de otros idiomas sirven para reconocer títulos predeterminados sin reemplazar etiquetas personalizadas.
+
+El editor permite ejecutar manualmente **Abrir aplicación o archivo**, **Abrir sitio web**, **Atajo de teclado** y **Escribir texto**. El servidor usa `spawn` sin shell, valida URL y teclas, y ejecuta SendKeys desde PowerShell con parámetros separados del código. Los atajos admiten Ctrl/Shift/Alt, letras, números, F1–F24 y teclas de navegación; la tecla Windows aún no está admitida. La ruta solo acepta solicitudes del origen local. Las demás acciones todavía no se ejecutan, y la importación nunca ejecuta una acción por sí sola. Los futuros ejecutores deben validar configuración y permisos de cada tipo.

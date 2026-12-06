@@ -1,0 +1,1224 @@
+import { identifySs550 } from '../device/ss550-discovery.js';
+import { decodeSs550InputReport } from '../device/ss550-protocol.js';
+
+const STORAGE_KEY = 'stream-station-next.profile.v1';
+const PREF_KEY = 'stream-station-next.preferences.v1';
+const DB_NAME = 'stream-station-next';
+const DB_VERSION = 1;
+
+const words = {
+  es: {
+    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'Conectado · solo lectura', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. No se enviarán comandos.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar',
+    descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
+    importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
+    settings: 'Ajustes', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
+    import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
+    backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
+    hardwareNote: 'Modo de edición local. Las teclas aún no envían comandos al hardware.', actions: 'Acciones', searchActions: 'Buscar acciones',
+    preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
+    hardwareDesc: 'La entrada HID está verificada. La salida de imágenes y brillo sigue pendiente de validar en Windows.', pending: 'Pendiente', pendingOutput: 'Salida pendiente', done: 'Listo', profile: 'PERFIL',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. Solo funciona con esta página abierta y el SS-550 conectado.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
+    profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
+    selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
+    configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    page: 'Página', pageLimit: 'Límite de 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', profileExported: 'Perfil exportado',
+    profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
+    exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
+    noActions: 'No hay acciones que coincidan.', maxPages: 'Este prototipo admite hasta 10 páginas.', deviceNotReady: 'La conexión al SS-550 se habilitará tras verificar el protocolo USB.',
+    profileFile: 'Perfil de Stream Station Next',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
+    unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
+    deviceIdentified: 'Conexión de solo lectura abierta. No se enviaron comandos.',
+    copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
+    webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
+    closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
+  },
+  en: {
+    device: 'DEVICE', demo: 'DEMO', identified: 'Connected · read only', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. No commands will be sent.',
+    connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', disconnectError: 'Could not close the device.',
+    deviceIdentified: 'Read-only connection opened. No commands were sent.', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
+    copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
+    profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
+    importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
+    settings: 'Settings', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
+    backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
+    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Local editing mode. Keys do not send commands to the hardware yet.',
+    actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
+    hardware: 'Hardware', hardwareDesc: 'HID input is verified. Image and brightness output still needs Windows validation.', pending: 'Pending', pendingOutput: 'Output pending', done: 'Done',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. This works only while this page is open and the SS-550 is connected.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
+    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
+    selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
+    configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported',
+    profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
+    exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
+    noActions: 'No matching actions.', maxPages: 'This prototype supports up to 10 pages.', deviceNotReady: 'SS-550 connection will be enabled after USB protocol verification.',
+    profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
+    closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
+  }
+};
+
+const defaultProfile = () => ({
+  format: 'org.streamstation.next.profile',
+  version: 1,
+  device: { model: 'SS-550', keyCount: 15, columns: 5, rows: 3 },
+  name: 'Funciones Windows',
+  activePage: 0,
+  pages: Array.from({ length: 5 }, (_, i) => ({ name: String(i + 1), buttons: Array(15).fill(null) }))
+});
+
+const savedProfiles = readProfiles();
+
+function readLanguagePreference() {
+  try {
+    const saved = localStorage.getItem(PREF_KEY);
+    if (saved === 'es' || saved === 'en') return saved;
+    const preference = JSON.parse(saved || 'null');
+    if (preference?.version === 1 && (preference.language === 'es' || preference.language === 'en')) return preference.language;
+  } catch { /* Use the default language when storage is blocked or invalid. */ }
+  return 'es';
+}
+
+function writeLanguagePreference(language) {
+  if (language !== 'es' && language !== 'en') return false;
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled }));
+    return true;
+  } catch { return false; }
+}
+
+function readPhysicalActionsPreference() {
+  try {
+    const preference = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+    return preference?.version === 1 && preference.physicalActionsEnabled === true;
+  } catch { return false; }
+}
+
+function writePhysicalActionsPreference(enabled) {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled }));
+    return true;
+  } catch { return false; }
+}
+
+const state = {
+  lang: readLanguagePreference(),
+  physicalActionsEnabled: readPhysicalActionsPreference(),
+  profiles: savedProfiles.profiles,
+  activeProfileIndex: savedProfiles.activeProfileIndex,
+  profile: savedProfiles.profiles[savedProfiles.activeProfileIndex],
+  selectedKey: 0,
+  category: 'all',
+  query: '',
+  actions: [],
+  deviceIdentity: null,
+  hidDevice: null,
+  hidReportCount: 0,
+  hidReports: [],
+  physicalKeysDown: new Set()
+};
+let persistenceQueue = Promise.resolve();
+let saveRevision = 0;
+
+function readProfiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved?.profiles) && saved.profiles.length) {
+      const profiles = saved.profiles.filter((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages));
+      if (profiles.length) return { profiles, activeProfileIndex: Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), profiles.length - 1) };
+    }
+    if (saved?.format === 'org.streamstation.next.profile' && Array.isArray(saved.pages)) return { profiles: [saved], activeProfileIndex: 0 };
+  } catch { /* Use a fresh profile if browser storage is unavailable or malformed. */ }
+  return { profiles: [defaultProfile()], activeProfileIndex: 0 };
+}
+
+const t = (key, values = {}) => Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), words[state.lang]?.[key] || words.es[key] || key);
+const currentPage = () => state.profile.pages[state.profile.activePage];
+const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
+const definition = (id) => state.actions.find((action) => action.id === id);
+
+function localized(value, fallback) {
+  if (typeof value === 'string') return { es: value, en: value };
+  const es = typeof value?.es === 'string' ? value.es : '';
+  const en = typeof value?.en === 'string' ? value.en : '';
+  return { es: es || en || fallback, en: en || es || fallback };
+}
+
+function normalizeManifestAction(action) {
+  if (!action || typeof action.id !== 'string' || !action.id.trim()) return null;
+  const config = action.config && typeof action.config === 'object' && !Array.isArray(action.config) ? action.config : {};
+  const seenKeys = new Set();
+  const configSchema = Array.isArray(action.configSchema) ? action.configSchema.flatMap((field) => {
+    if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_.-]{0,63}$/i.test(field.key) || seenKeys.has(field.key)) return [];
+    if (!['text', 'url', 'number', 'textarea', 'select'].includes(field.type)) return [];
+    seenKeys.add(field.key);
+    const normalized = { ...field, label: localized(field.label, field.key) };
+    if (field.placeholder !== undefined) normalized.placeholder = localized(field.placeholder, '');
+    if (field.type === 'select') normalized.options = (Array.isArray(field.options) ? field.options : []).filter((option) => option && typeof option.value === 'string').map((option) => ({ value: option.value, label: localized(option.label, option.value) }));
+    return [normalized];
+  }) : [];
+  return {
+    ...action,
+    id: action.id.trim(),
+    name: localized(action.name, action.id),
+    category: localized(action.category, state.lang === 'es' ? 'Otras' : 'Other'),
+    icon: typeof action.icon === 'string' ? action.icon : '•',
+    config,
+    configSchema
+  };
+}
+
+function isSupportedPluginManifest(manifest) {
+  return Boolean(manifest
+    && typeof manifest.pluginId === 'string'
+    && /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i.test(manifest.pluginId)
+    && manifest.version === 1
+    && Array.isArray(manifest.actions));
+}
+
+function isSafePluginManifestPath(file) {
+  if (typeof file !== 'string' || !file.toLowerCase().endsWith('.json')) return false;
+  const normalized = file.replaceAll('\\', '/');
+  return !normalized.startsWith('/')
+    && !normalized.includes('\0')
+    && normalized.split('/').every((part) => part && part !== '.' && part !== '..');
+}
+
+function saveProfile() {
+  state.profiles[state.activeProfileIndex] = state.profile;
+  const snapshot = { profiles: structuredClone(state.profiles), activeProfileIndex: state.activeProfileIndex };
+  const revision = ++saveRevision;
+  const status = document.querySelector('#saveState');
+  status.textContent = t('saving');
+  status.classList.add('saving');
+  const write = persistenceQueue.catch(() => {}).then(() => persistProfiles(snapshot));
+  persistenceQueue = write;
+  write.then(() => {
+    if (revision !== saveRevision) return;
+    status.textContent = t('saved');
+    status.classList.remove('saving');
+  }).catch(() => {
+    if (revision !== saveRevision) return;
+    status.textContent = t('saveError');
+    status.classList.remove('saving');
+  });
+  return write;
+}
+
+function openProfileDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) { reject(new Error('IndexedDB unavailable')); return; }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('state')) request.result.createObjectStore('state');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open profile database'));
+  });
+}
+
+async function readStoredProfiles() {
+  const database = await openProfileDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction('state', 'readonly');
+    const request = transaction.objectStore('state').get('profiles');
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error('Could not read stored profiles'));
+    transaction.oncomplete = () => database.close();
+    transaction.onerror = () => database.close();
+  });
+}
+
+async function persistProfiles(value) {
+  let database;
+  try {
+    database = await openProfileDatabase();
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('state', 'readwrite');
+      transaction.objectStore('state').put(value, 'profiles');
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('Could not persist profiles'));
+      transaction.onabort = () => reject(transaction.error || new Error('Profile write aborted'));
+    });
+    return;
+  } catch (databaseError) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      return;
+    } catch {
+      throw databaseError;
+    }
+  } finally {
+    database?.close();
+  }
+}
+
+async function hydrateProfiles() {
+  try {
+    const saved = await readStoredProfiles();
+    if (Array.isArray(saved?.profiles) && saved.profiles.length) {
+      state.profiles = saved.profiles;
+      state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
+      state.profile = state.profiles[state.activeProfileIndex];
+      return;
+    }
+    await saveProfile();
+  } catch {
+    // Keep the localStorage/default snapshot loaded before app startup.
+  }
+}
+
+function showToast(message) {
+  const toast = document.querySelector('#toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+function localizePage() {
+  document.documentElement.lang = state.lang;
+  document.title = 'Stream Station Next';
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelector('#languageButton').innerHTML = `${state.lang.toUpperCase()} <span>⌄</span>`;
+  document.querySelector('#languageSelect').value = state.lang;
+  document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
+  document.querySelector('#profileTitle').textContent = state.profile.name;
+  document.querySelector('#profileNameSide').textContent = state.profile.name;
+  document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
+  const deviceButton = document.querySelector('#identifyDeviceButton');
+  deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
+  const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
+  copyDiagnostics.textContent = t('copyDeviceDiagnostics');
+  copyDiagnostics.hidden = !state.deviceIdentity;
+  document.querySelector('#profileButton').title = t('manageProfiles');
+  document.querySelector('#saveState').textContent = t('saved');
+  if (state.deviceIdentity) {
+    const { vendorId, productId, productName } = state.deviceIdentity;
+    document.querySelector('#deviceIdentity').textContent = `${productName} · USB ${vendorId.toString(16).padStart(4, '0').toUpperCase()}:${productId.toString(16).padStart(4, '0').toUpperCase()}`;
+    document.querySelector('#deviceCard').classList.add('verified');
+    const inputReports = state.deviceIdentity.collections.flatMap((collection) => collection.inputReports);
+    const outputReports = state.deviceIdentity.collections.flatMap((collection) => collection.outputReports);
+    const featureReports = state.deviceIdentity.collections.flatMap((collection) => collection.featureReports);
+    document.querySelector('#deviceDescriptor').textContent = `${t('descriptorSummary', {
+      collections: String(state.deviceIdentity.collections.length),
+      input: formatReportList(inputReports),
+      output: formatReportList(outputReports),
+      feature: formatReportList(featureReports)
+    })}\n${formatCollectionDetails(state.deviceIdentity.collections)}`;
+    renderHidReports();
+  } else {
+    document.querySelector('#deviceIdentity').textContent = t('devicePending');
+    document.querySelector('#deviceDescriptor').textContent = '';
+    document.querySelector('#deviceReadout').textContent = '';
+  }
+}
+
+function renderGrid() {
+  const grid = document.querySelector('#keyGrid');
+  grid.replaceChildren();
+  const buttons = currentPage()?.buttons || [];
+  for (let i = 0; i < 15; i += 1) {
+    const button = buttons[i];
+    const action = button ? definition(button.actionId) : null;
+    const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+    const el = document.createElement('button');
+    el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}`;
+    el.type = 'button';
+    el.dataset.keyIndex = String(i);
+    const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
+    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (button ? t('unknownAction') : t('emptyKey'));
+    el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
+    if (button) {
+      const icon = asset?.mimeType?.startsWith('image/') ? document.createElement('img') : document.createElement('span');
+      icon.className = asset?.mimeType?.startsWith('image/') ? 'key-image' : 'key-icon';
+      if (icon instanceof HTMLImageElement) icon.src = `data:${asset.mimeType};base64,${asset.data}`;
+      else icon.textContent = action?.icon || '↺';
+      const title = document.createElement('span');
+      title.className = 'key-title';
+      title.textContent = button.title || (button.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button.legacy?.Name || button.actionId;
+      if (!action) el.classList.add('unknown-action');
+      el.append(icon, title);
+    } else {
+      const number = document.createElement('span');
+      number.className = 'key-number';
+      number.textContent = String(i + 1);
+      const plus = document.createElement('span');
+      plus.className = 'empty-plus';
+      plus.textContent = '+';
+      el.append(number, plus);
+    }
+    el.addEventListener('click', () => {
+      state.selectedKey = i;
+      renderGrid();
+      renderEditor();
+    });
+    el.addEventListener('dragover', (event) => event.preventDefault());
+    el.addEventListener('drop', (event) => {
+      event.preventDefault();
+      const actionId = event.dataTransfer.getData('text/action-id');
+      if (actionId) assignAction(actionId, i);
+    });
+    grid.append(el);
+  }
+
+  const nav = document.querySelector('#pageNav');
+  nav.replaceChildren();
+  state.profile.pages.forEach((page, index) => {
+    const button = document.createElement('button');
+    button.className = `page-button${index === state.profile.activePage ? ' active' : ''}`;
+    button.type = 'button';
+    button.title = `${t('page')} ${index + 1}`;
+    button.textContent = page.name || String(index + 1);
+    button.addEventListener('click', () => {
+      state.profile.activePage = index;
+      state.selectedKey = 0;
+      saveProfile();
+      renderAll();
+    });
+    nav.append(button);
+  });
+  const add = document.createElement('button');
+  add.className = 'add-page';
+  add.type = 'button';
+  add.title = t('newProfile');
+  add.textContent = '+';
+  add.addEventListener('click', addPage);
+  nav.append(add);
+}
+
+function renderCategories() {
+  const container = document.querySelector('#categoryList');
+  const cats = ['all', ...new Set(state.actions.map((action) => action.category[state.lang] || action.category.es))];
+  container.replaceChildren();
+  cats.forEach((category) => {
+    const chip = document.createElement('button');
+    chip.className = `category-chip${state.category === category ? ' active' : ''}`;
+    chip.type = 'button';
+    chip.textContent = category === 'all' ? t('all') : category;
+    chip.addEventListener('click', () => {
+      state.category = category;
+      renderCategories();
+      renderActions();
+    });
+    container.append(chip);
+  });
+}
+
+function renderActions() {
+  const list = document.querySelector('#actionList');
+  const query = state.query.trim().toLocaleLowerCase(state.lang);
+  const matching = state.actions.filter((action) => {
+    const category = action.category[state.lang] || action.category.es;
+    const name = action.name[state.lang] || action.name.es;
+    return (state.category === 'all' || category === state.category) && (!query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query));
+  });
+  list.replaceChildren();
+  matching.forEach((action) => {
+    const card = document.createElement('div');
+    card.className = 'action-card';
+    card.draggable = true;
+    card.dataset.actionId = action.id;
+    card.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/action-id', action.id));
+    card.addEventListener('click', () => assignAction(action.id));
+    const icon = document.createElement('span');
+    icon.className = 'action-icon';
+    icon.textContent = action.icon;
+    const copy = document.createElement('span');
+    const name = document.createElement('div');
+    name.className = 'action-label';
+    name.textContent = action.name[state.lang] || action.name.es;
+    const category = document.createElement('div');
+    category.className = 'action-category';
+    category.textContent = action.category[state.lang] || action.category.es;
+    copy.append(name, category);
+    card.append(icon, copy);
+    list.append(card);
+  });
+  if (matching.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'editor-empty';
+    empty.textContent = t('noActions');
+    list.append(empty);
+  }
+}
+
+function renderEditor() {
+  const editor = document.querySelector('#selectionEditor');
+  const button = currentButton();
+  if (!button) {
+    editor.innerHTML = `<div class="editor-title">${t('selectedKey', { n: state.selectedKey + 1 })} · ${t('emptyKey')}</div><div class="editor-empty">${t('assignHint')}</div>`;
+    return;
+  }
+  const action = definition(button.actionId);
+  if (!action) {
+    const heading = document.createElement('div');
+    heading.className = 'editor-title';
+    heading.textContent = `${t('selectedKey', { n: state.selectedKey + 1 })} · ${t('unknownAction')}`;
+    const summary = document.createElement('div');
+    summary.className = 'editor-empty';
+    summary.textContent = `${t('legacyActionId')}: ${button.legacy?.UUID || button.actionId}`;
+    editor.replaceChildren(heading, summary);
+    appendKeyImageEditor(editor, button);
+    appendLegacyDetails(editor, button);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'mini-button danger';
+    remove.textContent = t('removeAction');
+    remove.addEventListener('click', clearSelectedKey);
+    editor.append(remove);
+    return;
+  }
+  const input = document.createElement('input');
+  input.className = 'text-input';
+  input.maxLength = 40;
+  input.value = button.title || '';
+  input.setAttribute('aria-label', t('actionTitle'));
+  const label = document.createElement('label');
+  label.className = 'field-label';
+  label.textContent = t('actionTitle');
+  label.append(input);
+  const actions = document.createElement('div');
+  actions.className = 'editor-actions';
+  const kind = document.createElement('span');
+  kind.className = 'action-category';
+  kind.textContent = action.name[state.lang] || action.name.es;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'mini-button danger';
+  remove.textContent = t('removeAction');
+  remove.addEventListener('click', clearSelectedKey);
+  if (['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(button.actionId)) {
+    const run = document.createElement('button');
+    run.type = 'button';
+    run.className = 'mini-button';
+    run.textContent = t('testAction');
+    run.addEventListener('click', () => executeConfiguredAction(button));
+    actions.append(kind, run, remove);
+  } else {
+    actions.append(kind, remove);
+  }
+  editor.replaceChildren();
+  const heading = document.createElement('div');
+  heading.className = 'editor-title';
+  heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
+  editor.append(heading, label, actions);
+  appendKeyImageEditor(editor, button);
+  if (action.configSchema.length) {
+    const section = document.createElement('div');
+    section.className = 'config-section';
+    const title = document.createElement('div');
+    title.className = 'field-label config-heading';
+    title.textContent = t('configuration');
+    section.append(title);
+    action.configSchema.forEach((field) => {
+      const fieldLabel = document.createElement('label');
+      fieldLabel.className = 'field-label';
+      fieldLabel.textContent = field.label[state.lang];
+      let control;
+      if (field.type === 'textarea') {
+        control = document.createElement('textarea');
+        control.rows = Number.isInteger(field.rows) ? Math.min(8, Math.max(2, field.rows)) : 3;
+        control.maxLength = Number.isInteger(field.maxLength) ? Math.min(3000, Math.max(1, field.maxLength)) : 3000;
+      } else if (field.type === 'select') {
+        control = document.createElement('select');
+        for (const option of field.options) {
+          const choice = document.createElement('option');
+          choice.value = option.value;
+          choice.textContent = option.label[state.lang];
+          control.append(choice);
+        }
+      } else {
+        control = document.createElement('input');
+        control.type = ['text', 'url', 'number'].includes(field.type) ? field.type : 'text';
+        if (field.type === 'number') {
+          if (Number.isFinite(field.min)) control.min = String(field.min);
+          if (Number.isFinite(field.max)) control.max = String(field.max);
+          control.step = String(Number.isFinite(field.step) ? field.step : 1);
+        } else {
+          control.maxLength = Number.isInteger(field.maxLength) ? Math.min(3000, Math.max(1, field.maxLength)) : 3000;
+        }
+      }
+      control.className = 'text-input';
+      control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
+      if (field.placeholder) control.placeholder = field.placeholder[state.lang];
+      fieldLabel.append(control);
+      const update = () => {
+        button.config ||= {};
+        if (field.type === 'number') {
+          if (control.value === '') delete button.config[field.key];
+          else if (Number.isFinite(control.valueAsNumber)) button.config[field.key] = control.valueAsNumber;
+        } else {
+          button.config[field.key] = control.value;
+        }
+        saveProfile();
+      };
+      control.addEventListener(field.type === 'select' ? 'change' : 'input', update);
+      section.append(fieldLabel);
+    });
+    editor.append(section);
+  }
+  appendLegacyDetails(editor, button);
+  input.addEventListener('input', () => {
+    button.title = input.value;
+    saveProfile();
+    renderGrid();
+  });
+}
+
+function appendKeyImageEditor(container, button) {
+  const section = document.createElement('section');
+  section.className = 'key-image-editor';
+  const title = document.createElement('div');
+  title.className = 'field-label';
+  title.textContent = t('keyImage');
+  section.append(title);
+
+  const currentAsset = button.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+  if (currentAsset?.mimeType?.startsWith('image/')) {
+    const preview = document.createElement('img');
+    preview.className = 'key-image-preview';
+    preview.alt = t('keyImage');
+    preview.src = `data:${currentAsset.mimeType};base64,${currentAsset.data}`;
+    section.append(preview);
+  }
+
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/png,image/jpeg,image/gif,image/webp';
+  file.className = 'key-image-input';
+  file.setAttribute('aria-label', t('chooseKeyImage'));
+  const choose = document.createElement('label');
+  choose.className = 'mini-button image-picker';
+  choose.textContent = t('chooseKeyImage');
+  choose.append(file);
+  const hint = document.createElement('small');
+  hint.className = 'image-hint';
+  hint.textContent = t('keyImageTypes');
+  section.append(choose, hint);
+  if (button.imageRef) {
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'mini-button danger';
+    remove.textContent = t('removeKeyImage');
+    remove.addEventListener('click', () => {
+      delete button.imageRef;
+      saveProfile();
+      renderGrid();
+      renderEditor();
+    });
+    section.append(remove);
+  }
+  file.addEventListener('change', async () => {
+    const selected = file.files?.[0];
+    if (!selected) return;
+    const allowed = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    if (!allowed.includes(selected.type) || selected.size > 8 * 1024 * 1024) {
+      showToast(t('keyImageInvalid'));
+      file.value = '';
+      return;
+    }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Image read failed'));
+        reader.readAsDataURL(selected);
+      });
+      const data = String(dataUrl).split(',')[1];
+      if (!data) throw new Error('Image data missing');
+      const ref = `custom-${crypto.randomUUID()}`;
+      state.profile.legacy ||= {};
+      state.profile.legacy.assets ||= {};
+      state.profile.legacy.assets[ref] = { mimeType: selected.type, data, size: selected.size };
+      button.imageRef = ref;
+      saveProfile();
+      renderGrid();
+      renderEditor();
+      showToast(t('keyImageSaved'));
+    } catch {
+      showToast(t('keyImageInvalid'));
+    }
+  });
+  container.append(section);
+}
+
+function appendLegacyDetails(container, button) {
+  if (!button.legacy) return;
+  const disclosure = document.createElement('details');
+  const label = document.createElement('summary');
+  label.textContent = t('legacyDetails');
+  const payload = document.createElement('pre');
+  payload.className = 'legacy-payload';
+  payload.textContent = JSON.stringify(button.legacy, null, 2);
+  disclosure.append(label, payload);
+  container.append(disclosure);
+}
+
+async function executeConfiguredAction(button) {
+  try {
+    const response = await fetch('/api/execute-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actionId: button.actionId, config: button.config || {} })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const messages = {
+        action_not_supported: 'actionNotSupported',
+        target_required: 'targetRequired',
+        invalid_url: 'invalidUrl',
+        invalid_shortcut: 'invalidShortcut',
+        invalid_text: 'invalidText',
+        unsupported_platform: 'unsupportedPlatform',
+        launch_failed: 'actionLaunchFailed'
+      };
+      showToast(t(messages[result.error] || 'actionLaunchFailed'));
+      return;
+    }
+    showToast(t('actionStarted'));
+  } catch {
+    showToast(t('actionLaunchFailed'));
+  }
+}
+
+function renderAll() {
+  localizePage();
+  renderGrid();
+  renderCategories();
+  renderActions();
+  renderEditor();
+}
+
+function assignAction(actionId, keyIndex = state.selectedKey) {
+  const action = definition(actionId);
+  if (!action) return;
+  state.selectedKey = keyIndex;
+  const previous = currentPage().buttons[keyIndex];
+  currentPage().buttons[keyIndex] = {
+    actionId, title: '', config: structuredClone(action.config || {}),
+    ...(previous?.legacy ? { legacy: previous.legacy, legacyActionId: previous.actionId } : {}),
+    ...(previous?.imageRef ? { imageRef: previous.imageRef } : {})
+  };
+  saveProfile();
+  renderGrid();
+  renderEditor();
+  showToast(t('assigned'));
+}
+
+function clearSelectedKey() {
+  currentPage().buttons[state.selectedKey] = null;
+  saveProfile();
+  renderGrid();
+  renderEditor();
+  showToast(t('keyCleared'));
+}
+
+function addPage() {
+  if (state.profile.pages.length >= 10) {
+    showToast(t('maxPages'));
+    return;
+  }
+  const index = state.profile.pages.length;
+  state.profile.pages.push({ name: String(index + 1), buttons: Array(15).fill(null) });
+  state.profile.activePage = index;
+  state.selectedKey = 0;
+  saveProfile();
+  renderAll();
+  showToast(t('pageAdded'));
+}
+
+function createProfile(name) {
+  const fresh = defaultProfile();
+  fresh.name = name.trim() || fresh.name;
+  state.profiles.push(fresh);
+  state.activeProfileIndex = state.profiles.length - 1;
+  state.profile = fresh;
+  state.selectedKey = 0;
+  saveProfile();
+  renderAll();
+  document.querySelector('#profileDialog').close();
+  showToast(t('profileCreated'));
+}
+
+function renderProfileManager() {
+  const list = document.querySelector('#profileList');
+  list.replaceChildren();
+  state.profiles.forEach((profile, index) => {
+    const row = document.createElement('div');
+    row.className = `profile-item${index === state.activeProfileIndex ? ' current' : ''}`;
+    const info = document.createElement('div');
+    info.className = 'profile-item-info';
+    const name = document.createElement('strong');
+    name.textContent = profile.name || t('newProfile');
+    const pages = document.createElement('small');
+    pages.textContent = t('pagesCount', { count: String(profile.pages.length) });
+    info.append(name, pages);
+    const actions = document.createElement('div');
+    actions.className = 'profile-item-actions';
+    const select = document.createElement('button');
+    select.type = 'button';
+    select.className = index === state.activeProfileIndex ? 'mini-button current-profile' : 'mini-button';
+    select.textContent = t(index === state.activeProfileIndex ? 'currentProfile' : 'useProfile');
+    select.disabled = index === state.activeProfileIndex;
+    select.addEventListener('click', () => selectProfile(index));
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'mini-button';
+    rename.textContent = t('renameProfile');
+    rename.addEventListener('click', () => renameProfile(index));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'mini-button danger';
+    remove.textContent = t('deleteProfile');
+    remove.disabled = state.profiles.length < 2;
+    remove.addEventListener('click', () => deleteProfile(index));
+    actions.append(select, rename);
+    if (profile.legacy?.originalPackage?.data) {
+      const original = document.createElement('button');
+      original.type = 'button';
+      original.className = 'mini-button';
+      original.textContent = t('exportOriginalPackage');
+      original.addEventListener('click', () => exportOriginalPackage(profile));
+      actions.append(original);
+    }
+    actions.append(remove);
+    row.append(info, actions);
+    list.append(row);
+  });
+}
+
+function openProfileManager() {
+  renderProfileManager();
+  document.querySelector('#profilesDialog').showModal();
+}
+
+function selectProfile(index) {
+  if (!state.profiles[index] || index === state.activeProfileIndex) return;
+  state.activeProfileIndex = index;
+  state.profile = state.profiles[index];
+  state.selectedKey = 0;
+  saveProfile();
+  renderAll();
+  document.querySelector('#profilesDialog').close();
+}
+
+function renameProfile(index) {
+  const profile = state.profiles[index];
+  if (!profile) return;
+  const name = window.prompt(t('renameProfile'), profile.name || '');
+  if (name === null) return;
+  const trimmed = name.trim().slice(0, 48);
+  if (!trimmed) return;
+  profile.name = trimmed;
+  if (index === state.activeProfileIndex) localizePage();
+  saveProfile();
+  renderProfileManager();
+}
+
+function deleteProfile(index) {
+  const profile = state.profiles[index];
+  if (!profile || state.profiles.length < 2) return;
+  if (!window.confirm(t('confirmDeleteProfile', { name: profile.name || t('newProfile') }))) return;
+  state.profiles.splice(index, 1);
+  if (index < state.activeProfileIndex) state.activeProfileIndex -= 1;
+  else if (index === state.activeProfileIndex) state.activeProfileIndex = Math.min(index, state.profiles.length - 1);
+  state.profile = state.profiles[state.activeProfileIndex];
+  state.selectedKey = 0;
+  saveProfile();
+  renderAll();
+  renderProfileManager();
+}
+
+function exportProfile() {
+  const file = new Blob([JSON.stringify(state.profile, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${state.profile.name.replace(/[^\p{L}\p{N}-]+/gu, '_') || 'perfil'}.ssnext.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  showToast(t('profileExported'));
+}
+
+function exportOriginalPackage(profile) {
+  const encoded = profile.legacy?.originalPackage?.data;
+  if (typeof encoded !== 'string') return;
+  const binary = atob(encoded);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const blob = new Blob([bytes], { type: profile.legacy.originalPackage.mediaType || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${profile.name.replace(/[^\p{L}\p{N}-]+/gu, '_') || 'perfil'}.streamDockProfile`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  showToast(t('originalPackageExported'));
+}
+
+function exportProfilesBackup() {
+  const backup = {
+    format: 'org.streamstation.next.backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    activeProfileIndex: state.activeProfileIndex,
+    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled },
+    profiles: structuredClone(state.profiles)
+  };
+  const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'stream-station-next.backup.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  showToast(t('backupCreated'));
+}
+
+function normalizeImportedProfile(profile) {
+  if (profile?.format !== 'org.streamstation.next.profile' || !Array.isArray(profile.pages) || profile.pages.length < 1) throw new Error('Unknown profile format');
+  profile.pages = profile.pages.map((page) => ({
+    ...page,
+    name: String(page.name || '1').slice(0, 12),
+    buttons: Array.from({ length: 15 }, (_, i) => {
+      const button = page.buttons?.[i];
+      return button && typeof button.actionId === 'string'
+        ? { ...button, actionId: button.actionId, title: String(button.title || '').slice(0, 40), config: button.config || {} }
+        : null;
+    })
+  }));
+  profile.activePage = Math.min(Math.max(0, Number(profile.activePage) || 0), profile.pages.length - 1);
+  profile.name = String(profile.name || 'Perfil importado').slice(0, 48);
+  return profile;
+}
+
+async function importProfile(file) {
+  try {
+    let incoming;
+    if (file.name.toLowerCase().endsWith('.streamdockprofile')) {
+      const response = await fetch('/api/import-streamdock-profile', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Legacy profile import failed');
+      incoming = result;
+    } else {
+      incoming = JSON.parse(await file.text());
+    }
+    if (incoming?.format === 'org.streamstation.next.backup' && incoming.version === 1 && Array.isArray(incoming.profiles) && incoming.profiles.length) {
+      const restored = incoming.profiles.map(normalizeImportedProfile);
+      const firstIndex = state.profiles.length;
+      state.profiles.push(...restored);
+      const requestedIndex = Number(incoming.activeProfileIndex);
+      state.activeProfileIndex = firstIndex + (Number.isInteger(requestedIndex) ? Math.min(Math.max(requestedIndex, 0), restored.length - 1) : 0);
+      const language = incoming.preferences?.language;
+      let languagePreferenceSaveFailed = false;
+      if (language === 'es' || language === 'en') {
+        state.lang = language;
+        languagePreferenceSaveFailed = !writeLanguagePreference(language);
+      }
+      if (typeof incoming.preferences?.physicalActionsEnabled === 'boolean') {
+        state.physicalActionsEnabled = incoming.preferences.physicalActionsEnabled;
+        languagePreferenceSaveFailed = !writePhysicalActionsPreference(state.physicalActionsEnabled) || languagePreferenceSaveFailed;
+      }
+      state.profile = state.profiles[state.activeProfileIndex];
+      state.selectedKey = 0;
+      saveProfile();
+      localizePage();
+      renderAll();
+      showToast(t('backupImported', { count: String(restored.length) }));
+      if (languagePreferenceSaveFailed) setTimeout(() => showToast(t('preferencesSaveError')), 2300);
+      return;
+    }
+    normalizeImportedProfile(incoming);
+    state.profiles.push(incoming);
+    state.activeProfileIndex = state.profiles.length - 1;
+    state.profile = incoming;
+    state.selectedKey = 0;
+    saveProfile();
+    renderAll();
+    const assetCount = Object.keys(incoming.legacy?.assets || {}).length;
+    const missingAssetCount = incoming.legacy?.missingAssets?.length || 0;
+    showToast(assetCount || missingAssetCount
+      ? t('importedAssets', { found: String(assetCount), missing: String(missingAssetCount) })
+      : t('profileImported'));
+  } catch (error) {
+    showToast(error instanceof Error && error.message ? error.message : t('importError'));
+  }
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 32 * 1024) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 32 * 1024, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+async function importStreamDockDirectory(fileList) {
+  const groups = new Map();
+  for (const file of fileList) {
+    const parts = String(file.webkitRelativePath || file.name).replaceAll('\\', '/').split('/').filter(Boolean);
+    const rootIndex = parts.findIndex((part) => part.toLowerCase().endsWith('.sdprofile'));
+    if (rootIndex < 0 || rootIndex === parts.length - 1) continue;
+    const rootPath = parts.slice(0, rootIndex + 1).join('/');
+    const relativePath = parts.slice(rootIndex + 1).join('/');
+    if (!groups.has(rootPath)) groups.set(rootPath, new Map());
+    groups.get(rootPath).set(relativePath, file);
+  }
+  const packages = [...groups.values()].filter((files) => files.has('manifest.json'));
+  if (!packages.length) {
+    showToast(t('directoryImportEmpty'));
+    return;
+  }
+
+  try {
+    const imported = [];
+    for (const [index, packageFiles] of packages.entries()) {
+      showToast(t('directoryImportProgress', { done: String(index + 1), total: String(packages.length) }));
+      const entries = [];
+      let totalBytes = 0;
+      for (const [path, file] of packageFiles) {
+        totalBytes += file.size;
+        if (totalBytes > 32 * 1024 * 1024) throw new Error('Un perfil supera el límite de 32 MB.');
+        entries.push({ path, data: arrayBufferToBase64(await file.arrayBuffer()) });
+      }
+      const response = await fetch('/api/import-streamdock-directory-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: entries }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No se pudo importar una carpeta de perfil.');
+      imported.push(normalizeImportedProfile(result));
+    }
+
+    const oldLength = state.profiles.length;
+    const oldIndex = state.activeProfileIndex;
+    const oldProfile = state.profile;
+    state.profiles.push(...imported);
+    state.activeProfileIndex = oldLength;
+    state.profile = state.profiles[state.activeProfileIndex];
+    state.selectedKey = 0;
+    try {
+      await saveProfile();
+    } catch (error) {
+      state.profiles.splice(oldLength);
+      state.activeProfileIndex = oldIndex;
+      state.profile = oldProfile;
+      throw error;
+    }
+    localizePage();
+    renderAll();
+    showToast(t('directoryProfilesImported', { count: String(imported.length) }));
+  } catch (error) {
+    showToast(error instanceof Error && error.message ? error.message : t('importError'));
+  }
+}
+
+async function init() {
+  await hydrateProfiles();
+  try {
+    const indexResponse = await fetch('/plugins/index.json', { cache: 'no-store' });
+    if (!indexResponse.ok) throw new Error('Plugin index unavailable');
+    const index = await indexResponse.json();
+    if (index?.version !== 1 || !Array.isArray(index.manifests)) throw new Error('Unsupported plugin index');
+    const manifests = await Promise.all(index.manifests.map(async (file) => {
+      if (!isSafePluginManifestPath(file)) return null;
+      try {
+        const response = await fetch(`/plugins/${encodeURIComponent(file)}`, { cache: 'no-store' });
+        if (!response.ok) return null;
+        const manifest = await response.json();
+        return isSupportedPluginManifest(manifest) ? manifest : null;
+      } catch {
+        return null;
+      }
+    }));
+    const seenActionIds = new Set();
+    state.actions = manifests.flatMap((manifest) => Array.isArray(manifest?.actions) ? manifest.actions : [])
+      .map(normalizeManifestAction)
+      .filter((action) => {
+        if (!action || seenActionIds.has(action.id)) return false;
+        seenActionIds.add(action.id);
+        return true;
+      });
+  } catch {
+    state.actions = [];
+  }
+  renderAll();
+
+  document.querySelector('#settingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelector('#inspectorSettingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelector('#languageButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelector('#identifyDeviceButton').addEventListener('click', async () => {
+    if (state.hidDevice) {
+      try {
+        state.hidDevice.removeEventListener('inputreport', handleHidInput);
+        await state.hidDevice.close();
+        state.hidDevice = null;
+        state.deviceIdentity = null;
+        state.hidReportCount = 0;
+        state.hidReports = [];
+        state.physicalKeysDown.clear();
+        document.querySelector('#deviceCard').classList.remove('verified');
+        localizePage();
+      } catch {
+        showToast(t('disconnectError'));
+      }
+      return;
+    }
+    try {
+      const identity = await identifySs550();
+      if (!identity) return;
+      state.hidDevice = identity.device;
+      state.deviceIdentity = identity;
+      identity.device.addEventListener('inputreport', handleHidInput);
+      navigator.hid.addEventListener('disconnect', handleHidDisconnect);
+      localizePage();
+      showToast(t('deviceIdentified'));
+    } catch (error) {
+      if (error?.name === 'NotAllowedError') return;
+      showToast(error instanceof Error && error.message.includes('WebHID') ? t('webhidUnavailable') : (error.message || t('webhidUnavailable')));
+    }
+  });
+  document.querySelector('#copyDeviceDiagnosticsButton').addEventListener('click', async () => {
+    if (!state.deviceIdentity) return;
+    const { vendorId, productId, productName, collections } = state.deviceIdentity;
+    const report = {
+      device: productName,
+      vendorId: `0x${vendorId.toString(16).padStart(4, '0')}`,
+      productId: `0x${productId.toString(16).padStart(4, '0')}`,
+      collections,
+      inputReports: state.hidReports.map(({ number, reportId, bytes, decoded }) => ({ number, reportId, bytes: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(' '), ...(decoded ? { decoded } : {}) }))
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+      showToast(t('diagnosticsCopied'));
+    } catch {
+      showToast(t('diagnosticsCopyFailed'));
+    }
+  });
+  document.querySelector('#profileButton').addEventListener('click', openProfileManager);
+  document.querySelector('#languageSelect').addEventListener('change', (event) => {
+    state.lang = event.target.value;
+    const preferenceSaved = writeLanguagePreference(state.lang);
+    state.category = 'all';
+    renderAll();
+    if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
+  });
+  document.querySelector('#physicalActionsEnabled').addEventListener('change', (event) => {
+    state.physicalActionsEnabled = event.target.checked;
+    state.physicalKeysDown.clear();
+    if (!writePhysicalActionsPreference(state.physicalActionsEnabled)) showToast(t('preferencesSaveError'));
+    else showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
+  });
+  document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
+  document.querySelector('#newProfileButton').addEventListener('click', () => {
+    const input = document.querySelector('#profileInput');
+    input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
+    document.querySelector('#profileDialog').showModal();
+    input.focus();
+    input.select();
+  });
+  document.querySelector('#managerNewProfileButton').addEventListener('click', () => {
+    document.querySelector('#profilesDialog').close();
+    document.querySelector('#newProfileButton').click();
+  });
+  document.querySelector('#backupProfilesButton').addEventListener('click', exportProfilesBackup);
+  document.querySelector('#importStreamDockDirectoryButton').addEventListener('click', () => document.querySelector('#importStreamDockDirectoryInput').click());
+  document.querySelector('#importStreamDockDirectoryInput').addEventListener('change', (event) => {
+    const files = [...(event.target.files || [])];
+    event.target.value = '';
+    if (files.length) importStreamDockDirectory(files);
+  });
+  document.querySelector('#profileForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    createProfile(document.querySelector('#profileInput').value);
+  });
+  document.querySelector('#exportButton').addEventListener('click', exportProfile);
+  document.querySelector('#importButton').addEventListener('click', () => document.querySelector('#importInput').click());
+  document.querySelector('#importInput').addEventListener('change', (event) => {
+    const [file] = event.target.files || [];
+    if (file) importProfile(file);
+    event.target.value = '';
+  });
+  document.querySelector('#searchInput').addEventListener('input', (event) => {
+    state.query = event.target.value;
+    renderActions();
+  });
+  window.addEventListener('pagehide', () => {
+    if (state.hidDevice?.opened) state.hidDevice.close().catch(() => {});
+  }, { once: true });
+}
+
+function handleHidInput(event) {
+  state.hidReportCount += 1;
+  const bytes = [...new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength)];
+  const decoded = decodeSs550InputReport({ ...state.deviceIdentity, reportId: event.reportId, bytes });
+  state.hidReports.push({ number: state.hidReportCount, reportId: event.reportId, bytes, ...(decoded ? { decoded } : {}) });
+  if (state.hidReports.length > 24) state.hidReports.shift();
+  if (decoded) {
+    const key = decoded.physicalKey;
+    if (decoded.pressed) {
+      if (!state.physicalKeysDown.has(key)) {
+        state.physicalKeysDown.add(key);
+        const button = currentPage()?.buttons[key - 1];
+        if (state.physicalActionsEnabled && button && ['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(button.actionId)) {
+          void executeConfiguredAction(button);
+        }
+      }
+    } else {
+      state.physicalKeysDown.delete(key);
+    }
+  }
+  renderHidReports();
+}
+
+function renderHidReports() {
+  const output = document.querySelector('#deviceReadout');
+  if (!state.hidReports.length) {
+    output.textContent = state.hidDevice ? t('reportWaiting') : '';
+    return;
+  }
+  output.textContent = state.hidReports.map(({ number, reportId, bytes, decoded }) => {
+    const raw = t('reportReceived', {
+      number: String(number),
+      report: `0x${reportId.toString(16).padStart(2, '0')}`,
+      bytes: bytes.map((value) => value.toString(16).padStart(2, '0')).join(' ')
+    });
+    if (!decoded) return raw;
+    const eventLabel = t(decoded.pressed ? 'physicalKeyPressed' : 'physicalKeyReleased', { key: String(decoded.physicalKey) });
+    return `${raw} · ${eventLabel}`;
+  }).join('\n');
+}
+
+function formatReportList(reports) {
+  if (!reports.length) return '—';
+  return reports.map((report) => `0x${report.reportId.toString(16).padStart(2, '0')} (${Math.ceil(report.items.reduce((sum, item) => sum + item.reportSize * item.reportCount, 0) / 8)} B)`).join(', ');
+}
+
+function formatCollectionDetails(collections) {
+  return collections.map((collection, index) => {
+    const page = `0x${collection.usagePage.toString(16).padStart(4, '0').toUpperCase()}`;
+    const usage = `0x${collection.usage.toString(16).padStart(4, '0').toUpperCase()}`;
+    return `#${index + 1} ${page}/${usage} · IN ${formatReportList(collection.inputReports)} · OUT ${formatReportList(collection.outputReports)} · FEATURE ${formatReportList(collection.featureReports)}`;
+  }).join('\n');
+}
+
+function handleHidDisconnect(event) {
+  if (event.device !== state.hidDevice) return;
+  state.hidDevice = null;
+  state.deviceIdentity = null;
+  state.physicalKeysDown.clear();
+  state.hidReportCount = 0;
+  state.hidReports = [];
+  document.querySelector('#deviceCard').classList.remove('verified');
+  localizePage();
+}
+
+init();

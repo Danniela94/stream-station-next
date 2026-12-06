@@ -1,0 +1,1873 @@
+{
+  "com.hotspot.streamdock.hotkey.browser.back": {
+    "name": {
+      "es": "Atrás",
+      "en": "Back"
+    },
+    "sourceNames": [
+      "رد : .",
+      "Rückgabe",
+      "Back",
+      "Devolución",
+      "Rendre",
+      "Ritorno",
+      "戻る",
+      "뒤로",
+      "Wstecz",
+      "Regresso",
+      "возвращаться",
+      "返回"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.browser.forward": {
+    "name": {
+      "es": "Adelante",
+      "en": "Forward"
+    },
+    "sourceNames": [
+      "تقدم",
+      "Vorrücken",
+      "Forward",
+      "Avanzar",
+      "Avance",
+      "Avanzare",
+      "前進",
+      "앞으로",
+      "Dalej",
+      "Adiantamento",
+      "вперед, продолжать",
+      "前进"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.browser.refresh": {
+    "name": {
+      "es": "Actualizar",
+      "en": "Refresh"
+    },
+    "sourceNames": [
+      "منعش",
+      "Gerötet",
+      "Refresh",
+      "Enrojecida",
+      "Rincé",
+      "Accaldato",
+      "更新",
+      "새로고침",
+      "Odśwież",
+      "Rubor",
+      "обновить",
+      "刷新"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.browser.collect": {
+    "name": {
+      "es": "Colecciones",
+      "en": "Collect"
+    },
+    "sourceNames": [
+      "جمع",
+      "Sammlung",
+      "Collect",
+      "Colección",
+      "Collection",
+      "Collezione",
+      "コレクション",
+      "북마크",
+      "Dodaj do zakładek",
+      "Coleção",
+      "собирать",
+      "收藏"
+    ]
+  },
+  "com.hotspot.streamdock.device.brightness": {
+    "name": {
+      "es": "Brillo",
+      "en": "Brightness"
+    },
+    "sourceNames": [
+      "سطوع",
+      "Helligkeit",
+      "Brightness",
+      "Brillo",
+      "Luminosité",
+      "Luminosità",
+      "明るさ",
+      "밝기",
+      "Jasność",
+      "Brilho",
+      "яркость",
+      "亮度"
+    ]
+  },
+  "com.hotspot.streamdock.device.devsleep": {
+    "name": {
+      "es": "Apagar pantalla",
+      "en": "Turn off device display"
+    },
+    "sourceNames": [
+      "إيقاف تشغيل الشاشة",
+      "Bildschirm ausschalten",
+      "devsleep",
+      "Apagar la pantalla",
+      "Éteindre l'écran",
+      "Spegnere lo schermo",
+      "画面をオフにする",
+      "화면을 끄다",
+      "wyłącz ekran",
+      "desligar a tela",
+      "выключить экран",
+      "熄屏",
+      "关闭屏幕"
+    ]
+  },
+  "com.hotspot.streamdock.mouse.event": {
+    "name": {
+      "es": "Evento del ratón",
+      "en": "Mouse event"
+    },
+    "sourceNames": [
+      "الماوس الحدث",
+      "Maus-Ereignis",
+      "Mouse event",
+      "Evento de ratón",
+      "Événement de souris",
+      "Evento Mouse",
+      "マウスイベント",
+      "마우스  이벤트",
+      "Akcja myszy",
+      "Evento do mouse",
+      "события мыши",
+      "鼠标事件",
+      "鼠標事件"
+    ]
+  },
+  "com.hotspot.streamdock.multiactions.routine": {
+    "name": {
+      "es": "Acción múltiple",
+      "en": "Multi Action"
+    },
+    "sourceNames": [
+      "تدفق التشغيل",
+      "Ablauf der Aktion",
+      "Action flow",
+      "Flujo de acción",
+      "Flux d’action",
+      "Flusso d'azione",
+      "アクションフロー",
+      "동작",
+      "Ciąg akcji",
+      "Fluxo de ação",
+      "Ход операции",
+      "操作流",
+      "Multi Action",
+      "操作流"
+    ]
+  },
+  "com.hotspot.streamdock.multiactions.lunbo": {
+    "name": {
+      "es": "Acción múltiple en bucle",
+      "en": "Looping Multi Action"
+    },
+    "sourceNames": [
+      "دوار",
+      "Karussell",
+      "Carousel",
+      "Carrusel",
+      "Carrousel",
+      "Carosello",
+      "カルーセル",
+      "캐러셀",
+      "Karuzela",
+      "Carrossel",
+      "Карусель",
+      "轮播",
+      "輪播"
+    ]
+  },
+  "com.hotspot.streamdock.multiactions.delay": {
+    "name": {
+      "es": "Espera",
+      "en": "Wait"
+    },
+    "sourceNames": [
+      "تأخر",
+      "Verzögerung",
+      "Delay",
+      "Demorar",
+      "Retarder",
+      "Ritardo",
+      "遅延",
+      "딜레이",
+      "Opóźnienie",
+      "Atraso",
+      "Задерживать",
+      "延迟",
+      "延遲"
+    ]
+  },
+  "com.hotspot.streamdock.network.udp": {
+    "name": {
+      "es": "UDP",
+      "en": "UDP"
+    },
+    "sourceNames": [
+      "UDP"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.record": {
+    "name": {
+      "es": "Grabación",
+      "en": "Record"
+    },
+    "sourceNames": [
+      "سِجِلّ",
+      "Aufzeichnung",
+      "Record",
+      "Grabación",
+      "Enregistrement",
+      "Registrazione",
+      "レコード",
+      "녹화",
+      "Nagrywaj",
+      "Gravação",
+      "Записывать",
+      "录制",
+      "錄製"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.stream": {
+    "name": {
+      "es": "Transmisión en directo",
+      "en": "Start or stop streaming"
+    },
+    "sourceNames": [
+      "دفع التدفق",
+      "Push-Streaming",
+      "Stream",
+      "Streaming",
+      "Diffusion push streaming",
+      "Push streaming",
+      "ストリーム",
+      "방송",
+      "Push-стриминг",
+      "推流"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.virtualcamera": {
+    "name": {
+      "es": "Cámara virtual",
+      "en": "Virtual camera"
+    },
+    "sourceNames": [
+      "الكاميرا الافتراضية",
+      "Virtuelle Kamera",
+      "Virtual camera",
+      "Cámara virtual",
+      "Caméra virtuelle",
+      "Telecamera virtuale",
+      "バーチャルカメラ",
+      "가상 카메라",
+      "Wirtualna kamera",
+      "Câmera virtual",
+      "виртуальная камера",
+      "虚拟摄像头",
+      "虛擬攝像頭"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.scene": {
+    "name": {
+      "es": "Escena",
+      "en": "Scene"
+    },
+    "sourceNames": [
+      "مشاهد",
+      "Szenario",
+      "Scene",
+      "Escenario",
+      "Scénario",
+      "Scenario",
+      "シーン",
+      "장면",
+      "Scena",
+      "Cenário",
+      "Сцены",
+      "场景",
+      "場景",
+      "场景"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.source": {
+    "name": {
+      "es": "Visibilidad de fuente",
+      "en": "Source Visibility"
+    },
+    "sourceNames": [
+      "مصدر",
+      "Quelle",
+      "Source Visibility",
+      "Fuente",
+      "Source",
+      "Fonte",
+      "ソースの可視化",
+      "소스 보이기",
+      "Widok źródła",
+      "источник",
+      "来源",
+      "來源"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.mixeraudio": {
+    "name": {
+      "es": "Mezclador de audio",
+      "en": "Audio Mixer"
+    },
+    "sourceNames": [
+      "نقرة واحدة لكتم الصوت",
+      "Audio-Mixer",
+      "Audio Mixer",
+      "Silencio con un clic",
+      "Mélangeur audio",
+      "オーディオミキサー",
+      "오디오믹스",
+      "Mikser audio",
+      "Mudo de um clique",
+      "Один клик, чтобы отключить звук",
+      "一键静音",
+      "一鍵靜音"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.studiomode": {
+    "name": {
+      "es": "Modo de estudio",
+      "en": "Studio Mode"
+    },
+    "sourceNames": [
+      "وضع الاستوديو",
+      "Studio-Modus",
+      "Studio Mode",
+      "Modo Studio",
+      "Mode Studio",
+      "Modalità Studio",
+      "スタジオモード",
+      "스튜디오 모드",
+      "Tryb studio",
+      "Modo estúdio",
+      "студийный режим",
+      "工作室模式"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.screenshot": {
+    "name": {
+      "es": "Captura de pantalla",
+      "en": "Screenshot"
+    },
+    "sourceNames": [
+      "لقطة شاشة",
+      "Screenshot",
+      "Captura de pantalla",
+      "Capture d’écran",
+      "Immagine dello schermo",
+      "スクリーンショット",
+      "스크린샷",
+      "Zrzut ekranu",
+      "Скриншот",
+      "截图",
+      "截圖"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.transition": {
+    "name": {
+      "es": "Transición",
+      "en": "Transition"
+    },
+    "sourceNames": [
+      "آثار الانتقال",
+      "Übergangseffekte",
+      "Transition",
+      "Efectos de transición",
+      "Effets de transition",
+      "Transizione",
+      "シーンシフト",
+      "전환",
+      "Przejście",
+      "Efeitos de transição",
+      "Эффекты перехода",
+      "转场特效",
+      "轉場特效"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.shortcutup": {
+    "name": {
+      "es": "Fondo verde: subir",
+      "en": "Green background image UP"
+    },
+    "sourceNames": [
+      "صورة خلفية الشاشة الخضراء UP",
+      "Greenscreen-Hintergrund-UP",
+      "Green background image UP",
+      "Imagen de fondo verde UP",
+      "Image de fond vert UP",
+      "Sfondo schermo verde UP",
+      "緑色の背景画像 アップ",
+      "크로마키 켜기 UP",
+      "Obraz zielonego tła na wierzchu",
+      "Fundo de tela verde UP",
+      "Фоновое изображение зеленого экрана UP",
+      "绿幕背景图 UP",
+      "綠幕背景圖 UP"
+    ]
+  },
+  "com.hotspot.streamdock.obsstudio.shortcutdn": {
+    "name": {
+      "es": "Fondo verde: bajar",
+      "en": "Green background image DN"
+    },
+    "sourceNames": [
+      "صورة خلفية الشاشة الخضراء DN",
+      "Greenscreen-Hintergrund-DN",
+      "Green background image DN",
+      "Imagen de fondo verde DN",
+      "Image de fond vert DN",
+      "Sfondo schermo verde DN",
+      "緑色の背景画像ダウン",
+      "크로마키 끄기 DN",
+      "Obraz zielonego tła pod spodem",
+      "Fundo de tela verde DN",
+      "Фоновое изображение зеленого экрана DN",
+      "绿幕背景图 DN",
+      "綠幕背景圖 DN"
+    ]
+  },
+  "com.hotspot.streamdock.page.previous": {
+    "name": {
+      "es": "Página anterior",
+      "en": "Previous Page"
+    },
+    "sourceNames": [
+      "الصفحة السابقة",
+      "Vorige Seite",
+      "Previous Page",
+      "Página anterior",
+      "Page précédente",
+      "Precedente",
+      "前のページ",
+      "이전 페이지",
+      "Poprzednia strona",
+      "Anterior",
+      "Предыдущая страница",
+      "上一页",
+      "上一頁"
+    ]
+  },
+  "com.hotspot.streamdock.page.next": {
+    "name": {
+      "es": "Página siguiente",
+      "en": "Next Page"
+    },
+    "sourceNames": [
+      "الصفحة التالية",
+      "Nächste Seite",
+      "Next Page",
+      "Página siguiente",
+      "Page suivante",
+      "Prossimo",
+      "次のページ",
+      "다음 페이지",
+      "Następna strona",
+      "Seguinte",
+      "Следущая страница",
+      "下一页",
+      "下一頁"
+    ]
+  },
+  "com.hotspot.streamdock.page.goto": {
+    "name": {
+      "es": "Ir a página",
+      "en": "Go to Page"
+    },
+    "sourceNames": [
+      "انتقل إلى صفحة",
+      "Gehe zu Seite",
+      "Go to Page",
+      "Ir a página",
+      "Accéder à la page",
+      "Vai alla pagina",
+      "ページシフト",
+      "지정페이지",
+      "Idź do strony",
+      "Ir para a página",
+      "Перейти на страницу",
+      "前往页面",
+      "前往頁面"
+    ]
+  },
+  "com.hotspot.streamdock.page.indicator": {
+    "name": {
+      "es": "Indicador de página",
+      "en": "Page Indicator"
+    },
+    "sourceNames": [
+      "مربع مؤشر الصفحة",
+      "Seitenzahlanzeige",
+      "Page Indicator",
+      "Indicador de página",
+      "Indicateur de page",
+      "Casella indicatore pagina",
+      "ページインジケーター",
+      "페이지 표시",
+      "Numer strony",
+      "Caixa indicadora de página",
+      "Поле индикатора страницы",
+      "页面指示框",
+      "頁面訓示框"
+    ]
+  },
+  "com.hotspot.streamdock.page.change": {
+    "name": {
+      "es": "Cambiar página",
+      "en": "change page"
+    },
+    "sourceNames": [
+      "تبديل الصفحة",
+      "Seiten wechseln",
+      "Cambiar Página",
+      "Changer de page",
+      "Cambia pagina",
+      "ページの切り替え",
+      "페이지 전환",
+      "Przełącz strony",
+      "Mudar de páginas",
+      "Переключить страницу",
+      "切换页面"
+    ]
+  },
+  "com.hotspot.streamdock.plain.text": {
+    "name": {
+      "es": "Texto",
+      "en": "Text"
+    },
+    "sourceNames": [
+      "نص",
+      "Text",
+      "Texto",
+      "Texte",
+      "Testo",
+      "テキスト",
+      "텍스트",
+      "Tekst",
+      "текст",
+      "文本"
+    ]
+  },
+  "com.hotspot.streamdock.profile.backtoparent": {
+    "name": {
+      "es": "Volver",
+      "en": "Go back"
+    },
+    "sourceNames": [
+      "يعود",
+      "Zurückkehren",
+      "Go back",
+      "Devolución",
+      "Retour",
+      "Indietro",
+      "戻ります",
+      "이전",
+      "Retorno",
+      "возвращаться",
+      "返回"
+    ]
+  },
+  "com.hotspot.streamdock.profile.openchild": {
+    "name": {
+      "es": "Abrir carpeta",
+      "en": "Create Folder"
+    },
+    "sourceNames": [
+      "أنشئ مجلد",
+      "Ordner erstellen",
+      "Create Folder",
+      "Crear una carpeta",
+      "Créer un dossier",
+      "Creare una cartella",
+      "フォルダーを作成する",
+      "폴더생성",
+      "Utwórz folder",
+      "Criar uma pasta",
+      "Создать папку",
+      "创建文件夹",
+      "創建文件夾"
+    ]
+  },
+  "com.hotspot.streamdock.profile.rotate": {
+    "name": {
+      "es": "Cambiar perfil",
+      "en": "Scene Shift"
+    },
+    "sourceNames": [
+      "تغيير المشهد",
+      "Szenenwechsel",
+      "Scene Shift",
+      "Cambio de escena",
+      "Changement de scène",
+      "Cambio di scena",
+      "シーンシフト",
+      "프로필 이동",
+      "Przełącz konfigurację",
+      "Comutação de cena",
+      "смена сцены",
+      "场景切换",
+      "場景切換"
+    ]
+  },
+  "com.hotspot.streamdock.quickcontrol.sleep": {
+    "name": {
+      "es": "Suspender equipo",
+      "en": "Sleep"
+    },
+    "sourceNames": [
+      "ينام",
+      "Schlafen",
+      "Sleep",
+      "Dormir",
+      "Dormire",
+      "スリープ",
+      "잠자기",
+      "Uśpij",
+      "спать",
+      "睡眠"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.switchscreen": {
+    "name": {
+      "es": "Cambiar de pantalla",
+      "en": "Switch screen"
+    },
+    "sourceNames": [
+      "تبديل الشاشة",
+      "Bildschirm wechseln",
+      "Switch screen",
+      "Cambiar pantalla",
+      "Changer d’écran",
+      "Cambia schermata",
+      "画面シフト",
+      "화면 전환",
+      "Zmiana ekranu",
+      "Ecrã de comutação",
+      "Переключить экран",
+      "切换屏幕",
+      "切換屏幕"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.speechrecognition": {
+    "name": {
+      "es": "Reconocimiento de voz",
+      "en": "Speech recognition"
+    },
+    "sourceNames": [
+      "التعرف على الكلام",
+      "Spracherkennung",
+      "Speech recognition",
+      "Reconocimiento de voz",
+      "Reconnaissance vocale",
+      "Riconoscimento vocale",
+      "音声認識",
+      "음성인식",
+      "Rozpoznawanie głosu",
+      "Reconhecimento de fala",
+      "Распознавание речи",
+      "语音识别",
+      "語音識别"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.displaydesktop": {
+    "name": {
+      "es": "Mostrar escritorio",
+      "en": "Display desktop"
+    },
+    "sourceNames": [
+      "أظهر سطح المكتب",
+      "Display desktop",
+      "Mostrar el escritorio",
+      "Afficher le bureau",
+      "Visualizzare il desktop",
+      "デスクトップを表示する",
+      "모니터 화면",
+      "Pokaż pulpit",
+      "Exibir a área de trabalho",
+      "Показать рабочий стол",
+      "显示桌面",
+      "顯示桌麵"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.mute": {
+    "name": {
+      "es": "Silenciar",
+      "en": "Mute"
+    },
+    "sourceNames": [
+      "صامت",
+      "Stumm",
+      "Mute",
+      "Mudo",
+      "Muet",
+      "Muto",
+      "ミュート",
+      "음소거",
+      "Wycisz",
+      "немой",
+      "静音",
+      "靜音"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.volumedown": {
+    "name": {
+      "es": "Bajar volumen",
+      "en": "Lower the volume"
+    },
+    "sourceNames": [
+      "خفض حجم",
+      "Verringern Sie die Lautstärke",
+      "Lower the volume",
+      "Baje el volumen",
+      "Réduire le volume",
+      "Abbassare il volume",
+      "音量を下げる",
+      "볼륨 줄이기",
+      "Głośność -",
+      "Diminuir o volume",
+      "уменьшить громкость",
+      "降低音量"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quickcontrol.volumeup": {
+    "name": {
+      "es": "Subir volumen",
+      "en": "Increase the volume"
+    },
+    "sourceNames": [
+      "علي الصوت",
+      "Erhöhen Sie die Lautstärke",
+      "Increase the volume",
+      "Aumentar el volumen",
+      "Augmenter le volume",
+      "Aumentare il volume",
+      "音量を上げる",
+      "볼륨 올리기",
+      "Głośność +",
+      "Aumentar o volume",
+      "Увеличьте громкость",
+      "提高音量"
+    ]
+  },
+  "com.hotspot.streamdock.quickcontrol.microphone": {
+    "name": {
+      "es": "Micrófono",
+      "en": "Microphone"
+    },
+    "sourceNames": [
+      "ميكروفون",
+      "Mikrofon",
+      "Microphone",
+      "Micrófono",
+      "Microfono",
+      "マイクロフォン",
+      "마이크",
+      "Microfone",
+      "микрофон",
+      "麦克风",
+      "麥克風"
+    ]
+  },
+  "com.hotspot.streamdock.quicktool.calculator": {
+    "name": {
+      "es": "Calculadora",
+      "en": "Calculator"
+    },
+    "sourceNames": [
+      "آلة حاسبة",
+      "Rechner",
+      "Calculator",
+      "Calculadora",
+      "Calculatrice",
+      "Calcolatrice",
+      "電卓",
+      "달력",
+      "Kalkulator",
+      "калькулятор",
+      "计算器",
+      "計算器"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quicktool.emoticons": {
+    "name": {
+      "es": "Emojis",
+      "en": "Emoticons"
+    },
+    "sourceNames": [
+      "الرموز الانفعالية",
+      "Emoticons",
+      "Emoticonos",
+      "Émoticônes",
+      "Emoticon",
+      "絵文字",
+      "이모티콘",
+      "Emotikony",
+      "Смайлики",
+      "表情包"
+    ]
+  },
+  "com.hotspot.streamdock.quicktool.mail": {
+    "name": {
+      "es": "Correo",
+      "en": "Mail"
+    },
+    "sourceNames": [
+      "بريد",
+      "Post",
+      "Mail",
+      "Correo",
+      "Courrier",
+      "Posta",
+      "メール ",
+      "메일",
+      "Poczta",
+      "Email",
+      "почта",
+      "邮件",
+      "郵件"
+    ]
+  },
+  "com.hotspot.streamdock.quicktool.music": {
+    "name": {
+      "es": "Música",
+      "en": "Music"
+    },
+    "sourceNames": [
+      "موسيقى",
+      "Musik",
+      "Music",
+      "Música",
+      "Musique",
+      "Musica",
+      "音楽",
+      "노래",
+      "Muzyka",
+      "музыка",
+      "音乐",
+      "音樂"
+    ]
+  },
+  "com.hotspot.streamdock.quicktool.homepage": {
+    "name": {
+      "es": "Página principal",
+      "en": "Home page"
+    },
+    "sourceNames": [
+      "الصفحة الرئيسية",
+      "Homepage",
+      "Home page",
+      "Página principal",
+      "Page d’accueil",
+      "Pagina iniziale",
+      "ホームページ",
+      "홈페이지",
+      "Strona startowa",
+      "Página inicial",
+      "Домашняя страница",
+      "主页",
+      "主頁"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quicktool.notification": {
+    "name": {
+      "es": "Notificaciones",
+      "en": "Notification"
+    },
+    "sourceNames": [
+      "يخطر",
+      "Benachrichtigung",
+      "Notification",
+      "Notificación",
+      "Notifica",
+      "通知",
+      "메모장",
+      "Powiadomienia",
+      "Notificação",
+      "поставить в известность"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quicktool.taskmanager": {
+    "name": {
+      "es": "Administrador de tareas",
+      "en": "Task Manager"
+    },
+    "sourceNames": [
+      "مدير المهام",
+      "Task-Manager",
+      "Task Manager",
+      "Administrador de tareas",
+      "Gestionnaire des tâches",
+      "タスクマネージャ",
+      "작업관리자",
+      "Menedżer zadań",
+      "Gestor de Tarefas",
+      "диспетчер задач",
+      "任务管理器",
+      "任務管理器"
+    ]
+  },
+  "com.hotspot.streamdock.quicktool.controlpanel": {
+    "name": {
+      "es": "Panel de control",
+      "en": "Control panel"
+    },
+    "sourceNames": [
+      "لوحة التحكم",
+      "Schalttafel",
+      "Control panel",
+      "Panel de control",
+      "Panneau de configuration",
+      "Pannello di controllo",
+      "コントロールパネル",
+      "제어판",
+      "Panel sterowania",
+      "Painel de controlo",
+      "панель управления",
+      "控制面板"
+    ]
+  },
+  "com.hotspot.streamdock.hotkey.quicktool.searchbar": {
+    "name": {
+      "es": "Búsqueda",
+      "en": "Search bar"
+    },
+    "sourceNames": [
+      "شريط البحث",
+      "Suchleiste",
+      "Search bar",
+      "Barra de búsqueda",
+      "Barre de recherche",
+      "Barra di ricerca",
+      "検索バー",
+      "검색창",
+      "Pasek wyszukiwania",
+      "Barra de pesquisa",
+      "панель поиска",
+      "搜索栏",
+      "搜索欄"
+    ]
+  },
+  "com.hotspot.streamdock.soundboard.playaudio": {
+    "name": {
+      "es": "Reproducir sonido",
+      "en": "Play Audio"
+    },
+    "sourceNames": [
+      "تشغيل الملفات الصوتية",
+      "Audio abspielen",
+      "Play Audio",
+      "Reproducir audio",
+      "Lire l’audio",
+      "Riproduci audio",
+      "オーディオを再生する",
+      "오디오 재생",
+      "Odtwórz dźwięk",
+      "Reproduzir Áudio",
+      "Воспроизведение аудиофайлов",
+      "播放音频文件",
+      "播放音頻文件"
+    ]
+  },
+  "com.hotspot.streamdock.soundboard.stopaudioplay": {
+    "name": {
+      "es": "Detener sonido",
+      "en": "Stop Audio"
+    },
+    "sourceNames": [
+      "توقف عن تشغيل الملف الصوتي",
+      "Audio stoppen",
+      "Stop Audio",
+      "Detener audio",
+      "Arrêter l’audio",
+      "Interrompi audio",
+      "オーディオを停止する",
+      "오디오 중지",
+      "Zatrzymaj dźwięk",
+      "Parar áudio",
+      "Остановить воспроизведение аудиофайла",
+      "停止播放音频文件",
+      "停止播放音頻文件"
+    ]
+  },
+  "com.hotspot.streamdock.system.close": {
+    "name": {
+      "es": "Cerrar",
+      "en": "Close"
+    },
+    "sourceNames": [
+      "إنهاء",
+      "Schließung",
+      "Close",
+      "cierre",
+      "fermeture",
+      "chiusura",
+      "閉鎖",
+      "폐쇄",
+      "zamknięcie",
+      "encerramento",
+      "закрытие",
+      "关闭",
+      "關閉"
+    ]
+  },
+  "com.hotspot.streamdock.system.hotkey": {
+    "name": {
+      "es": "Atajo de teclado",
+      "en": "Hotkey"
+    },
+    "sourceNames": [
+      "مفتاح الاختصار",
+      "Hotkey",
+      "ホットキー",
+      "단축키",
+      "Skrót klawiszowy",
+      "горячая клавиша",
+      "热键",
+      "熱鍵"
+    ]
+  },
+  "com.hotspot.streamdock.system.hotkeyswitch": {
+    "name": {
+      "es": "Alternar atajo",
+      "en": "Toggle Hotkey"
+    },
+    "sourceNames": [
+      "مفتاح الاختصار",
+      "HotkeySwitch",
+      "ホットキー切り替えです",
+      "단축키 전환",
+      "Przełącznik skrótu",
+      "Тепловой переключение",
+      "热键切换",
+      "熱鍵切換"
+    ]
+  },
+  "com.hotspot.streamdock.system.multimedia": {
+    "name": {
+      "es": "Multimedia",
+      "en": "Multimedia"
+    },
+    "sourceNames": [
+      "الوسائط المتعددة",
+      "Multimedia",
+      "Multimédia",
+      "マルチメディア",
+      "멀티미디어",
+      "мультимедиа",
+      "多媒体",
+      "多媒體"
+    ]
+  },
+  "com.hotspot.streamdock.system.volume": {
+    "name": {
+      "es": "Volumen del sistema",
+      "en": "System volume"
+    },
+    "sourceNames": [
+      "حجم النظام",
+      "Systemlautstärke",
+      "System volume",
+      "volumen del sistema",
+      "volume du système",
+      "volume del sistema",
+      "システムボリューム",
+      "시스템 볼륨",
+      "głośność systemu",
+      "volume do sistema",
+      "системный том",
+      "系统音量",
+      "系統音量"
+    ]
+  },
+  "com.hotspot.streamdock.system.open": {
+    "name": {
+      "es": "Abrir",
+      "en": "Open"
+    },
+    "sourceNames": [
+      "يفتح",
+      "Öffnen",
+      "Open",
+      "Abrir",
+      "Ouvrir",
+      "Aprilo",
+      "オープン",
+      "열기",
+      "Otwórz",
+      "Abre",
+      "Открыть",
+      "打开",
+      "打開"
+    ]
+  },
+  "com.hotspot.streamdock.system.openapps": {
+    "name": {
+      "es": "Abrir una aplicación",
+      "en": "Open an app"
+    },
+    "sourceNames": [
+      "فتح التطبيق",
+      "App öffnen",
+      "Open an app",
+      "Abrir una aplicación",
+      "Ouvrir une app",
+      "Aprire un'app",
+      "アプリオープン",
+      "앱 열기",
+      "Otwórz aplikację",
+      "Abra uma aplicação",
+      "Откройте приложение",
+      "打开应用",
+      "打開應用"
+    ]
+  },
+  "com.hotspot.streamdock.system.password": {
+    "name": {
+      "es": "Contraseña",
+      "en": "Password"
+    },
+    "sourceNames": [
+      "كلمة المرور",
+      "Passwort",
+      "Password",
+      "Contraseña",
+      "Mot de passe",
+      "Parola d’ordine",
+      "パスワード",
+      "비밀번호 입력",
+      "Hasło",
+      "Senha",
+      "пароль",
+      "密码",
+      "密碼"
+    ]
+  },
+  "com.hotspot.streamdock.system.super.hotkey": {
+    "name": {
+      "es": "Atajos avanzados",
+      "en": "Advanced Hotkeys"
+    },
+    "sourceNames": [
+      "سوبر هوتكي",
+      "Super Hotkeys",
+      "Súper tecla caliente",
+      "Super hotkey",
+      "Tasti rapidi super",
+      "スーパーホットキー",
+      "슈퍼 핫키",
+      "Super skróty klawiszy",
+      "Super Teclas de Atalhos",
+      "Супер горячие клавиши",
+      "超级热键"
+    ]
+  },
+  "com.hotspot.streamdock.system.text": {
+    "name": {
+      "es": "Texto",
+      "en": "Text"
+    },
+    "sourceNames": [
+      "نص",
+      "Text",
+      "Texto",
+      "Texte",
+      "Testo",
+      "テキスト",
+      "텍스트",
+      "Tekst",
+      "текст",
+      "文本"
+    ]
+  },
+  "com.hotspot.streamdock.system.website": {
+    "name": {
+      "es": "Sitio web",
+      "en": "Website"
+    },
+    "sourceNames": [
+      "موقع إلكتروني",
+      "Website",
+      "Sitio web",
+      "Site Web",
+      "Sito",
+      "ウエブサイト",
+      "웹사이트",
+      "Strona internetowa",
+      "Site",
+      "Веб-сайт",
+      "网站",
+      "網站"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.dispatchcenter": {
+    "name": {
+      "es": "Centro de actividades",
+      "en": "Dispatch Center"
+    },
+    "sourceNames": [
+      "مركز الإرسال",
+      "Versandzentrale",
+      "Dispatch Center",
+      "Centro de despacho",
+      "Centre de répartition",
+      "Centro spedizioni",
+      "配属センター",
+      "디스패치 센터",
+      "Centrum dyspozycyjne",
+      "диспетчерский центр",
+      "调度中心",
+      "調度中心"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.focusonsearch": {
+    "name": {
+      "es": "Buscar",
+      "en": "Focus On Search"
+    },
+    "sourceNames": [
+      "ركز",
+      "Brennpunkt",
+      "Focus On Search",
+      "Enfoque en la búsqueda",
+      "Foyer",
+      "Fuoco",
+      "検索にフォーカスします",
+      "포커스 검색",
+      "Wyszukiwanie",
+      "Foco",
+      "фокус",
+      "聚焦"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.siri": {
+    "name": {
+      "es": "Siri",
+      "en": "Siri"
+    },
+    "sourceNames": [
+      "Siri",
+      "シリ",
+      "시리"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.notificationcenter": {
+    "name": {
+      "es": "Centro de notificaciones",
+      "en": "Notification Center"
+    },
+    "sourceNames": [
+      "مركز إعلام",
+      "Notification Hubs",
+      "Notification Center",
+      "Centros de notificaciones",
+      "Hub di notifica",
+      "通知センター",
+      "알림센터",
+      "Centrum powiadomień",
+      "Centros de Notificação",
+      "Центр уведомлений",
+      "通知中心"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.dndmode": {
+    "name": {
+      "es": "No molestar",
+      "en": "DND Mode"
+    },
+    "sourceNames": [
+      "لا تزعج الوضع",
+      "Modus Nicht stören",
+      "DND Mode",
+      "Modo No molestar",
+      "Mode Ne pas déranger",
+      "Modalità Non disturbare",
+      "サイレントモード",
+      "방해금지 모드",
+      "Tryb nie przeszkadzać",
+      "Não perturbe o modo",
+      "режим не беспокоить",
+      "勿扰模式",
+      "勿擾模式"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.screenshot": {
+    "name": {
+      "es": "Captura de pantalla",
+      "en": "Screenshot"
+    },
+    "sourceNames": [
+      "لقطة شاشة",
+      "Machen Sie einen Screenshot",
+      "Screenshot",
+      "Captura de pantalla",
+      "Prendre une capture d’écran",
+      "Fai uno screenshot",
+      "スクリーンショットを撮ります",
+      "스크린샷",
+      "Zrzut ekranu",
+      "Скриншот",
+      "截屏"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.dictation": {
+    "name": {
+      "es": "Dictado",
+      "en": "Dictation"
+    },
+    "sourceNames": [
+      "الإملاء",
+      "Diktat",
+      "Dictation",
+      "Dictado",
+      "Dictée",
+      "Dettato",
+      "ディクテーション",
+      "받아쓰기",
+      "Dyktuj",
+      "Ditado",
+      "диктант",
+      "听写",
+      "聽寫"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.inputmethod": {
+    "name": {
+      "es": "Método de entrada",
+      "en": "Input Method"
+    },
+    "sourceNames": [
+      "مدخل",
+      "Eingabe",
+      "Input Method",
+      "Método de entrada",
+      "Entrée",
+      "Immissione",
+      "方式を入力します",
+      "입력방신",
+      "Metoda wprowadzania",
+      "Вход",
+      "输入法",
+      "輸入法"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.launchpad": {
+    "name": {
+      "es": "Launchpad",
+      "en": "Launchpad"
+    },
+    "sourceNames": [
+      "منصة الإطلاق",
+      "Launchpad",
+      "ランチパッド",
+      "런치패드",
+      "Panel startowy",
+      "Plataforma de lançamento",
+      "стартовая площадка",
+      "启动台",
+      "啟動臺"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.showdesktop": {
+    "name": {
+      "es": "Mostrar escritorio",
+      "en": "Show Desktop"
+    },
+    "sourceNames": [
+      "أظهر سطح المكتب",
+      "Desktop anzeigen",
+      "Show Desktop",
+      "Mostrar escritorio",
+      "Afficher le bureau",
+      "Visualizzare il desktop",
+      "デスクトップを表示します",
+      "데스크탑 표시",
+      "Pokaż pulpit",
+      "Mostrar Desktop",
+      "Показать рабочий стол",
+      "显示桌面",
+      "顯示桌麵"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.desktopsaver": {
+    "name": {
+      "es": "Protector de pantalla",
+      "en": "Desktop Saver"
+    },
+    "sourceNames": [
+      "شاشة التوقف",
+      "Bildschirmschoner",
+      "Desktop Saver",
+      "Protector de escritorio",
+      "Économiseur d’écran",
+      "Salvaschermo",
+      "デスクトップセーバー",
+      "화면 보호기",
+      "Wygaszacz ekranu",
+      "Protetor de tela",
+      "заставка",
+      "屏幕保护程序",
+      "屏幕保護程序"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.screenlock": {
+    "name": {
+      "es": "Bloquear pantalla",
+      "en": "Screen Lock"
+    },
+    "sourceNames": [
+      "قفل الشاشة",
+      "Bildschirmsperre",
+      "Screen Lock",
+      "Bloqueo de pantalla",
+      "Verrouillage de l’écran",
+      "Blocco schermo",
+      "画面ロック",
+      "화면 잠금",
+      "Blokada ekranu",
+      "Bloqueio de tela",
+      "блокировка экрана",
+      "屏幕锁定",
+      "屏幕鎖定"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.sleep": {
+    "name": {
+      "es": "Suspender equipo",
+      "en": "Sleep"
+    },
+    "sourceNames": [
+      "ينام",
+      "Schlafen",
+      "Sleep",
+      "Dormir",
+      "Dormire",
+      "スリープ",
+      "잠자기",
+      "Uśpij",
+      "Sono",
+      "спать",
+      "睡眠"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.increasescreenbrightness": {
+    "name": {
+      "es": "Subir brillo de pantalla",
+      "en": "Increase screen brightness"
+    },
+    "sourceNames": [
+      "زيادة سطوع الشاشة",
+      "Bildschirmhelligkeit+",
+      "Increase screen brightness",
+      "Aumentar el brillo",
+      "Luminosité+",
+      "Luminosità+",
+      "画面の明るさを上げます",
+      "화면 밝기 높이기",
+      "Zwiększ jasność ekranu",
+      "Aumentar o brilho do ecrã",
+      "Увеличьте яркость экрана",
+      "提高屏幕亮度"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.decreasescreenbrightness": {
+    "name": {
+      "es": "Bajar brillo de pantalla",
+      "en": "Decrease screen brightness"
+    },
+    "sourceNames": [
+      "تقليل سطوع الشاشة",
+      "Bildschirmhelligkeit-",
+      "Decrease screen brightness",
+      "Reducir el brillo",
+      "Luminosité-",
+      "Luminosità-",
+      "画面の明るさを下げる",
+      "화면 밝기 낮추기",
+      "Zmniejsz jasność ekranu",
+      "Reduza o brilho do ecrã",
+      "Уменьшите яркость экрана",
+      "降低屏幕亮度"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.previoustrack": {
+    "name": {
+      "es": "Pista anterior",
+      "en": "Previous Track"
+    },
+    "sourceNames": [
+      "القطعة السابقة",
+      "Vorheriges Lied",
+      "Previous Track",
+      "Canción anterior",
+      "Chanson précédente",
+      "Brano precedente",
+      "前の曲",
+      "이전 트랙",
+      "Poprzednia ścieżka",
+      "Canção anterior",
+      "предыдущая часть",
+      "上一曲"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.fastrewind": {
+    "name": {
+      "es": "Retroceder",
+      "en": "Fast Rewind"
+    },
+    "sourceNames": [
+      "الترجيع",
+      "Schneller Rücklauf",
+      "Fast Rewind",
+      "Rebobinar",
+      "Retour rapide",
+      "Indietro veloce",
+      "早戻し",
+      "되돌리기",
+      "Przewiń do tyłu",
+      "Перемотка назад",
+      "快退"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.playpause": {
+    "name": {
+      "es": "Reproducir o pausar",
+      "en": "Play/Pause"
+    },
+    "sourceNames": [
+      "تشغيل / إيقاف مؤقت",
+      "Spielen/Pause",
+      "Play/Pause",
+      "Reproducir/Pausa",
+      "Lecture/Pause",
+      "Play/Pausa",
+      "再生/一時停止",
+      "재생/중지",
+      "Odtwórz/Pauza",
+      "Reproduzir/fazer uma pausa",
+      "воспроизведение/пауза",
+      "播放/暂停",
+      "播放/暫停"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.fastforward": {
+    "name": {
+      "es": "Avanzar",
+      "en": "Fast Forward"
+    },
+    "sourceNames": [
+      "سريع إلى الأمام",
+      "Schneller Vorlauf",
+      "Fast Forward",
+      "Avance rápido",
+      "Avance rapide",
+      "Avanti veloce",
+      "早送り",
+      "빨리감기",
+      "Przewiń do przodu",
+      "Avançar rápido",
+      "перемотка вперед",
+      "快进",
+      "快進"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.nexttrack": {
+    "name": {
+      "es": "Pista siguiente",
+      "en": "Next Track"
+    },
+    "sourceNames": [
+      "الأغنية التالية",
+      "Nächstes Lied",
+      "Next Track",
+      "Siguiente canción",
+      "Chanson suivante",
+      "Brano prossimo",
+      "次の曲",
+      "다음 트랙",
+      "Następna ścieżka",
+      "Próxima canção",
+      "следующий трек",
+      "下一曲"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.volumeup": {
+    "name": {
+      "es": "Subir volumen",
+      "en": "Volume up"
+    },
+    "sourceNames": [
+      "علي الصوت",
+      "Lautstärke erhöhen",
+      "Volume up",
+      "Aumentar el volumen",
+      "Augmenter le volume",
+      "Aumenta il volume",
+      "ボリュームアップ",
+      "볼륨 올리기",
+      "Głośność +",
+      "Aumentar o volume",
+      "Увеличьте громкость",
+      "提高音量"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.volumedown": {
+    "name": {
+      "es": "Bajar volumen",
+      "en": "Volume down"
+    },
+    "sourceNames": [
+      "خفض حجم",
+      "Lautstärke reduzieren",
+      "Volume down",
+      "Baje el volumen",
+      "Baisser le volume",
+      "Abbassa il volume",
+      "ボリュームダウン",
+      "볼륨 낮추기",
+      "Głośność -",
+      "Baixe o volume",
+      "уменьшить громкость",
+      "降低音量"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.mute": {
+    "name": {
+      "es": "Silenciar",
+      "en": "Mute"
+    },
+    "sourceNames": [
+      "صامت",
+      "Stumm",
+      "Mute",
+      "Mudo",
+      "Sourdine",
+      "Muto",
+      "ミュート",
+      "음소거",
+      "Wycisz",
+      "немой",
+      "静音",
+      "靜音"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.volume": {
+    "name": {
+      "es": "Volumen",
+      "en": "Volume"
+    },
+    "sourceNames": [
+      "حجم",
+      "Volumen",
+      "Volume",
+      "音量",
+      "볼륨",
+      "Głośność",
+      "Громкость"
+    ]
+  },
+  "com.hotspot.streamdock.touchbar.screen.brightness": {
+    "name": {
+      "es": "Brillo de la pantalla",
+      "en": "Screen brightness"
+    },
+    "sourceNames": [
+      "سطوع الشاشة",
+      "Bildschirmhelligkeit",
+      "Screen brightness",
+      "Brillo de la pantalla",
+      "Luminosité de l'écran",
+      "Luminosità dello schermo",
+      "スクリーンの輝度",
+      "화면 밝기",
+      "Jasność ekranu",
+      "Brilho do ecrã",
+      "Яркость экрана",
+      "屏幕亮度",
+      "荧幕亮度"
+    ]
+  },
+  "com.hotspot.streamdock.vmix.shortcut": {
+    "name": {
+      "es": "Atajo",
+      "en": "Shortcut"
+    },
+    "sourceNames": [
+      "مفتاح الاختصار",
+      "Abkürzung",
+      "Shortcut",
+      "Atajo",
+      "Raccourci",
+      "Scorciatoia",
+      "ショートカットキー",
+      "단축키",
+      "Skrót",
+      "Atalho",
+      "быстрая клавиша",
+      "快捷键",
+      "快捷鍵"
+    ]
+  },
+  "com.hotspot.streamdock.youtube.chatmessage": {
+    "name": {
+      "es": "Mensaje del chat",
+      "en": "Chat Message"
+    },
+    "sourceNames": [
+      "معلومات الدردشة",
+      "Chat-Nachrichten",
+      "Chat Message",
+      "Mensaje de chat",
+      "Messages de chat",
+      "Messaggi di chat",
+      "チャットメッセージ",
+      "채팅메세지",
+      "Wiadomość czatu",
+      "Mensagem de Chat",
+      "Информация чата",
+      "聊天信息"
+    ]
+  },
+  "com.hotspot.streamdock.youtube.viewers": {
+    "name": {
+      "es": "Espectadores",
+      "en": "Viewers"
+    },
+    "sourceNames": [
+      "جمهور",
+      "Zuschauer",
+      "Viewers",
+      "Espectadores",
+      "Spectateur",
+      "Spettatore",
+      "視聴者数",
+      "시청자",
+      "Publiczność",
+      "аудитория",
+      "观众",
+      "觀眾"
+    ]
+  },
+  "com.hotspot.streamdock.memo.action1": {
+    "name": {
+      "es": "Notas rápidas",
+      "en": "Quick Notes"
+    },
+    "sourceNames": [
+      "Erinnere dich an Dinge",
+      "Remember things",
+      "recordar cosas",
+      "Rappelez-vous des choses",
+      "Ricorda le cose",
+      "物事を思い出す",
+      "기억해 두세요",
+      "Lembre-se de coisas",
+      "Помните вещи",
+      "备忘记事"
+    ]
+  },
+  "com.hotspot.streamdock.memo.action2": {
+    "name": {
+      "es": "Lista de tareas",
+      "en": "To-do List"
+    },
+    "sourceNames": [
+      "Aufgaben aufzeichnen",
+      "Record to-do",
+      "Grabar tareas pendientes",
+      "Enregistrer la tâche",
+      "Registra le cose da fare",
+      "ToDoを記録する",
+      "해야 할 일을 기록하세요",
+      "Gravar tarefas",
+      "Запись дел",
+      "记录待办"
+    ]
+  },
+  "com.hotspot.streamdock.weather.action1": {
+    "name": {
+      "es": "Consultar el tiempo",
+      "en": "Weather query"
+    },
+    "sourceNames": [
+      "الاستعلام عن الطقس",
+      "Wetterabfrage",
+      "Weather query",
+      "Consulta meteorológica",
+      "Requête météo",
+      "Domanda sul meteo",
+      "天気クエリ",
+      "날씨 쿼리",
+      "Запрос погоды",
+      "天气查询"
+    ]
+  },
+  "com.mirabox.streamdock.calendar.action1": {
+    "name": {
+      "es": "Calendario",
+      "en": "Calendar"
+    },
+    "sourceNames": [
+      "Calendar",
+      "日历"
+    ]
+  },
+  "com.mirabox.streamdock.switchaudio.myaction1": {
+    "name": {
+      "es": "Cambiar dispositivo de audio",
+      "en": "Switch Audio Device"
+    },
+    "sourceNames": [
+      "Audiogeräte wechseln",
+      "Switch audio devices",
+      "Alternar dispositivos de áudio",
+      "Changer d’appareil audio",
+      "Passare da un dispositivo audio all'altro",
+      "オーディオデバイスの切り替え",
+      "切换音频设备"
+    ]
+  },
+  "com.mirabox.streamdock.time.action1": {
+    "name": {
+      "es": "Reloj mundial",
+      "en": "World Clock"
+    },
+    "sourceNames": [
+      "World Time",
+      "Reloj",
+      "世界时"
+    ]
+  },
+  "com.mirabox.streamdock.time.action2": {
+    "name": {
+      "es": "Temporizador",
+      "en": "Timer"
+    },
+    "sourceNames": [
+      "Timer",
+      "Temporizador",
+      "计时器"
+    ]
+  },
+  "com.mirabox.streamdock.time.action3": {
+    "name": {
+      "es": "Cuenta atrás",
+      "en": "Countdown"
+    },
+    "sourceNames": [
+      "Countdown",
+      "Cuenta atrás",
+      "倒计时"
+    ]
+  }
+}
