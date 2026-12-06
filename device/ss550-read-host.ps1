@@ -1,0 +1,220 @@
+﻿#requires -version 5.1
+<#
+  Read-only Windows HID host for the confirmed Redragon SS-550 (0200:1000).
+  It keeps the device handle and input reader alive independently of a browser.
+  It never opens a write handle or sends output reports.
+#>
+
+$ErrorActionPreference = 'Stop'
+
+$source = @'
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using Microsoft.Win32.SafeHandles;
+
+namespace StreamStationNext.Device {
+    public static class Ss550ReadHost {
+        private const ushort VendorId = 0x0200;
+        private const ushort ProductId = 0x1000;
+        private const ushort UsagePage = 0xFFA0;
+        private const ushort Usage = 0x0001;
+        private const uint DigcfPresent = 0x00000002;
+        private const uint DigcfDeviceInterface = 0x00000010;
+        private const uint GenericRead = 0x80000000;
+        private const uint ShareRead = 0x00000001;
+        private const uint ShareWrite = 0x00000002;
+        private const uint OpenExisting = 3;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct DeviceInterfaceData {
+            public int Size;
+            public Guid InterfaceClassGuid;
+            public int Flags;
+            public IntPtr Reserved;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HidAttributes {
+            public int Size;
+            public ushort VendorId;
+            public ushort ProductId;
+            public ushort VersionNumber;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HidCaps {
+            public ushort Usage;
+            public ushort UsagePage;
+            public ushort InputReportByteLength;
+            public ushort OutputReportByteLength;
+            public ushort FeatureReportByteLength;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)] public ushort[] Reserved;
+            public ushort NumberLinkCollectionNodes;
+            public ushort NumberInputButtonCaps;
+            public ushort NumberInputValueCaps;
+            public ushort NumberInputDataIndices;
+            public ushort NumberOutputButtonCaps;
+            public ushort NumberOutputValueCaps;
+            public ushort NumberOutputDataIndices;
+            public ushort NumberFeatureButtonCaps;
+            public ushort NumberFeatureValueCaps;
+            public ushort NumberFeatureDataIndices;
+        }
+
+        [DllImport("hid.dll")]
+        private static extern void HidD_GetHidGuid(out Guid hidGuid);
+        [DllImport("hid.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetAttributes(SafeFileHandle device, ref HidAttributes attributes);
+        [DllImport("hid.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetPreparsedData(SafeFileHandle device, out IntPtr preparsedData);
+        [DllImport("hid.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_FreePreparsedData(IntPtr preparsedData);
+        [DllImport("hid.dll")]
+        private static extern int HidP_GetCaps(IntPtr preparsedData, out HidCaps caps);
+
+        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr parent, uint flags);
+        [DllImport("setupapi.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiEnumDeviceInterfaces(IntPtr deviceInfoSet, IntPtr deviceInfoData, ref Guid interfaceClassGuid, uint memberIndex, ref DeviceInterfaceData deviceInterfaceData);
+        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr deviceInfoSet, ref DeviceInterfaceData deviceInterfaceData, IntPtr detailData, uint detailDataSize, out uint requiredSize, IntPtr deviceInfoData);
+        [DllImport("setupapi.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiDestroyDeviceInfoList(IntPtr deviceInfoSet);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern SafeFileHandle CreateFile(string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes, uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ReadFile(SafeFileHandle file, byte[] buffer, uint bytesToRead, out uint bytesRead, IntPtr overlapped);
+
+        private static Exception LastError(string operation) {
+            return new Win32Exception(Marshal.GetLastWin32Error(), operation);
+        }
+
+        private static SafeFileHandle FindDevice(out HidCaps selectedCaps) {
+            selectedCaps = new HidCaps();
+            int interfaces = 0;
+            int details = 0;
+            int opened = 0;
+            int matchingIds = 0;
+            string lastError = "";
+            Guid hidGuid;
+            HidD_GetHidGuid(out hidGuid);
+            IntPtr set = SetupDiGetClassDevs(ref hidGuid, IntPtr.Zero, IntPtr.Zero, DigcfPresent | DigcfDeviceInterface);
+            if (set == new IntPtr(-1)) throw LastError("No se pudo enumerar la clase HID.");
+
+            try {
+                for (uint index = 0; ; index++) {
+                    DeviceInterfaceData interfaceData = new DeviceInterfaceData();
+                    interfaceData.Size = Marshal.SizeOf(typeof(DeviceInterfaceData));
+                    if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref hidGuid, index, ref interfaceData)) {
+                        int error = Marshal.GetLastWin32Error();
+                        if (error == 259) break;
+                        throw new Win32Exception(error, "No se pudo enumerar una interfaz HID.");
+                    }
+                    interfaces++;
+
+                    uint required;
+                    SetupDiGetDeviceInterfaceDetail(set, ref interfaceData, IntPtr.Zero, 0, out required, IntPtr.Zero);
+                    if (required < 8) { lastError = "Tamaño de ruta insuficiente: " + required; continue; }
+                    IntPtr detail = Marshal.AllocHGlobal((int)required);
+                    try {
+                        Marshal.WriteInt32(detail, IntPtr.Size == 8 ? 8 : 6);
+                        if (!SetupDiGetDeviceInterfaceDetail(set, ref interfaceData, detail, required, out required, IntPtr.Zero)) { lastError = "SetupDiGetDeviceInterfaceDetail: " + Marshal.GetLastWin32Error(); continue; }
+                        details++;
+                        string path = Marshal.PtrToStringUni(IntPtr.Add(detail, 4));
+                        SafeFileHandle candidate = CreateFile(path, GenericRead, ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+                        if (candidate.IsInvalid) { lastError = "CreateFile: " + Marshal.GetLastWin32Error(); candidate.Dispose(); continue; }
+                        opened++;
+
+                        HidAttributes attributes = new HidAttributes();
+                        attributes.Size = Marshal.SizeOf(typeof(HidAttributes));
+                        IntPtr preparsed;
+                        if (!HidD_GetAttributes(candidate, ref attributes)) {
+                            lastError = "HidD_GetAttributes: " + Marshal.GetLastWin32Error();
+                            candidate.Dispose();
+                            continue;
+                        }
+                        if (attributes.VendorId != VendorId || attributes.ProductId != ProductId) { candidate.Dispose(); continue; }
+                        matchingIds++;
+                        if (!HidD_GetPreparsedData(candidate, out preparsed)) {
+                            lastError = "HidD_GetPreparsedData: " + Marshal.GetLastWin32Error();
+                            candidate.Dispose();
+                            continue;
+                        }
+
+                        try {
+                            HidCaps caps;
+                            if (HidP_GetCaps(preparsed, out caps) < 0
+                                || caps.UsagePage != UsagePage || caps.Usage != Usage
+                                || caps.InputReportByteLength < 12) {
+                                candidate.Dispose();
+                                continue;
+                            }
+                            selectedCaps = caps;
+                            return candidate;
+                        } finally {
+                            HidD_FreePreparsedData(preparsed);
+                        }
+                    } finally {
+                        Marshal.FreeHGlobal(detail);
+                    }
+                }
+            } finally {
+                SetupDiDestroyDeviceInfoList(set);
+            }
+            throw new InvalidOperationException("No se encontró la colección SS-550 0xFFA0/0x0001. Interfaces=" + interfaces + ", detalles=" + details + ", abiertos=" + opened + ", VID/PID=" + matchingIds + ", último error=" + lastError);
+        }
+
+        private static void Emit(string json) {
+            Console.WriteLine(json);
+            Console.Out.Flush();
+        }
+
+        public static void Run() {
+            HidCaps caps;
+            SafeFileHandle device = FindDevice(out caps);
+            Emit("{\"event\":\"connected\",\"model\":\"SS-550\",\"vid\":512,\"pid\":4096,\"usagePage\":65440,\"usage\":1,\"inputReportBytes\":" + caps.InputReportByteLength + ",\"outputReportBytes\":" + caps.OutputReportByteLength + "}");
+            Thread reader = new Thread(delegate() {
+                try {
+                    using (device) {
+                        byte[] report = new byte[caps.InputReportByteLength];
+                        while (true) {
+                            uint received;
+                            if (!ReadFile(device, report, (uint)report.Length, out received, IntPtr.Zero)) throw LastError("Falló la lectura HID.");
+                            if (received < 12 || report[0] != 0) continue;
+                            if (report[1] != 0x41 || report[2] != 0x43 || report[3] != 0x4B
+                                || report[4] != 0 || report[5] != 0 || report[6] != 0x4F
+                                || report[7] != 0x4B || report[8] != 0 || report[9] != 0) continue;
+                            int physicalKey = report[10];
+                            byte state = report[11];
+                            if (physicalKey < 1 || physicalKey > 15 || state > 1) continue;
+                            Emit("{\"event\":\"key\",\"physicalKey\":" + physicalKey + ",\"pressed\":" + (state == 1 ? "true" : "false") + "}");
+                        }
+                    }
+                } catch (Exception error) {
+                    Emit("{\"event\":\"error\",\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
+                }
+            });
+            reader.IsBackground = true;
+            reader.Start();
+            string command;
+            while ((command = Console.ReadLine()) != null) {
+                if (String.Equals(command.Trim(), "exit", StringComparison.OrdinalIgnoreCase)) break;
+            }
+        }
+    }
+}
+'@
+
+Add-Type -TypeDefinition $source -Language CSharp
+[StreamStationNext.Device.Ss550ReadHost]::Run()

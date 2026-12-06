@@ -9,6 +9,12 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
 const host = '127.0.0.1';
 const port = Number(process.env.STREAM_STATION_PORT || 4174);
+const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
+const deviceEventClients = new Set();
+const physicalKeysDown = new Set();
+let deviceHostProcess = null;
+let deviceHostState = 'disconnected';
+let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 const types = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
@@ -304,6 +310,133 @@ function sendJson(response, status, value) {
   response.end(body);
 }
 
+function broadcastDeviceEvent(event) {
+  const payload = `data: ${JSON.stringify(event)}\n\n`;
+  for (const client of deviceEventClients) {
+    if (!client.destroyed) client.write(payload);
+  }
+}
+
+function getDeviceStatus() {
+  return {
+    state: deviceHostState,
+    device: deviceHostState === 'connected' ? { model: 'SS-550', vendorId: 0x0200, productId: 0x1000, usagePage: 0xFFA0, usage: 0x0001, inputReportBytes: 513, outputReportBytes: 513 } : null,
+  };
+}
+
+function publishHostLine(line) {
+  let event;
+  try { event = JSON.parse(line); } catch { return; }
+  if (event.event === 'connected') deviceHostState = 'connected';
+  if (event.event === 'error') {
+    deviceHostState = 'error';
+    broadcastDeviceEvent(event);
+    try { deviceHostProcess?.stdin.end('exit\r\n'); } catch { deviceHostProcess?.kill(); }
+    return;
+  }
+  if (event.event === 'key' && Number.isInteger(event.physicalKey) && event.physicalKey >= 1 && event.physicalKey <= 15) {
+    if (event.pressed) {
+      if (physicalKeysDown.has(event.physicalKey)) return;
+      physicalKeysDown.add(event.physicalKey);
+      void executePhysicalAction(event.physicalKey);
+    } else physicalKeysDown.delete(event.physicalKey);
+  }
+  broadcastDeviceEvent(event);
+}
+
+function startDeviceHost() {
+  if (deviceHostProcess && deviceHostState !== 'disconnected') return deviceHostProcess;
+  if (process.platform !== 'win32') throw new Error('unsupported_platform');
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = path.join(root, 'device', 'ss550-read-host.ps1');
+  const child = spawn(executable, ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
+    detached: false,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+    shell: false,
+  });
+  deviceHostProcess = child;
+  deviceHostState = 'starting';
+  physicalKeysDown.clear();
+  broadcastDeviceEvent({ event: 'status', state: deviceHostState });
+  let pending = '';
+  let stderr = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk) => {
+    pending += chunk;
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop() || '';
+    for (const line of lines) if (line.trim()) publishHostLine(line.trim());
+  });
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-4000); });
+  child.once('error', (error) => {
+    if (deviceHostProcess !== child) return;
+    deviceHostState = 'error';
+    broadcastDeviceEvent({ event: 'error', message: error.message });
+  });
+  child.once('close', (code) => {
+    if (deviceHostProcess !== child) return;
+    if (pending.trim()) publishHostLine(pending.trim());
+    deviceHostProcess = null;
+    deviceHostState = 'disconnected';
+    physicalKeysDown.clear();
+    broadcastDeviceEvent({ event: 'status', state: deviceHostState, ...(code && stderr ? { message: stderr.trim().slice(-1000) } : {}) });
+  });
+  return child;
+}
+
+function stopDeviceHost() {
+  const child = deviceHostProcess;
+  if (!child) {
+    deviceHostState = 'disconnected';
+    return Promise.resolve();
+  }
+  deviceHostState = 'stopping';
+  broadcastDeviceEvent({ event: 'status', state: deviceHostState });
+  return new Promise((resolve) => {
+    const finish = () => resolve();
+    child.once('close', finish);
+    try { child.stdin.end('exit\r\n'); } catch { child.kill(); }
+    const timeout = setTimeout(() => { if (deviceHostProcess === child) child.kill(); }, 1500);
+    child.once('close', () => clearTimeout(timeout));
+  });
+}
+
+async function executePhysicalAction(physicalKey) {
+  if (!deviceProfileSnapshot.physicalActionsEnabled) return;
+  const button = deviceProfileSnapshot.buttons[physicalKey - 1];
+  const actionId = button?.actionId;
+  const config = button?.config && typeof button.config === 'object' ? button.config : {};
+  if (!['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(actionId)) return;
+  try {
+    if (actionId === 'system.hotkey') {
+      const shortcut = parseShortcut(config.shortcut);
+      if (!shortcut) throw new Error('invalid_shortcut');
+      await runPowerShellSendKeys(shortcut);
+    } else if (actionId === 'system.text') {
+      const text = config.text;
+      if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) throw new Error('invalid_text');
+      await runPowerShellSendKeys(escapeSendKeysText(text));
+    } else {
+      let target = actionId === 'system.website' ? config.url : config.target;
+      if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) throw new Error('target_required');
+      target = target.trim();
+      if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
+        let url;
+        try { url = new URL(target); } catch { throw new Error('invalid_url'); }
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid_url');
+        const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+        await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
+      } else await launchDetached(target);
+    }
+    broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
+  } catch (error) {
+    broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
+  }
+}
+
 function launchDetached(file, args = []) {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true, shell: false });
@@ -371,7 +504,6 @@ function escapeSendKeysText(value) {
 }
 
 async function executeAction(request, response) {
-  const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
   if (!allowedOrigins.has(request.headers.origin)) {
     sendJson(response, 403, { error: 'origin_rejected' });
     return;
@@ -448,6 +580,42 @@ async function executeAction(request, response) {
     sendJson(response, 200, { ok: true });
   } catch (error) {
     sendJson(response, 500, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : 'launch_failed', detail: error?.code || '' });
+  }
+}
+
+async function readJsonRequest(request, limit = 64 * 1024) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limit) throw new Error('request_too_large');
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+async function updateDeviceProfile(request, response) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text']);
+    const buttons = Array.from({ length: 15 }, (_, index) => {
+      const button = payload?.buttons?.[index];
+      const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
+      const config = button?.config && typeof button.config === 'object' && !Array.isArray(button.config) ? button.config : {};
+      return actionId ? { actionId, config } : null;
+    });
+    deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    sendJson(response, error.message === 'request_too_large' ? 413 : 400, { error: error.message || 'invalid_json' });
   }
 }
 
@@ -530,6 +698,60 @@ async function importStreamDockDirectoryProfile(request, response) {
 
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'GET' && pathname === '/api/device/status') {
+    sendJson(response, 200, getDeviceStatus());
+    return;
+  }
+  if (request.method === 'GET' && pathname === '/api/device/events') {
+    if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    response.write(`data: ${JSON.stringify({ event: 'status', ...getDeviceStatus() })}\n\n`);
+    deviceEventClients.add(response);
+    response.on('close', () => deviceEventClients.delete(response));
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/connect') {
+    if (!allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    try {
+      startDeviceHost();
+      sendJson(response, 202, { ok: true, ...getDeviceStatus() });
+    } catch (error) {
+      sendJson(response, 500, { error: error.message || 'device_host_failed' });
+    }
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/disconnect') {
+    if (!allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    await stopDeviceHost();
+    sendJson(response, 200, { ok: true, ...getDeviceStatus() });
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/shutdown') {
+    const shutdownToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (!shutdownToken || request.headers['x-stream-station-shutdown'] !== shutdownToken) {
+      sendJson(response, 403, { error: 'shutdown_not_authorized' });
+      return;
+    }
+    await stopDeviceHost();
+    sendJson(response, 200, { ok: true });
+    for (const client of deviceEventClients) client.end();
+    deviceEventClients.clear();
+    setImmediate(() => server.close(() => process.exit(0)));
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/profile') {
+    await updateDeviceProfile(request, response);
+    return;
+  }
   if (request.method === 'POST' && pathname === '/api/import-streamdock-profile') {
     await importLegacyProfile(request, response);
     return;
@@ -584,5 +806,12 @@ const server = http.createServer(async (request, response) => {
 
 server.listen(port, host, () => {
   console.log(`Stream Station Next: http://${host}:${port}`);
-  console.log('Loopback only. Press Ctrl+C to stop.');
+  console.log('Loopback only. The native HID host stays connected after the browser closes; Ctrl+C stops both.');
+});
+
+process.once('SIGINT', () => {
+  void stopDeviceHost().finally(() => server.close(() => process.exit(0)));
+});
+process.once('SIGTERM', () => {
+  void stopDeviceHost().finally(() => server.close(() => process.exit(0)));
 });

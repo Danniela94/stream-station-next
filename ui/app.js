@@ -1,6 +1,3 @@
-import { identifySs550 } from '../device/ss550-discovery.js';
-import { decodeSs550InputReport } from '../device/ss550-protocol.js';
-
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
@@ -18,7 +15,7 @@ const words = {
     hardwareNote: 'Modo de edición local. Las teclas aún no envían comandos al hardware.', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'La entrada HID está verificada. La salida de imágenes y brillo sigue pendiente de validar en Windows.', pending: 'Pendiente', pendingOutput: 'Salida pendiente', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. Solo funciona con esta página abierta y el SS-550 conectado.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
@@ -46,7 +43,7 @@ const words = {
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Local editing mode. Keys do not send commands to the hardware yet.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'HID input is verified. Image and brightness output still needs Windows validation.', pending: 'Pending', pendingOutput: 'Output pending', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. This works only while this page is open and the SS-550 is connected.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
     configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
@@ -117,7 +114,8 @@ const state = {
   hidDevice: null,
   hidReportCount: 0,
   hidReports: [],
-  physicalKeysDown: new Set()
+  physicalKeysDown: new Set(),
+  nativeEventSource: null
 };
 let persistenceQueue = Promise.resolve();
 let saveRevision = 0;
@@ -138,6 +136,92 @@ const t = (key, values = {}) => Object.entries(values).reduce((s, [k, v]) => s.r
 const currentPage = () => state.profile.pages[state.profile.activePage];
 const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
 const definition = (id) => state.actions.find((action) => action.id === id);
+
+function syncDeviceRuntime() {
+  const payload = {
+    physicalActionsEnabled: state.physicalActionsEnabled,
+    buttons: (currentPage()?.buttons || []).map((button) => button ? { actionId: button.actionId, config: button.config || {} } : null)
+  };
+  return fetch('/api/device/profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
+
+function nativeDeviceIdentity(device) {
+  const inputBytes = Math.max(0, Number(device?.inputReportBytes || 513) - 1);
+  const outputBytes = Math.max(0, Number(device?.outputReportBytes || 513) - 1);
+  const report = (bytes) => [{ reportId: 0, items: [{ reportSize: 8, reportCount: bytes }] }];
+  return {
+    vendorId: Number(device?.vendorId || 0x0200),
+    productId: Number(device?.productId || 0x1000),
+    productName: 'SS-550',
+    native: true,
+    collections: [{
+      usagePage: Number(device?.usagePage || 0xFFA0),
+      usage: Number(device?.usage || 0x0001),
+      inputReports: report(inputBytes),
+      outputReports: report(outputBytes),
+      featureReports: []
+    }]
+  };
+}
+
+function attachNativeEventStream() {
+  if (state.nativeEventSource) return;
+  const source = new EventSource('/api/device/events');
+  state.nativeEventSource = source;
+  source.onmessage = (message) => {
+    try { handleNativeDeviceEvent(JSON.parse(message.data)); } catch { /* Ignore malformed host events. */ }
+  };
+}
+
+function handleNativeDeviceEvent(event) {
+  if (event.event === 'connected') {
+    state.hidDevice = { native: true, opened: true };
+    state.deviceIdentity = nativeDeviceIdentity(event);
+    localizePage();
+    renderHidReports();
+    return;
+  }
+  if (event.event === 'key' && state.hidDevice?.native) {
+    const key = Number(event.physicalKey);
+    if (!Number.isInteger(key) || key < 1 || key > 15) return;
+    const decoded = { physicalKey: key, pressed: event.pressed === true };
+    if (decoded.pressed) state.physicalKeysDown.add(key);
+    else state.physicalKeysDown.delete(key);
+    state.hidReportCount += 1;
+    state.hidReports.push({ number: state.hidReportCount, reportId: 0, bytes: [], decoded });
+    if (state.hidReports.length > 24) state.hidReports.shift();
+    renderHidReports();
+    return;
+  }
+  if (event.event === 'status' && event.state === 'disconnected') {
+    if (state.hidDevice?.native) {
+      state.hidDevice = null;
+      state.deviceIdentity = null;
+      state.physicalKeysDown.clear();
+      state.hidReportCount = 0;
+      state.hidReports = [];
+      document.querySelector('#deviceCard').classList.remove('verified');
+      localizePage();
+    }
+    if (event.message) showToast(event.message);
+    return;
+  }
+  if (event.event === 'action' && event.ok === false) showToast(t('actionLaunchFailed'));
+  if (event.event === 'error') {
+    if (state.hidDevice?.native) {
+      state.hidDevice = null;
+      state.deviceIdentity = null;
+      state.physicalKeysDown.clear();
+      document.querySelector('#deviceCard').classList.remove('verified');
+      localizePage();
+    }
+    showToast(event.message || t('webhidUnavailable'));
+  }
+}
 
 function localized(value, fallback) {
   if (typeof value === 'string') return { es: value, en: value };
@@ -190,6 +274,7 @@ function saveProfile() {
   state.profiles[state.activeProfileIndex] = state.profile;
   const snapshot = { profiles: structuredClone(state.profiles), activeProfileIndex: state.activeProfileIndex };
   const revision = ++saveRevision;
+  void syncDeviceRuntime();
   const status = document.querySelector('#saveState');
   status.textContent = t('saving');
   status.classList.add('saving');
@@ -1050,16 +1135,29 @@ async function init() {
     state.actions = [];
   }
   renderAll();
+  void syncDeviceRuntime();
+  try {
+    const response = await fetch('/api/device/status', { cache: 'no-store' });
+    const status = await response.json();
+    if (status.state === 'connected') {
+      state.hidDevice = { native: true, opened: true };
+      state.deviceIdentity = nativeDeviceIdentity(status.device);
+      attachNativeEventStream();
+      localizePage();
+    }
+  } catch { /* The UI remains available if native status cannot be read. */ }
 
   document.querySelector('#settingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#inspectorSettingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#languageButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#identifyDeviceButton').addEventListener('click', async () => {
-    if (state.hidDevice) {
+    if (state.hidDevice?.native) {
       try {
-        state.hidDevice.removeEventListener('inputreport', handleHidInput);
-        await state.hidDevice.close();
+        state.nativeEventSource?.close();
+        state.nativeEventSource = null;
+        const response = await fetch('/api/device/disconnect', { method: 'POST' });
+        if (!response.ok) throw new Error('device_disconnect_failed');
         state.hidDevice = null;
         state.deviceIdentity = null;
         state.hidReportCount = 0;
@@ -1073,17 +1171,13 @@ async function init() {
       return;
     }
     try {
-      const identity = await identifySs550();
-      if (!identity) return;
-      state.hidDevice = identity.device;
-      state.deviceIdentity = identity;
-      identity.device.addEventListener('inputreport', handleHidInput);
-      navigator.hid.addEventListener('disconnect', handleHidDisconnect);
-      localizePage();
+      attachNativeEventStream();
+      const response = await fetch('/api/device/connect', { method: 'POST' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'device_host_failed');
       showToast(t('deviceIdentified'));
     } catch (error) {
-      if (error?.name === 'NotAllowedError') return;
-      showToast(error instanceof Error && error.message.includes('WebHID') ? t('webhidUnavailable') : (error.message || t('webhidUnavailable')));
+      showToast(error.message || t('webhidUnavailable'));
     }
   });
   document.querySelector('#copyDeviceDiagnosticsButton').addEventListener('click', async () => {
@@ -1093,8 +1187,9 @@ async function init() {
       device: productName,
       vendorId: `0x${vendorId.toString(16).padStart(4, '0')}`,
       productId: `0x${productId.toString(16).padStart(4, '0')}`,
+      nativeHost: state.deviceIdentity.native === true,
       collections,
-      inputReports: state.hidReports.map(({ number, reportId, bytes, decoded }) => ({ number, reportId, bytes: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(' '), ...(decoded ? { decoded } : {}) }))
+      inputReports: state.hidReports.map(({ number, reportId, bytes, decoded }) => ({ number, reportId, ...(bytes?.length ? { bytes: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(' ') } : {}), ...(decoded ? { decoded } : {}) }))
     };
     try {
       await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
@@ -1114,6 +1209,7 @@ async function init() {
   document.querySelector('#physicalActionsEnabled').addEventListener('change', (event) => {
     state.physicalActionsEnabled = event.target.checked;
     state.physicalKeysDown.clear();
+    void syncDeviceRuntime();
     if (!writePhysicalActionsPreference(state.physicalActionsEnabled)) showToast(t('preferencesSaveError'));
     else showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
   });
@@ -1152,31 +1248,9 @@ async function init() {
     renderActions();
   });
   window.addEventListener('pagehide', () => {
-    if (state.hidDevice?.opened) state.hidDevice.close().catch(() => {});
+    state.nativeEventSource?.close();
+    if (state.hidDevice?.opened && !state.hidDevice.native) state.hidDevice.close().catch(() => {});
   }, { once: true });
-}
-
-function handleHidInput(event) {
-  state.hidReportCount += 1;
-  const bytes = [...new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength)];
-  const decoded = decodeSs550InputReport({ ...state.deviceIdentity, reportId: event.reportId, bytes });
-  state.hidReports.push({ number: state.hidReportCount, reportId: event.reportId, bytes, ...(decoded ? { decoded } : {}) });
-  if (state.hidReports.length > 24) state.hidReports.shift();
-  if (decoded) {
-    const key = decoded.physicalKey;
-    if (decoded.pressed) {
-      if (!state.physicalKeysDown.has(key)) {
-        state.physicalKeysDown.add(key);
-        const button = currentPage()?.buttons[key - 1];
-        if (state.physicalActionsEnabled && button && ['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(button.actionId)) {
-          void executeConfiguredAction(button);
-        }
-      }
-    } else {
-      state.physicalKeysDown.delete(key);
-    }
-  }
-  renderHidReports();
 }
 
 function renderHidReports() {
@@ -1186,14 +1260,14 @@ function renderHidReports() {
     return;
   }
   output.textContent = state.hidReports.map(({ number, reportId, bytes, decoded }) => {
-    const raw = t('reportReceived', {
+    const raw = Array.isArray(bytes) && bytes.length ? t('reportReceived', {
       number: String(number),
       report: `0x${reportId.toString(16).padStart(2, '0')}`,
       bytes: bytes.map((value) => value.toString(16).padStart(2, '0')).join(' ')
-    });
+    }) : '';
     if (!decoded) return raw;
     const eventLabel = t(decoded.pressed ? 'physicalKeyPressed' : 'physicalKeyReleased', { key: String(decoded.physicalKey) });
-    return `${raw} · ${eventLabel}`;
+    return raw ? `${raw} · ${eventLabel}` : eventLabel;
   }).join('\n');
 }
 
@@ -1208,17 +1282,6 @@ function formatCollectionDetails(collections) {
     const usage = `0x${collection.usage.toString(16).padStart(4, '0').toUpperCase()}`;
     return `#${index + 1} ${page}/${usage} · IN ${formatReportList(collection.inputReports)} · OUT ${formatReportList(collection.outputReports)} · FEATURE ${formatReportList(collection.featureReports)}`;
   }).join('\n');
-}
-
-function handleHidDisconnect(event) {
-  if (event.device !== state.hidDevice) return;
-  state.hidDevice = null;
-  state.deviceIdentity = null;
-  state.physicalKeysDown.clear();
-  state.hidReportCount = 0;
-  state.hidReports = [];
-  document.querySelector('#deviceCard').classList.remove('verified');
-  localizePage();
 }
 
 init();
