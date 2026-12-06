@@ -525,8 +525,36 @@ async function executePhysicalAction(physicalKey) {
 }
 
 function launchDetached(file, args = []) {
+  if (process.platform === 'win32' && args.length === 0 && ['.bat', '.cmd'].includes(path.extname(file).toLowerCase())) {
+    return launchWindowsScript(file);
+  }
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true, shell: false });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+function launchWindowsScript(file) {
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'cmd.exe');
+  const target = path.resolve(file);
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['/d', '/s', '/v:off', '/c', '""%SSNEXT_TARGET%""'], {
+      cwd: path.dirname(target),
+      detached: true,
+      env: {
+        ...process.env,
+        SSNEXT_TARGET: target
+      },
+      stdio: 'ignore',
+      windowsHide: false,
+      shell: false,
+      windowsVerbatimArguments: true
+    });
     child.once('error', reject);
     child.once('spawn', () => {
       child.unref();
