@@ -11,13 +11,13 @@ const words = {
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
-    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
+    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'Puedes enviar una tecla o aplicar las imágenes de las teclas configuradas de esta página. Las teclas vacías no se modifican. El SS-550 no confirma que la imagen aparezca en pantalla.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Aplicar página', sendingPageImages: 'Enviando página…', confirmSendPageImages: 'Se enviarán {count} teclas configuradas de la página «{page}». Sus imágenes físicas actuales se reemplazarán. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Informes HID enviados a la tecla {key} · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
-    hardwareDesc: 'El envío manual mostró imágenes en las teclas 1 y 2. En la prueba automática, el SS-550 aceptó el envío pero la pantalla no cambió; añadir DIS antes de la imagen tampoco lo corrigió. La pantalla no envía confirmación de imagen. Sincronización, otras teclas y brillo siguen pendientes.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Actualizar imágenes al cambiar de página', autoPageImagesDesc: 'Al cambiar de página, reemplaza las imágenes de las teclas configuradas del SS-550. Las teclas vacías no se modifican.', confirmEnableAutoPageImages: 'Al cambiar de página, se reemplazarán sin otra confirmación las imágenes de las teclas configuradas. ¿Activar actualización automática?', autoPageImagesOn: 'Actualización automática de imágenes activada', autoPageImagesOff: 'Actualización automática de imágenes desactivada', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
+    hardwareDesc: 'El envío manual mostró imágenes en las teclas 1 y 2. La sincronización automática de Next aún no está validada y la pantalla no confirma las imágenes recibidas. Stream Station original puede reescribir o vaciar teclas al cambiar su hoja; evita que ambas aplicaciones escriban al SS-550 durante una prueba. Las otras 13 teclas y el brillo siguen pendientes.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Actualizar imágenes al cambiar de página', autoPageImagesDesc: 'Al cambiar de página, reemplaza las imágenes de las teclas configuradas del SS-550. Las teclas vacías no se modifican.', confirmEnableAutoPageImages: 'Al cambiar de página, se reemplazarán sin otra confirmación las imágenes de las teclas configuradas. ¿Activar actualización automática?', autoPageImagesOn: 'Actualización automática de imágenes activada', autoPageImagesOff: 'Actualización automática de imágenes desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
@@ -40,12 +40,12 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Send one key or apply configured keys on this page. Empty keys are left unchanged. The SS-550 does not confirm that an image appeared on screen.', sendKeyImage: 'Send this key', sendPageImages: 'Apply page', sendingPageImages: 'Sending page…', confirmSendPageImages: '{count} configured keys on “{page}” will be sent. Their current device images will be replaced. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'HID reports sent to key {key} · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
-    hardware: 'Hardware', hardwareDesc: 'Manual sends displayed images on keys 1 and 2. In the automatic page test, the SS-550 accepted the write but the display did not change; adding DIS before the image did not fix it. The device does not acknowledge displayed images. Page sync, other keys and brightness remain unverified.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Update images when changing pages', autoPageImagesDesc: 'When you change pages, replace the configured key images on the SS-550. Empty keys remain unchanged.', confirmEnableAutoPageImages: 'When changing pages, configured key images will be replaced without another prompt. Enable automatic updates?', autoPageImagesOn: 'Automatic image updates enabled', autoPageImagesOff: 'Automatic image updates disabled', preferencesSaveError: 'This browser could not save the preference.',
+    hardware: 'Hardware', hardwareDesc: 'Manual sends displayed images on keys 1 and 2. Next automatic page sync is unverified, and the device does not confirm displayed images. Stream Station original can rewrite or clear keys when its page changes; do not let both apps write to the SS-550 during a test. The other 13 keys and brightness remain unverified.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Update images when changing pages', autoPageImagesDesc: 'When you change pages, replace the configured key images on the SS-550. Empty keys remain unchanged.', confirmEnableAutoPageImages: 'When changing pages, configured key images will be replaced without another prompt. Enable automatic updates?', autoPageImagesOn: 'Automatic image updates enabled', autoPageImagesOff: 'Automatic image updates disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
     configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
@@ -84,8 +84,8 @@ function writeLanguagePreference(language) {
   if (language !== 'es' && language !== 'en') return false;
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
-    return true;
-  } catch { return false; }
+  } catch { /* The Windows host remains the primary preference store. */ }
+  return true;
 }
 
 function readPhysicalActionsPreference() {
@@ -98,8 +98,8 @@ function readPhysicalActionsPreference() {
 function writePhysicalActionsPreference(enabled) {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, autoApplyPageImages: state.autoApplyPageImages }));
-    return true;
-  } catch { return false; }
+  } catch { /* The Windows host remains the primary preference store. */ }
+  return true;
 }
 
 function readAutoApplyPageImagesPreference() {
@@ -112,8 +112,8 @@ function readAutoApplyPageImagesPreference() {
 function writeAutoApplyPageImagesPreference(enabled) {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: enabled }));
-    return true;
-  } catch { return false; }
+  } catch { /* The Windows host remains the primary preference store. */ }
+  return true;
 }
 
 const state = {
@@ -337,6 +337,27 @@ async function readStoredProfiles() {
 async function persistProfiles(value) {
   let database;
   try {
+    const appState = {
+      version: 1,
+      ...value,
+      preferences: {
+        language: state.lang,
+        physicalActionsEnabled: state.physicalActionsEnabled,
+        autoApplyPageImages: state.autoApplyPageImages
+      }
+    };
+    const response = await fetch('/api/app-state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(appState)
+    });
+    if (!response.ok) throw new Error('Could not persist app state on this PC');
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch { /* Host storage succeeded. */ }
+    return;
+  } catch {
+    // Keep the browser database as a fallback for older hosts or restricted PCs.
+  }
+  try {
     database = await openProfileDatabase();
     await new Promise((resolve, reject) => {
       const transaction = database.transaction('state', 'readwrite');
@@ -359,16 +380,41 @@ async function persistProfiles(value) {
 }
 
 async function hydrateProfiles() {
+  let hostStoreAvailable = false;
+  try {
+    const response = await fetch('/api/app-state', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Host app-state endpoint unavailable');
+    hostStoreAvailable = true;
+    const { state: saved } = await response.json();
+    if (saved?.version === 1 && Array.isArray(saved.profiles) && saved.profiles.length
+      && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages))) {
+      state.profiles = saved.profiles;
+      state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
+      state.profile = state.profiles[state.activeProfileIndex];
+      if (saved.preferences?.language === 'es' || saved.preferences?.language === 'en') state.lang = saved.preferences.language;
+      if (typeof saved.preferences?.physicalActionsEnabled === 'boolean') state.physicalActionsEnabled = saved.preferences.physicalActionsEnabled;
+      if (typeof saved.preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = saved.preferences.autoApplyPageImages;
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }));
+      } catch { /* Host storage is authoritative. */ }
+      return;
+    }
+  } catch {
+    // Fall back to browser storage if this is an older host or local storage is unavailable.
+  }
   try {
     const saved = await readStoredProfiles();
     if (Array.isArray(saved?.profiles) && saved.profiles.length) {
       state.profiles = saved.profiles;
       state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
       state.profile = state.profiles[state.activeProfileIndex];
+      if (hostStoreAvailable) await saveProfile();
       return;
     }
     await saveProfile();
   } catch {
+    if (hostStoreAvailable) await saveProfile().catch(() => {});
     // Keep the localStorage/default snapshot loaded before app startup.
   }
 }
@@ -1106,7 +1152,7 @@ function exportProfilesBackup() {
     version: 1,
     exportedAt: new Date().toISOString(),
     activeProfileIndex: state.activeProfileIndex,
-    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled },
+    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages },
     profiles: structuredClone(state.profiles)
   };
   const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -1162,6 +1208,10 @@ async function importProfile(file) {
       if (typeof incoming.preferences?.physicalActionsEnabled === 'boolean') {
         state.physicalActionsEnabled = incoming.preferences.physicalActionsEnabled;
         languagePreferenceSaveFailed = !writePhysicalActionsPreference(state.physicalActionsEnabled) || languagePreferenceSaveFailed;
+      }
+      if (typeof incoming.preferences?.autoApplyPageImages === 'boolean') {
+        state.autoApplyPageImages = incoming.preferences.autoApplyPageImages;
+        languagePreferenceSaveFailed = !writeAutoApplyPageImagesPreference(state.autoApplyPageImages) || languagePreferenceSaveFailed;
       }
       state.profile = state.profiles[state.activeProfileIndex];
       state.selectedKey = 0;
@@ -1356,6 +1406,7 @@ async function init() {
   document.querySelector('#languageSelect').addEventListener('change', (event) => {
     state.lang = event.target.value;
     const preferenceSaved = writeLanguagePreference(state.lang);
+    void saveProfile();
     state.category = 'all';
     renderAll();
     if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
@@ -1365,7 +1416,10 @@ async function init() {
     state.physicalKeysDown.clear();
     void syncDeviceRuntime();
     if (!writePhysicalActionsPreference(state.physicalActionsEnabled)) showToast(t('preferencesSaveError'));
-    else showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
+    else {
+      void saveProfile();
+      showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
+    }
   });
   document.querySelector('#autoApplyPageImages').addEventListener('change', (event) => {
     const enabled = event.target.checked;
@@ -1381,6 +1435,7 @@ async function init() {
       showToast(t('preferencesSaveError'));
       return;
     }
+    void saveProfile();
     showToast(t(enabled ? 'autoPageImagesOn' : 'autoPageImagesOff'));
   });
   document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);

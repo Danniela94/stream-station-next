@@ -1,6 +1,6 @@
 # Perfiles
 
-El formato interno `org.streamstation.next.profile` guarda modelo lógico, nombre, páginas, 15 posiciones por página, acción, título y configuración. Los perfiles se exportan como JSON individual. El respaldo completo `org.streamstation.next.backup` versión 1 guarda la lista de perfiles, el perfil activo y el idioma; importarlo añade todos los perfiles al navegador actual y activa el que estaba seleccionado en el respaldo, sin reemplazar los perfiles existentes.
+El formato interno `org.streamstation.next.profile` guarda modelo lógico, nombre, páginas, 15 posiciones por página, acción, título y configuración. Los perfiles se exportan como JSON individual. El respaldo completo `org.streamstation.next.backup` versión 1 guarda la lista de perfiles, el perfil activo, idioma y preferencias de acciones físicas/actualización de imágenes; importarlo añade todos los perfiles al estado local actual y activa el que estaba seleccionado en el respaldo, sin reemplazar los perfiles existentes. El host conserva el estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`; durante la migración también lee IndexedDB y localStorage.
 
 ## Compatibilidad con Stream Station
 

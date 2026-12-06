@@ -1,7 +1,9 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import { readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSs550WindowsHidImageSequenceCandidate } from './device/ss550-protocol.js';
@@ -11,6 +13,12 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
 const host = '127.0.0.1';
 const port = Number(process.env.STREAM_STATION_PORT || 4174);
+const userDataRoot = process.env.LOCALAPPDATA
+  || (process.platform === 'win32'
+    ? path.join(homedir(), 'AppData', 'Local')
+    : path.join(process.env.XDG_DATA_HOME || path.join(homedir(), '.local', 'share')));
+const appStateFile = path.join(userDataRoot, 'Stream Station Next', 'app-state.json');
+const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
@@ -671,6 +679,71 @@ async function readJsonRequest(request, limit = 64 * 1024) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
+function isValidAppState(value) {
+  return value?.version === 1
+    && Array.isArray(value.profiles)
+    && value.profiles.length > 0
+    && value.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages))
+    && Number.isInteger(value.activeProfileIndex)
+    && value.activeProfileIndex >= 0
+    && value.activeProfileIndex < value.profiles.length
+    && (value.preferences === undefined || (
+      value.preferences && typeof value.preferences === 'object' && !Array.isArray(value.preferences)
+      && ['es', 'en'].includes(value.preferences.language)
+      && typeof value.preferences.physicalActionsEnabled === 'boolean'
+      && typeof value.preferences.autoApplyPageImages === 'boolean'
+    ));
+}
+
+async function readAppState() {
+  try {
+    const info = await stat(appStateFile);
+    if (!info.isFile() || info.size > maxAppStateBytes) throw new Error('stored_state_too_large');
+    const state = JSON.parse(await readFile(appStateFile, 'utf8'));
+    if (!isValidAppState(state)) throw new Error('stored_state_invalid');
+    return state;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+async function writeAppState(state) {
+  if (!isValidAppState(state)) throw new Error('invalid_app_state');
+  const serialized = JSON.stringify(state);
+  if (Buffer.byteLength(serialized, 'utf8') > maxAppStateBytes) throw new Error('app_state_too_large');
+  const directory = path.dirname(appStateFile);
+  const temporaryFile = `${appStateFile}.${process.pid}.${randomUUID()}.tmp`;
+  await mkdir(directory, { recursive: true });
+  try {
+    await writeFile(temporaryFile, serialized, { encoding: 'utf8', flag: 'wx' });
+    await rename(temporaryFile, appStateFile);
+  } catch (error) {
+    await unlink(temporaryFile).catch(() => {});
+    throw error;
+  }
+}
+
+async function updateAppState(request, response) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+  try {
+    const state = await readJsonRequest(request, maxAppStateBytes);
+    await writeAppState(state);
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    const status = error.message === 'request_too_large' || error.message === 'app_state_too_large' ? 413
+      : error.message === 'invalid_app_state' || error instanceof SyntaxError ? 400 : 500;
+    sendJson(response, status, { error: error.message || 'app_state_write_failed' });
+  }
+}
+
 async function updateDeviceProfile(request, response) {
   if (!allowedOrigins.has(request.headers.origin)) {
     sendJson(response, 403, { error: 'origin_rejected' });
@@ -818,6 +891,18 @@ async function importStreamDockDirectoryProfile(request, response) {
 
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'GET' && pathname === '/api/app-state') {
+    try {
+      sendJson(response, 200, { state: await readAppState() });
+    } catch (error) {
+      sendJson(response, 500, { error: error.message || 'app_state_read_failed' });
+    }
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/app-state') {
+    await updateAppState(request, response);
+    return;
+  }
   if (request.method === 'GET' && pathname === '/api/device/status') {
     sendJson(response, 200, getDeviceStatus());
     return;
