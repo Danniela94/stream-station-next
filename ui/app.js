@@ -408,6 +408,7 @@ function localizePage() {
     document.querySelector('#deviceDescriptor').textContent = '';
     document.querySelector('#deviceReadout').textContent = '';
   }
+  updateDeviceOutputButtons();
 }
 
 function renderGrid() {
