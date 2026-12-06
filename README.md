@@ -43,6 +43,7 @@ El lanzador de bandeja actual mantiene vivo el servidor y el controlador HID cua
 - [Documentación del SDK de plugins de MiraBox](https://github.com/MiraboxSpace/StreamDock-Plugin-SDK)
 - [Notas públicas de protocolo de un driver comunitario para un clon MiraBox/HOTSPOTEK](https://github.com/stevemurr/streamdock)
 - [Driver comunitario de Redragon SS-550](https://github.com/Rene-Kuhm/redragon-streamdeck-linux)
+- [Ryu Decks](https://github.com/ryuhq/ryu-decks), implementación Apache-2.0 que declara compatibilidad con SS-550 y SS-550 V3; sirve como contraste adicional de soporte y ciclo de vida, no como código incorporado.
 - [Plugin OpenDeck con soporte SS-550 y SS-550 V3](https://github.com/MMonkeyKiller/opendeck-ss550)
 - [WebHID en MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API)
 
