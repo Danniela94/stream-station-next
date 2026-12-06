@@ -2,7 +2,7 @@
 
 ## Etapa actual: salida SS-550 experimental
 
-- Ventana de trabajo adaptable para 15 teclas y varias páginas.
+- Ventana de trabajo adaptable para 15 teclas y varias páginas; el lanzador permite una sola ventana Edge de Next, enfoca la existente y limpia ventanas antiguas al iniciar.
 - Estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde IndexedDB/localStorage, escritura atómica y respaldo del navegador; incluye perfiles, idioma ES/EN y preferencias.
 - Gestión de perfiles con selección explícita, renombrado y eliminación confirmada.
 - Importación/exportación de `.streamDockProfile`; preservación de acciones originales, recursos referenciados, PNG/JPEG/GIF visibles y `.mbg` guardados sin decodificar.

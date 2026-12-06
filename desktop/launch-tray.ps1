@@ -12,6 +12,67 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+$windowControllerSource = @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+namespace StreamStationNext {
+  public static class WindowController {
+    private const int WmClose = 0x0010;
+    private const int SwRestore = 9;
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
+
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+
+    private static List<IntPtr> FindNextWindows() {
+      var found = new List<IntPtr>();
+      EnumWindows(delegate(IntPtr window, IntPtr parameter) {
+        if (!IsWindowVisible(window)) return true;
+        var title = new System.Text.StringBuilder(256);
+        if (GetWindowText(window, title, title.Capacity) == 0 || title.ToString() != "Stream Station Next") return true;
+        uint processId;
+        GetWindowThreadProcessId(window, out processId);
+        try {
+          using (var process = Process.GetProcessById((int)processId)) {
+            if (String.Equals(process.ProcessName, "msedge", StringComparison.OrdinalIgnoreCase)) found.Add(window);
+          }
+        } catch { }
+        return true;
+      }, IntPtr.Zero);
+      return found;
+    }
+
+    public static bool ActivateExistingNextWindow() {
+      var windows = FindNextWindows();
+      if (windows.Count == 0) return false;
+      ShowWindow(windows[0], SwRestore);
+      SetForegroundWindow(windows[0]);
+      return true;
+    }
+
+    public static bool CloseNextWindows(int timeoutMilliseconds) {
+      foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
+      var deadline = DateTime.UtcNow.AddMilliseconds(Math.Max(0, timeoutMilliseconds));
+      while (DateTime.UtcNow < deadline) {
+        if (FindNextWindows().Count == 0) return true;
+        Thread.Sleep(100);
+      }
+      return FindNextWindows().Count == 0;
+    }
+  }
+}
+'@
+Add-Type -TypeDefinition $windowControllerSource -Language CSharp
+
 $trayMutex = New-Object System.Threading.Mutex($false, 'Local\StreamStationNextTray')
 $ownsTrayMutex = $false
 try {
@@ -20,6 +81,7 @@ try {
   $ownsTrayMutex = $true
 }
 if (-not $ownsTrayMutex) {
+  try { $null = [StreamStationNext.WindowController]::ActivateExistingNextWindow() } catch { }
   $trayMutex.Dispose()
   exit 0
 }
@@ -206,6 +268,7 @@ $browserCandidates = @(
 )
 $appBrowser = $browserCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 $openAppWindow = {
+  if ([StreamStationNext.WindowController]::ActivateExistingNextWindow()) { return }
   if ($appBrowser) {
     Start-Process -FilePath $appBrowser -ArgumentList @("--app=$serverUrl")
   } else {
@@ -280,11 +343,13 @@ $exitItem.add_Click({ [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
+$null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
 & $openAppWindow
 
 try {
   [System.Windows.Forms.Application]::Run()
 } finally {
+  $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
   try {
     $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
     if ($ownsServer) { $null = Invoke-RestMethod -Uri "$serverUrl/api/shutdown" -Method Post -Headers $headers -TimeoutSec 4 }
