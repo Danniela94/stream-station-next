@@ -78,9 +78,15 @@ $serverProcess = $null
 $ownsServer = $false
 $ready = $false
 $existingStatus = $null
+function Test-NextServerStatus($Status) {
+  return (($null -ne $Status) -and
+    ($validDeviceStates -contains [string]$Status.state) -and
+    ($null -ne $Status.PSObject.Properties['device']))
+}
+
 try {
   $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
-  $ready = ($validDeviceStates -contains [string]$existingStatus.state) -and ($null -ne $existingStatus.PSObject.Properties['device'])
+  $ready = Test-NextServerStatus $existingStatus
 } catch { }
 
 if (-not $ready) {
@@ -104,8 +110,9 @@ $deadline = [DateTime]::UtcNow.AddSeconds(12)
 while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
   if ($serverProcess.HasExited) { break }
   try {
-    $null = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
-    $ready = $true
+    $startupStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+    $ready = Test-NextServerStatus $startupStatus
+    if (-not $ready) { Start-Sleep -Milliseconds 250 }
   } catch {
     Start-Sleep -Milliseconds 250
   }
@@ -113,7 +120,7 @@ while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
 if (-not $ready) {
   try {
     $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
-    $ready = ($validDeviceStates -contains [string]$existingStatus.state) -and ($null -ne $existingStatus.PSObject.Properties['device'])
+    $ready = Test-NextServerStatus $existingStatus
     if ($ready) { $ownsServer = $false }
   } catch { }
 }
@@ -130,8 +137,13 @@ if (-not $ready) {
   $logPath = Join-Path $logDirectory 'server-startup.log'
   $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`nNode: $nodePath`r`nServidor: $serverScript`r`nPuerto: $Port`r`nCódigo de salida: $exitCode`r`n`r`n$output"
   [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
-  $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
-  [System.Windows.Forms.MessageBox]::Show("No se pudo iniciar el servidor local. Comprueba que el puerto no esté ocupado.`r`nRegistro: $logPath$details", 'Stream Station Next') | Out-Null
+  if ($output -match 'EADDRINUSE|address already in use') {
+    $message = "El puerto $Port está ocupado por otro programa; ese servicio no parece ser Stream Station Next.`r`nCierra la aplicación que usa ese puerto o cambia el puerto en launch-tray.cmd.`r`nRegistro: $logPath"
+  } else {
+    $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
+    $message = "No se pudo iniciar el servidor local.`r`nRegistro: $logPath$details"
+  }
+  [System.Windows.Forms.MessageBox]::Show($message, 'Stream Station Next') | Out-Null
   exit 1
 }
 }
