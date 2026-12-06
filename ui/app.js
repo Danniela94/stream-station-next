@@ -11,13 +11,13 @@ const words = {
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
-    settings: 'Ajustes', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
+    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'Puedes enviar una tecla o aplicar las imágenes de las teclas configuradas de esta página. Las teclas vacías no se modifican.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Aplicar página', sendingPageImages: 'Enviando página…', confirmSendPageImages: 'Se enviarán {count} teclas configuradas de la página «{page}». Sus imágenes físicas actuales se reemplazarán. ¿Continuar?', pageImagesSent: 'Página aplicada · {count} teclas enviadas', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Imagen enviada a la tecla {key}', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
-    hardwareDesc: 'Las teclas 1 y 2 recibieron su imagen de prueba y mantuvieron la lectura HID. La salida sigue siendo manual; faltan validar las demás teclas y el brillo.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
+    hardwareDesc: 'Las teclas 1 y 2 recibieron su imagen de prueba y mantuvieron la lectura HID. La salida es experimental: puedes aplicar una página manualmente o activar la actualización al cambiar de página. Faltan validar las demás teclas y el brillo.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Actualizar imágenes al cambiar de página', autoPageImagesDesc: 'Al cambiar de página, reemplaza las imágenes de las teclas configuradas del SS-550. Las teclas vacías no se modifican.', confirmEnableAutoPageImages: 'Al cambiar de página, se reemplazarán sin otra confirmación las imágenes de las teclas configuradas. ¿Activar actualización automática?', autoPageImagesOn: 'Actualización automática de imágenes activada', autoPageImagesOff: 'Actualización automática de imágenes desactivada', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
@@ -40,12 +40,12 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Send one key or apply configured keys on this page. Empty keys are left unchanged.', sendKeyImage: 'Send this key', sendPageImages: 'Apply page', sendingPageImages: 'Sending page…', confirmSendPageImages: '{count} configured keys on “{page}” will be sent. Their current device images will be replaced. Continue?', pageImagesSent: 'Page applied · {count} keys sent', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'Image sent to key {key}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
-    hardware: 'Hardware', hardwareDesc: 'Keys 1 and 2 displayed their test images and kept HID input working. Output is still manual; the other keys and brightness remain to be verified.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
+    hardware: 'Hardware', hardwareDesc: 'Keys 1 and 2 displayed their test images and kept HID input working. Image output is experimental: apply a page manually or enable updates when changing pages. The other keys and brightness remain to be verified.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Update images when changing pages', autoPageImagesDesc: 'When you change pages, replace the configured key images on the SS-550. Empty keys remain unchanged.', confirmEnableAutoPageImages: 'When changing pages, configured key images will be replaced without another prompt. Enable automatic updates?', autoPageImagesOn: 'Automatic image updates enabled', autoPageImagesOff: 'Automatic image updates disabled', preferencesSaveError: 'This browser could not save the preference.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
     configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
@@ -83,7 +83,7 @@ function readLanguagePreference() {
 function writeLanguagePreference(language) {
   if (language !== 'es' && language !== 'en') return false;
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
     return true;
   } catch { return false; }
 }
@@ -97,7 +97,21 @@ function readPhysicalActionsPreference() {
 
 function writePhysicalActionsPreference(enabled) {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, autoApplyPageImages: state.autoApplyPageImages }));
+    return true;
+  } catch { return false; }
+}
+
+function readAutoApplyPageImagesPreference() {
+  try {
+    const preference = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+    return preference?.version === 1 && preference.autoApplyPageImages === true;
+  } catch { return false; }
+}
+
+function writeAutoApplyPageImagesPreference(enabled) {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: enabled }));
     return true;
   } catch { return false; }
 }
@@ -105,6 +119,7 @@ function writePhysicalActionsPreference(enabled) {
 const state = {
   lang: readLanguagePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
+  autoApplyPageImages: readAutoApplyPageImagesPreference(),
   profiles: savedProfiles.profiles,
   activeProfileIndex: savedProfiles.activeProfileIndex,
   profile: savedProfiles.profiles[savedProfiles.activeProfileIndex],
@@ -118,6 +133,7 @@ const state = {
   hidReports: [],
   physicalKeysDown: new Set(),
   deviceOutputBusy: false,
+  pageImagesPending: false,
   nativeEventSource: null
 };
 let persistenceQueue = Promise.resolve();
@@ -375,7 +391,10 @@ function localizePage() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelector('#languageButton').innerHTML = `${state.lang.toUpperCase()} <span>⌄</span>`;
   document.querySelector('#languageSelect').value = state.lang;
+  document.querySelector('#languageSelect option[value="es"]').textContent = t('languageSpanish');
+  document.querySelector('#languageSelect option[value="en"]').textContent = t('languageEnglish');
   document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
+  document.querySelector('#autoApplyPageImages').checked = state.autoApplyPageImages;
   document.querySelector('#profileTitle').textContent = state.profile.name;
   document.querySelector('#profileNameSide').textContent = state.profile.name;
   document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
@@ -468,10 +487,12 @@ function renderGrid() {
     button.title = `${t('page')} ${index + 1}`;
     button.textContent = page.name || String(index + 1);
     button.addEventListener('click', () => {
+      const pageChanged = index !== state.profile.activePage;
       state.profile.activePage = index;
       state.selectedKey = 0;
       saveProfile();
       renderAll();
+      if (pageChanged && state.autoApplyPageImages && state.hidDevice?.native) void sendCurrentPageImages(false);
     });
     nav.append(button);
   });
@@ -573,8 +594,12 @@ async function sendKeyImage(physicalKey, button, profileAssets) {
   return result;
 }
 
-async function sendCurrentPageImages() {
-  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
+async function sendCurrentPageImages(confirmBeforeSend = true) {
+  if (!state.hidDevice?.native) return;
+  if (state.deviceOutputBusy) {
+    if (!confirmBeforeSend && state.autoApplyPageImages) state.pageImagesPending = true;
+    return;
+  }
   const assets = state.profile.legacy?.assets ?? null;
   const entries = (currentPage()?.buttons || [])
     .map((button, index) => ({ button: button ? { ...button } : null, physicalKey: index + 1, assets }))
@@ -582,7 +607,7 @@ async function sendCurrentPageImages() {
   if (!entries.length) return;
   const page = currentPage();
   const pageName = page.name || String(state.profile.activePage + 1);
-  if (!window.confirm(t('confirmSendPageImages', { count: String(entries.length), page: pageName }))) return;
+  if (confirmBeforeSend && !window.confirm(t('confirmSendPageImages', { count: String(entries.length), page: pageName }))) return;
 
   state.deviceOutputBusy = true;
   updateDeviceOutputButtons();
@@ -600,6 +625,10 @@ async function sendCurrentPageImages() {
   } finally {
     state.deviceOutputBusy = false;
     updateDeviceOutputButtons();
+    if (state.pageImagesPending && state.autoApplyPageImages) {
+      state.pageImagesPending = false;
+      queueMicrotask(() => void sendCurrentPageImages(false));
+    }
   }
 }
 
@@ -1338,6 +1367,22 @@ async function init() {
     void syncDeviceRuntime();
     if (!writePhysicalActionsPreference(state.physicalActionsEnabled)) showToast(t('preferencesSaveError'));
     else showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
+  });
+  document.querySelector('#autoApplyPageImages').addEventListener('change', (event) => {
+    const enabled = event.target.checked;
+    if (enabled && !state.autoApplyPageImages && !window.confirm(t('confirmEnableAutoPageImages'))) {
+      event.target.checked = false;
+      return;
+    }
+    state.autoApplyPageImages = enabled;
+    if (!enabled) state.pageImagesPending = false;
+    if (!writeAutoApplyPageImagesPreference(enabled)) {
+      state.autoApplyPageImages = !enabled;
+      event.target.checked = state.autoApplyPageImages;
+      showToast(t('preferencesSaveError'));
+      return;
+    }
+    showToast(t(enabled ? 'autoPageImagesOn' : 'autoPageImagesOff'));
   });
   document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);

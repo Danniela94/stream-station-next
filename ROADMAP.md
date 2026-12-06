@@ -8,7 +8,7 @@
 - Importación/exportación de `.streamDockProfile`; preservación de acciones originales, recursos referenciados, PNG/JPEG/GIF visibles y `.mbg` guardados sin decodificar.
 - Prueba manual de abrir aplicaciones/archivos, URL, atajos y texto mediante ejecutores limitados, sin shell.
 - Las acciones Abrir, Sitio web, Atajo y Escribir texto se pueden ejecutar desde informes físicos con autorización en Ajustes; el servidor conserva la última página mientras siga activo, aunque se cierre la ventana del navegador.
-- Envío manual de imagen a una tecla seleccionada o aplicación manual de las teclas configuradas de la página actual, ambos tras confirmación. En SS-550 real, la aplicación por lotes envió «1» y «2» a las teclas físicas 1 y 2; ambas mostraron la imagen y siguieron registrando pulsaciones. La aplicación de página conserva las teclas vacías; las otras 13 ranuras, imágenes de perfil, brillo y limpieza siguen pendientes. No hay sincronización automática al cambiar de página.
+- Envío manual de imagen a una tecla seleccionada o aplicación manual de las teclas configuradas de la página actual, ambos tras confirmación. En SS-550 real, la aplicación por lotes envió «1» y «2» a las teclas físicas 1 y 2; ambas mostraron la imagen y siguieron registrando pulsaciones. La aplicación de página conserva las teclas vacías; las otras 13 ranuras, imágenes de perfil, brillo y limpieza siguen pendientes. Se añadió una preferencia opcional, desactivada por defecto y confirmada al activarla, para enviar imágenes configuradas al cambiar de página. Su funcionamiento sobre el hardware está pendiente de una prueba específica.
 
 ## Compatibilidad con SS-550
 
