@@ -14,7 +14,7 @@ const words = {
     settings: 'Ajustes', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La imagen solo se envía a la tecla elegida cuando pulsas «Enviar imagen de esta tecla».', sendKeyImage: 'Enviar imagen de esta tecla', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Imagen enviada a la tecla {key}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', searchActions: 'Buscar acciones',
+    hardwareNote: 'Puedes enviar una tecla o aplicar las imágenes de las teclas configuradas de esta página. Las teclas vacías no se modifican.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Aplicar página', sendingPageImages: 'Enviando página…', confirmSendPageImages: 'Se enviarán {count} teclas configuradas de la página «{page}». Sus imágenes físicas actuales se reemplazarán. ¿Continuar?', pageImagesSent: 'Página aplicada · {count} teclas enviadas', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Imagen enviada a la tecla {key}', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las teclas 1 y 2 recibieron su imagen de prueba y mantuvieron la lectura HID. La salida sigue siendo manual; faltan validar las demás teclas y el brillo.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
@@ -42,7 +42,7 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The image is sent only to the selected key when you choose “Send this key image”.', sendKeyImage: 'Send this key image', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'Image sent to key {key}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Send one key or apply configured keys on this page. Empty keys are left unchanged.', sendKeyImage: 'Send this key', sendPageImages: 'Apply page', sendingPageImages: 'Sending page…', confirmSendPageImages: '{count} configured keys on “{page}” will be sent. Their current device images will be replaced. Continue?', pageImagesSent: 'Page applied · {count} keys sent', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'Image sent to key {key}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Keys 1 and 2 displayed their test images and kept HID input working. Output is still manual; the other keys and brightness remain to be verified.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
@@ -117,6 +117,7 @@ const state = {
   hidReportCount: 0,
   hidReports: [],
   physicalKeysDown: new Set(),
+  deviceOutputBusy: false,
   nativeEventSource: null
 };
 let persistenceQueue = Promise.resolve();
@@ -480,12 +481,26 @@ function renderGrid() {
   add.textContent = '+';
   add.addEventListener('click', addPage);
   nav.append(add);
-  const sendImageButton = document.querySelector('#sendKeyImageButton');
-  if (sendImageButton) sendImageButton.disabled = !state.hidDevice?.native;
+  updateDeviceOutputButtons();
 }
 
-function keyFaceAsset(button, physicalKey) {
-  const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+function updateDeviceOutputButtons() {
+  const connected = state.hidDevice?.native === true;
+  const pageButton = document.querySelector('#sendPageImagesButton');
+  const configuredCount = (currentPage()?.buttons || []).filter(Boolean).length;
+  const sendImageButton = document.querySelector('#sendKeyImageButton');
+  if (sendImageButton) {
+    sendImageButton.textContent = t('sendKeyImage');
+    sendImageButton.disabled = !connected || state.deviceOutputBusy;
+  }
+  if (pageButton) {
+    pageButton.textContent = t(state.deviceOutputBusy ? 'sendingPageImages' : 'sendPageImages');
+    pageButton.disabled = !connected || state.deviceOutputBusy || configuredCount === 0;
+  }
+}
+
+function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets) {
+  const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   if (asset?.mimeType?.startsWith('image/')) return asset;
   const action = button ? definition(button.actionId) : null;
   const canvas = document.createElement('canvas');
@@ -528,22 +543,62 @@ async function sendSelectedKeyImage() {
   const button = currentButton();
   if (!state.hidDevice?.native) return;
   if (!window.confirm(t('confirmSendKeyImage', { key: String(physicalKey) }))) return;
-  const sendButton = document.querySelector('#sendKeyImageButton');
-  sendButton.disabled = true;
+  state.deviceOutputBusy = true;
+  updateDeviceOutputButtons();
   try {
-    const jpeg = await encodeSs550KeyImage(keyFaceAsset(button, physicalKey));
-    const response = await fetch('/api/device/image', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ physicalKey, jpegBase64: bytesToBase64(jpeg) })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'image_send_failed');
+    await sendKeyImage(physicalKey, button, state.profile.legacy?.assets ?? null);
     showToast(t('imageSent', { key: String(physicalKey) }));
   } catch {
     showToast(t('imageSendFailed'));
   } finally {
-    sendButton.disabled = !state.hidDevice?.native || !currentButton();
+    state.deviceOutputBusy = false;
+    updateDeviceOutputButtons();
+  }
+}
+
+async function sendKeyImage(physicalKey, button, profileAssets) {
+  const jpeg = await encodeSs550KeyImage(keyFaceAsset(button, physicalKey, profileAssets));
+  const response = await fetch('/api/device/image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ physicalKey, jpegBase64: bytesToBase64(jpeg) })
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(result.error || 'image_send_failed');
+    error.physicalKey = physicalKey;
+    throw error;
+  }
+  return result;
+}
+
+async function sendCurrentPageImages() {
+  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
+  const assets = state.profile.legacy?.assets ?? null;
+  const entries = (currentPage()?.buttons || [])
+    .map((button, index) => ({ button: button ? { ...button } : null, physicalKey: index + 1, assets }))
+    .filter(({ button }) => Boolean(button));
+  if (!entries.length) return;
+  const page = currentPage();
+  const pageName = page.name || String(state.profile.activePage + 1);
+  if (!window.confirm(t('confirmSendPageImages', { count: String(entries.length), page: pageName }))) return;
+
+  state.deviceOutputBusy = true;
+  updateDeviceOutputButtons();
+  let sent = 0;
+  let failedKey = entries[0].physicalKey;
+  try {
+    for (const { button, physicalKey, assets: profileAssets } of entries) {
+      failedKey = physicalKey;
+      await sendKeyImage(physicalKey, button, profileAssets);
+      sent += 1;
+    }
+    showToast(t('pageImagesSent', { count: String(sent) }));
+  } catch {
+    showToast(t('pageImagesPartial', { sent: String(sent), total: String(entries.length), key: String(failedKey) }));
+  } finally {
+    state.deviceOutputBusy = false;
+    updateDeviceOutputButtons();
   }
 }
 
@@ -1285,6 +1340,7 @@ async function init() {
   });
   document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
+  document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
   document.querySelector('#newProfileButton').addEventListener('click', () => {
     const input = document.querySelector('#profileInput');
     input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
