@@ -102,13 +102,34 @@ try {
 
 if (-not $ready) {
   $firstPort = $Port
-  while ($Port -lt 4190 -and -not (Test-LocalPortAvailable $Port)) { $Port++ }
-  if (-not (Test-LocalPortAvailable $Port)) {
+  $availablePort = $false
+  while ($Port -le 4190) {
+    $candidateUrl = "http://127.0.0.1:$Port"
+    try {
+      $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
+      if (Test-NextServerStatus $candidateStatus) {
+        $existingStatus = $candidateStatus
+        $serverUrl = $candidateUrl
+        $ready = $true
+        break
+      }
+    } catch { }
+
+    if (Test-LocalPortAvailable $Port) {
+      $serverUrl = $candidateUrl
+      $availablePort = $true
+      break
+    }
+    $Port++
+  }
+  if (-not $ready -and -not $availablePort) {
     [System.Windows.Forms.MessageBox]::Show('No hay un puerto local disponible entre 4174 y 4190.', 'Stream Station Next') | Out-Null
     exit 1
   }
-  $serverUrl = "http://127.0.0.1:$Port"
-  $ownsServer = $true
+  $ownsServer = -not $ready
+}
+
+if (-not $ready) {
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $nodePath
 $startInfo.Arguments = '"' + $serverScript + '"'
