@@ -8,7 +8,7 @@ const DB_VERSION = 1;
 const words = {
   es: {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.',
-    descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
+    descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.',
@@ -35,7 +35,7 @@ const words = {
   },
   en: {
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
-    connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', disconnectError: 'Could not close the device.',
+    connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
     deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
@@ -213,6 +213,15 @@ function handleNativeDeviceEvent(event) {
     state.hidReportCount += 1;
     state.hidReports.push({ number: state.hidReportCount, reportId: 0, bytes: [], decoded });
     if (state.hidReports.length > 24) state.hidReports.shift();
+    renderHidReports();
+    return;
+  }
+  if (event.event === 'status' && event.state === 'connected' && state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
+    state.physicalKeysDown.clear();
+    for (const key of event.pressedKeys) {
+      const physicalKey = Number(key);
+      if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+    }
     renderHidReports();
     return;
   }
@@ -1347,6 +1356,13 @@ async function init() {
     if (status.state === 'connected') {
       state.hidDevice = { native: true, opened: true };
       state.deviceIdentity = nativeDeviceIdentity(status.device);
+      if (Array.isArray(status.pressedKeys)) {
+        state.physicalKeysDown.clear();
+        for (const key of status.pressedKeys) {
+          const physicalKey = Number(key);
+          if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+        }
+      }
       attachNativeEventStream();
       localizePage();
     }
@@ -1483,11 +1499,13 @@ async function init() {
 
 function renderHidReports() {
   const output = document.querySelector('#deviceReadout');
-  if (!state.hidReports.length) {
-    output.textContent = state.hidDevice ? t('reportWaiting') : '';
+  if (!state.hidDevice) {
+    output.textContent = '';
     return;
   }
-  output.textContent = state.hidReports.map(({ number, reportId, bytes, decoded }) => {
+  const pressedKeys = [...state.physicalKeysDown].sort((left, right) => left - right);
+  const currentStatus = t('keysPressedNow', { keys: pressedKeys.length ? pressedKeys.join(', ') : t('noKeysPressed') });
+  const events = state.hidReports.map(({ number, reportId, bytes, decoded }) => {
     const raw = Array.isArray(bytes) && bytes.length ? t('reportReceived', {
       number: String(number),
       report: `0x${reportId.toString(16).padStart(2, '0')}`,
@@ -1497,6 +1515,7 @@ function renderHidReports() {
     const eventLabel = t(decoded.pressed ? 'physicalKeyPressed' : 'physicalKeyReleased', { key: String(decoded.physicalKey) });
     return raw ? `${raw} · ${eventLabel}` : eventLabel;
   }).join('\n');
+  output.textContent = `${currentStatus}\n${t('recentHidEvents')}\n${events || t('reportWaiting')}`;
 }
 
 function formatReportList(reports) {

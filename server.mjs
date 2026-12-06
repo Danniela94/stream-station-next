@@ -338,6 +338,7 @@ function getDeviceStatus() {
   return {
     state: deviceHostState,
     device: deviceHostState === 'connected' ? { model: 'SS-550', vendorId: 0x0200, productId: 0x1000, usagePage: 0xFFA0, usage: 0x0001, inputReportBytes: 513, outputReportBytes: 513 } : null,
+    pressedKeys: [...physicalKeysDown].sort((left, right) => left - right),
   };
 }
 
