@@ -73,6 +73,18 @@ if (-not $nodePath) {
 
 $shutdownToken = [Guid]::NewGuid().ToString('N')
 $serverUrl = "http://127.0.0.1:$Port"
+$validDeviceStates = @('connected', 'starting', 'reconnecting', 'error', 'disconnected')
+$serverProcess = $null
+$ownsServer = $false
+$ready = $false
+$existingStatus = $null
+try {
+  $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+  $ready = ($validDeviceStates -contains [string]$existingStatus.state) -and ($null -ne $existingStatus.PSObject.Properties['device'])
+} catch { }
+
+if (-not $ready) {
+  $ownsServer = $true
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $nodePath
 $startInfo.Arguments = '"' + $serverScript + '"'
@@ -88,7 +100,6 @@ $startInfo.EnvironmentVariables['STREAM_STATION_SHUTDOWN_TOKEN'] = $shutdownToke
 $serverProcess = [System.Diagnostics.Process]::Start($startInfo)
 $serverStdout = $serverProcess.StandardOutput.ReadToEndAsync()
 $serverStderr = $serverProcess.StandardError.ReadToEndAsync()
-$ready = $false
 $deadline = [DateTime]::UtcNow.AddSeconds(12)
 while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
   if ($serverProcess.HasExited) { break }
@@ -98,6 +109,13 @@ while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
   } catch {
     Start-Sleep -Milliseconds 250
   }
+}
+if (-not $ready) {
+  try {
+    $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+    $ready = ($validDeviceStates -contains [string]$existingStatus.state) -and ($null -ne $existingStatus.PSObject.Properties['device'])
+    if ($ready) { $ownsServer = $false }
+  } catch { }
 }
 if (-not $ready) {
   $serverExited = $serverProcess.HasExited
@@ -115,6 +133,7 @@ if (-not $ready) {
   $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
   [System.Windows.Forms.MessageBox]::Show("No se pudo iniciar el servidor local. Comprueba que el puerto no esté ocupado.`r`nRegistro: $logPath$details", 'Stream Station Next') | Out-Null
   exit 1
+}
 }
 
 $browserCandidates = @(
@@ -136,7 +155,7 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $statusItem = New-Object System.Windows.Forms.ToolStripMenuItem('SS-550: comprobando…')
 $statusItem.Enabled = $false
 $openItem = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Stream Station Next')
-$exitItem = New-Object System.Windows.Forms.ToolStripMenuItem('Salir')
+$exitItem = New-Object System.Windows.Forms.ToolStripMenuItem($(if ($ownsServer) { 'Salir y detener el host' } else { 'Cerrar bandeja' }))
 $null = $menu.Items.Add($statusItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($openItem)
@@ -150,7 +169,7 @@ $tray.Visible = $true
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
-  if ($serverProcess.HasExited) {
+  if ($ownsServer -and $serverProcess.HasExited) {
     $statusItem.Text = 'Host local: detenido'
     $tray.Text = 'Stream Station Next · host detenido'
     $tray.Icon = [System.Drawing.SystemIcons]::Error
@@ -196,7 +215,7 @@ $openItem.add_Click($openAppWindow)
 $tray.add_DoubleClick($openAppWindow)
 $exitItem.add_Click({ [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
-$tray.BalloonTipText = 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.'
+$tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
 & $openAppWindow
 
@@ -205,9 +224,9 @@ try {
 } finally {
   try {
     $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
-    $null = Invoke-RestMethod -Uri "$serverUrl/api/shutdown" -Method Post -Headers $headers -TimeoutSec 4
+    if ($ownsServer) { $null = Invoke-RestMethod -Uri "$serverUrl/api/shutdown" -Method Post -Headers $headers -TimeoutSec 4 }
   } catch { }
-  if (-not $serverProcess.HasExited) {
+  if ($ownsServer -and -not $serverProcess.HasExited) {
     $serverProcess.WaitForExit(4000) | Out-Null
     if (-not $serverProcess.HasExited) { $serverProcess.Kill() }
   }
