@@ -11,7 +11,7 @@ const words = {
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
-    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
+    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Puedes enviar una tecla o aplicar las imágenes configuradas de esta página; las teclas vacías quedan intactas. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Aplicar página', sendingPageImages: 'Enviando página…', confirmSendPageImages: 'Se enviarán {count} teclas configuradas de la página «{page}». Sus imágenes físicas actuales se reemplazarán. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Informes HID enviados a la tecla {key} · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones',
@@ -40,7 +40,7 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. You can send one key or apply configured images on this page; empty keys stay unchanged. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Apply page', sendingPageImages: 'Sending page…', confirmSendPageImages: '{count} configured keys on “{page}” will be sent. Their current device images will be replaced. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'HID reports sent to key {key} · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
@@ -385,7 +385,7 @@ async function hydrateProfiles() {
     const response = await fetch('/api/app-state', { cache: 'no-store' });
     if (!response.ok) throw new Error('Host app-state endpoint unavailable');
     hostStoreAvailable = true;
-    const { state: saved } = await response.json();
+    const { state: saved, recovered = false } = await response.json();
     if (saved?.version === 1 && Array.isArray(saved.profiles) && saved.profiles.length
       && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages))) {
       state.profiles = saved.profiles;
@@ -398,6 +398,7 @@ async function hydrateProfiles() {
         localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }));
       } catch { /* Host storage is authoritative. */ }
+      if (recovered) showToast(t('stateRecovered'));
       return;
     }
   } catch {

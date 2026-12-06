@@ -18,6 +18,7 @@ const userDataRoot = process.env.LOCALAPPDATA
     ? path.join(homedir(), 'AppData', 'Local')
     : path.join(process.env.XDG_DATA_HOME || path.join(homedir(), '.local', 'share')));
 const appStateFile = path.join(userDataRoot, 'Stream Station Next', 'app-state.json');
+const appStateBackupFile = `${appStateFile}.bak`;
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 const deviceEventClients = new Set();
@@ -695,16 +696,24 @@ function isValidAppState(value) {
     ));
 }
 
+async function readAppStateFile(file) {
+  const info = await stat(file);
+  if (!info.isFile() || info.size > maxAppStateBytes) throw new Error('stored_state_too_large');
+  const state = JSON.parse(await readFile(file, 'utf8'));
+  if (!isValidAppState(state)) throw new Error('stored_state_invalid');
+  return state;
+}
+
 async function readAppState() {
   try {
-    const info = await stat(appStateFile);
-    if (!info.isFile() || info.size > maxAppStateBytes) throw new Error('stored_state_too_large');
-    const state = JSON.parse(await readFile(appStateFile, 'utf8'));
-    if (!isValidAppState(state)) throw new Error('stored_state_invalid');
-    return state;
-  } catch (error) {
-    if (error?.code === 'ENOENT') return null;
-    throw error;
+    return { state: await readAppStateFile(appStateFile), recovered: false };
+  } catch (primaryError) {
+    try {
+      return { state: await readAppStateFile(appStateBackupFile), recovered: true };
+    } catch (backupError) {
+      if (primaryError?.code === 'ENOENT' && backupError?.code === 'ENOENT') return { state: null, recovered: false };
+      throw primaryError?.code === 'ENOENT' ? backupError : primaryError;
+    }
   }
 }
 
@@ -714,12 +723,21 @@ async function writeAppState(state) {
   if (Buffer.byteLength(serialized, 'utf8') > maxAppStateBytes) throw new Error('app_state_too_large');
   const directory = path.dirname(appStateFile);
   const temporaryFile = `${appStateFile}.${process.pid}.${randomUUID()}.tmp`;
+  const backupTemporaryFile = `${appStateBackupFile}.${process.pid}.${randomUUID()}.tmp`;
   await mkdir(directory, { recursive: true });
   try {
     await writeFile(temporaryFile, serialized, { encoding: 'utf8', flag: 'wx' });
+    try {
+      const previousState = await readAppStateFile(appStateFile);
+      await writeFile(backupTemporaryFile, JSON.stringify(previousState), { encoding: 'utf8', flag: 'wx' });
+      await rename(backupTemporaryFile, appStateBackupFile);
+    } catch {
+      await unlink(backupTemporaryFile).catch(() => {});
+    }
     await rename(temporaryFile, appStateFile);
   } catch (error) {
     await unlink(temporaryFile).catch(() => {});
+    await unlink(backupTemporaryFile).catch(() => {});
     throw error;
   }
 }
@@ -893,7 +911,7 @@ const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
   if (request.method === 'GET' && pathname === '/api/app-state') {
     try {
-      sendJson(response, 200, { state: await readAppState() });
+      sendJson(response, 200, await readAppState());
     } catch (error) {
       sendJson(response, 500, { error: error.message || 'app_state_read_failed' });
     }
