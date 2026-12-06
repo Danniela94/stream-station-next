@@ -83,6 +83,17 @@ function Test-NextServerStatus($Status) {
     ($validDeviceStates -contains [string]$Status.state) -and
     ($null -ne $Status.PSObject.Properties['device']))
 }
+function Test-LocalPortAvailable([int]$CandidatePort) {
+  $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $CandidatePort)
+  try {
+    $listener.Start()
+    return $true
+  } catch {
+    return $false
+  } finally {
+    $listener.Stop()
+  }
+}
 
 try {
   $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
@@ -90,6 +101,13 @@ try {
 } catch { }
 
 if (-not $ready) {
+  $firstPort = $Port
+  while ($Port -lt 4190 -and -not (Test-LocalPortAvailable $Port)) { $Port++ }
+  if (-not (Test-LocalPortAvailable $Port)) {
+    [System.Windows.Forms.MessageBox]::Show('No hay un puerto local disponible entre 4174 y 4190.', 'Stream Station Next') | Out-Null
+    exit 1
+  }
+  $serverUrl = "http://127.0.0.1:$Port"
   $ownsServer = $true
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $nodePath
@@ -138,7 +156,7 @@ if (-not $ready) {
   $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`nNode: $nodePath`r`nServidor: $serverScript`r`nPuerto: $Port`r`nCódigo de salida: $exitCode`r`n`r`n$output"
   [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
   if ($output -match 'EADDRINUSE|address already in use') {
-    $message = "El puerto $Port está ocupado por otro programa; ese servicio no parece ser Stream Station Next.`r`nCierra la aplicación que usa ese puerto o cambia el puerto en launch-tray.cmd.`r`nRegistro: $logPath"
+    $message = "No se pudo reservar el puerto local $Port. El lanzador empezó en $firstPort y buscó puertos disponibles hasta 4190.`r`nCierra la aplicación que usa el puerto o cambia launch-tray.cmd.`r`nRegistro: $logPath"
   } else {
     $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
     $message = "No se pudo iniciar el servidor local.`r`nRegistro: $logPath$details"
