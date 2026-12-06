@@ -14,16 +14,67 @@ Add-Type -AssemblyName System.Drawing
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $serverScript = Join-Path $projectRoot 'server.mjs'
-$node = Get-Command node.exe -ErrorAction SilentlyContinue
-if (-not $node) {
-  [System.Windows.Forms.MessageBox]::Show('Instala Node.js 18 o posterior para iniciar Stream Station Next.', 'Stream Station Next') | Out-Null
-  exit 1
+$nodePath = $null
+$systemNode = Get-Command node.exe -ErrorAction SilentlyContinue
+if ($systemNode) {
+  try {
+    $systemVersion = (& $systemNode.Source --version 2>$null | Out-String).Trim()
+    if ($systemVersion -match '^v(?<Major>\d+)\.' -and [int]$Matches.Major -ge 18) {
+      $nodePath = $systemNode.Source
+    }
+  } catch { }
+}
+
+if (-not $nodePath) {
+  $nodeVersion = 'v24.22.3'
+  $nodeArchiveName = "node-$nodeVersion-win-x64.zip"
+  $runtimeRoot = Join-Path $env:LOCALAPPDATA 'Stream Station Next\runtime'
+  $runtimeDirectory = Join-Path $runtimeRoot "node-$nodeVersion-win-x64"
+  $portableNode = Join-Path $runtimeDirectory 'node.exe'
+  if (-not (Test-Path -LiteralPath $portableNode -PathType Leaf)) {
+    try {
+      $null = New-Item -ItemType Directory -Path $runtimeRoot -Force
+      $temporaryDirectory = Join-Path $runtimeRoot ('.download-' + [Guid]::NewGuid().ToString('N'))
+      $null = New-Item -ItemType Directory -Path $temporaryDirectory -Force
+      $archivePath = Join-Path $temporaryDirectory $nodeArchiveName
+      $archiveUrl = "https://nodejs.org/dist/$nodeVersion/$nodeArchiveName"
+      $checksumsUrl = "https://nodejs.org/dist/$nodeVersion/SHASUMS256.txt"
+
+      [System.Windows.Forms.MessageBox]::Show('Preparando Stream Station Next: se descargará una copia portátil de Node.js 24 LTS (aprox. 38 MB). No se instalará en Windows.', 'Stream Station Next') | Out-Null
+      Invoke-WebRequest -Uri $checksumsUrl -OutFile (Join-Path $temporaryDirectory 'SHASUMS256.txt') -UseBasicParsing
+      Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath -UseBasicParsing
+
+      $checksumLine = Get-Content -LiteralPath (Join-Path $temporaryDirectory 'SHASUMS256.txt') |
+        Where-Object { $_ -match "^(?<Hash>[A-Fa-f0-9]{64})\s+\*?$([regex]::Escape($nodeArchiveName))$" } |
+        Select-Object -First 1
+      if (-not $checksumLine) { throw 'Node.js no publicó el checksum esperado para este paquete.' }
+      $expectedHash = [regex]::Match($checksumLine, '^(?<Hash>[A-Fa-f0-9]{64})').Groups['Hash'].Value.ToLowerInvariant()
+      $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+      if ($actualHash -ne $expectedHash) { throw 'La verificación SHA-256 del paquete Node.js no coincide.' }
+
+      Expand-Archive -LiteralPath $archivePath -DestinationPath $temporaryDirectory -Force
+      $extractedDirectory = Join-Path $temporaryDirectory "node-$nodeVersion-win-x64"
+      if (-not (Test-Path -LiteralPath (Join-Path $extractedDirectory 'node.exe') -PathType Leaf)) {
+        throw 'El paquete descargado no contiene node.exe.'
+      }
+      if (Test-Path -LiteralPath $runtimeDirectory) { Remove-Item -LiteralPath $runtimeDirectory -Recurse -Force }
+      Move-Item -LiteralPath $extractedDirectory -Destination $runtimeDirectory
+      Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force
+    } catch {
+      if ($temporaryDirectory -and (Test-Path -LiteralPath $temporaryDirectory)) {
+        Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      [System.Windows.Forms.MessageBox]::Show("No se pudo preparar el runtime portátil de Node.js. Comprueba la conexión a Internet e inténtalo de nuevo.`r`n`r`n$($_.Exception.Message)", 'Stream Station Next') | Out-Null
+      exit 1
+    }
+  }
+  $nodePath = $portableNode
 }
 
 $shutdownToken = [Guid]::NewGuid().ToString('N')
 $serverUrl = "http://127.0.0.1:$Port"
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-$startInfo.FileName = $node.Source
+$startInfo.FileName = $nodePath
 $startInfo.Arguments = '"' + $serverScript + '"'
 $startInfo.WorkingDirectory = $projectRoot
 $startInfo.UseShellExecute = $false
