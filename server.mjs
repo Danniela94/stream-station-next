@@ -17,6 +17,9 @@ const physicalKeysDown = new Set();
 const pendingDeviceWrites = new Map();
 let deviceHostProcess = null;
 let deviceHostState = 'disconnected';
+let deviceReconnectRequested = false;
+let deviceReconnectTimer = null;
+let deviceReconnectDelayMs = 1000;
 let nextDeviceWriteId = 0;
 let deviceOutputQueue = Promise.resolve();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
@@ -342,7 +345,10 @@ function publishHostLine(line) {
     }
     return;
   }
-  if (event.event === 'connected') deviceHostState = 'connected';
+  if (event.event === 'connected') {
+    deviceHostState = 'connected';
+    deviceReconnectDelayMs = 1000;
+  }
   if (event.event === 'error') {
     deviceHostState = 'error';
     broadcastDeviceEvent(event);
@@ -362,6 +368,11 @@ function publishHostLine(line) {
 function startDeviceHost() {
   if (deviceHostProcess && deviceHostState !== 'disconnected') return deviceHostProcess;
   if (process.platform !== 'win32') throw new Error('unsupported_platform');
+  deviceReconnectRequested = true;
+  if (deviceReconnectTimer) {
+    clearTimeout(deviceReconnectTimer);
+    deviceReconnectTimer = null;
+  }
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const script = path.join(root, 'device', 'ss550-read-host.ps1');
@@ -402,9 +413,31 @@ function startDeviceHost() {
       pendingWrite.reject(new Error('device_host_closed'));
       pendingDeviceWrites.delete(id);
     }
-    broadcastDeviceEvent({ event: 'status', state: deviceHostState, ...(code && stderr ? { message: stderr.trim().slice(-1000) } : {}) });
+    if (deviceReconnectRequested) {
+      scheduleDeviceReconnect();
+    } else {
+      broadcastDeviceEvent({ event: 'status', state: deviceHostState, ...(code && stderr ? { message: stderr.trim().slice(-1000) } : {}) });
+    }
   });
   return child;
+}
+
+function scheduleDeviceReconnect() {
+  if (!deviceReconnectRequested || deviceReconnectTimer) return;
+  const delay = deviceReconnectDelayMs;
+  deviceReconnectDelayMs = Math.min(deviceReconnectDelayMs * 2, 30000);
+  deviceHostState = 'reconnecting';
+  broadcastDeviceEvent({ event: 'status', state: deviceHostState, retryInMs: delay });
+  deviceReconnectTimer = setTimeout(() => {
+    deviceReconnectTimer = null;
+    if (!deviceReconnectRequested || deviceHostProcess) return;
+    try { startDeviceHost(); } catch {
+      deviceHostProcess = null;
+      deviceHostState = 'disconnected';
+      scheduleDeviceReconnect();
+    }
+  }, delay);
+  deviceReconnectTimer.unref?.();
 }
 
 function writeDeviceReport(report) {
@@ -426,6 +459,12 @@ function writeDeviceReport(report) {
 }
 
 function stopDeviceHost() {
+  deviceReconnectRequested = false;
+  deviceReconnectDelayMs = 1000;
+  if (deviceReconnectTimer) {
+    clearTimeout(deviceReconnectTimer);
+    deviceReconnectTimer = null;
+  }
   const child = deviceHostProcess;
   if (!child) {
     deviceHostState = 'disconnected';
