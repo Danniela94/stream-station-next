@@ -25,5 +25,5 @@
 - Puente de compatibilidad para plugins Stream Dock existentes, aislado del núcleo.
 - API versionada para plugins nuevos, con configuración declarativa y archivos de idioma validados.
 - Copias de seguridad, recuperación y migraciones del esquema de perfiles.
-- Empaquetado como aplicación de escritorio de Windows una vez estabilizados el controlador y los perfiles. El lanzador de bandeja ya muestra el estado HID y del host; falta validar en Windows el lanzamiento, reconexión, cierre de ventana y salida completa.
+- Empaquetado como aplicación de escritorio de Windows una vez estabilizados el controlador y los perfiles. El lanzador usa una ventana Edge en modo aplicación y muestra el estado HID/host; falta validar en Windows el lanzamiento, reconexión, cierre de ventana y salida completa. El host y la interfaz ya usan almacenamiento local del PC.
 - Host residente de dispositivo con recuperación de comunicación; el lanzador de bandeja actual mantiene vivo Node al cerrar la ventana del navegador y «Salir» debe cerrar el HID. La referencia abierta mantiene el hilo de servicio dentro del proceso de la GUI. Una separación del controlador en proceso aparte queda como posible endurecimiento futuro, no como requisito de la primera versión.

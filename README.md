@@ -5,7 +5,7 @@ Prototipo local para reemplazar Stream Station en Windows, empezando por el SS-5
 ## Ejecutar
 
 1. Ejecuta `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\desktop\launch-tray.ps1` desde esta carpeta.
-2. Stream Station Next abre en el navegador y mantiene un host local en la bandeja. El menú de bandeja muestra el estado del SS-550 y avisa si el host deja de responder. Cerrar la ventana no desconecta el SS-550; el menú **Salir** detiene el host y libera el dispositivo.
+2. Stream Station Next abre en una ventana de aplicación de Edge (sin pestañas) y mantiene el host local en la bandeja. Si Edge no está instalado, usa el navegador predeterminado. El menú muestra el estado del SS-550 y avisa si el host deja de responder. Cerrar la ventana no desconecta el SS-550; **Salir** detiene el host y libera el dispositivo.
 
 Para desarrollo también puedes ejecutar `node server.mjs` y abrir `http://localhost:4174` en Edge, Chrome o Brave. En ese modo, el host permanece activo mientras siga ejecutándose el proceso de Node.
 
@@ -36,7 +36,7 @@ El host guarda perfiles y preferencias en `%LOCALAPPDATA%\Stream Station Next\ap
 - `profiles/`: formato interno y adaptadores de importación/exportación. El host mantiene el estado de perfiles y preferencias en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde los almacenes del navegador.
 - `server.mjs`: servidor loopback, importador de perfiles y ejecución local acotada por origen y tipo de acción.
 
-El lanzador de bandeja actual mantiene vivo el servidor y el controlador HID cuando se cierra la ventana del navegador; **Salir** los detiene. La ventana aún vive en el navegador predeterminado, no en un WebView de escritorio empaquetado. La referencia abierta específica para SS-550 sigue ese ciclo de vida: su README indica que el hilo de teclas vive en el proceso de la GUI.
+El lanzador de bandeja mantiene vivo el servidor y el controlador HID cuando se cierra la ventana de aplicación; **Salir** los detiene. Edge presenta la interfaz en modo de aplicación; el empaquetado con WebView2 todavía está pendiente.
 
 **Conectar SS-550** inicia el lector nativo de Windows en el host local. Cerrar la página desconecta el flujo de eventos de la interfaz, pero el proceso residente conserva abierto el HID; **Desconectar** o **Salir** libera el dispositivo. **Copiar diagnóstico** copia la identidad y los últimos eventos decodificados a solicitud. **Enviar imagen de esta tecla** requiere una tecla seleccionada, confirmación y conexión activa. El host prepara JPEG 100×100 rotado, convierte la posición física a la ranura publicada por la referencia SS-550 y envía los informes mediante `WriteFile`; serializa secuencias para evitar mezclarlas. El formato de informe de 513 bytes y las ranuras de tecla 1 y 2 están confirmados en el SS-550 conectado. Faltan las otras ranuras y validar que la pantalla permanezca activa durante una sesión larga sin Stream Station original. El identificador V3 se mantiene como compatibilidad candidata hasta identificar el equipo.
 

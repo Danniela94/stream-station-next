@@ -50,6 +50,20 @@ if (-not $ready) {
   exit 1
 }
 
+$browserCandidates = @(
+  "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+  "$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe"
+)
+$appBrowser = $browserCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+$openAppWindow = {
+  if ($appBrowser) {
+    Start-Process -FilePath $appBrowser -ArgumentList @("--app=$serverUrl")
+  } else {
+    Start-Process -FilePath $serverUrl
+  }
+}.GetNewClosure()
+
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $statusItem = New-Object System.Windows.Forms.ToolStripMenuItem('SS-550: comprobando…')
@@ -111,13 +125,13 @@ $statusTimer.add_Tick(({
 }).GetNewClosure())
 $statusTimer.Start()
 
-$openItem.add_Click(({ Start-Process -FilePath $serverUrl }).GetNewClosure())
-$tray.add_DoubleClick(({ Start-Process -FilePath $serverUrl }).GetNewClosure())
+$openItem.add_Click($openAppWindow)
+$tray.add_DoubleClick($openAppWindow)
 $exitItem.add_Click({ [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.'
 $tray.ShowBalloonTip(1800)
-Start-Process -FilePath $serverUrl
+& $openAppWindow
 
 try {
   [System.Windows.Forms.Application]::Run()
