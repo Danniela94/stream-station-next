@@ -238,6 +238,13 @@ button{
   color:#b9c0ca}
 .quiet-button:hover{
   border-color:#596474}
+.output-actions{
+  display:flex;
+  gap:8px;
+  align-items:center}
+.quiet-button:disabled{
+  opacity:.45;
+  cursor:not-allowed}
 .deck-frame{
   width:min(100%,700px);
   border-radius:20px;

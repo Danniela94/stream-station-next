@@ -1,0 +1,8 @@
+{
+  "name": "stream-station-next",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  }
+}

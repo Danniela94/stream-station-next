@@ -1,3 +1,5 @@
+import { encodeSs550KeyImage } from '../device/ss550-image.js';
+
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
@@ -5,16 +7,16 @@ const DB_VERSION = 1;
 
 const words = {
   es: {
-    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'Conectado · solo lectura', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. No se enviarán comandos.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar',
+    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', savedLocally: 'Se guarda en este navegador', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'Modo de edición local. Las teclas aún no envían comandos al hardware.', actions: 'Acciones', searchActions: 'Buscar acciones',
+    hardwareNote: 'La imagen solo se envía a la tecla elegida cuando pulsas «Enviar imagen de esta tecla».', sendKeyImage: 'Enviar imagen de esta tecla', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Imagen enviada a la tecla {key}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', searchActions: 'Buscar acciones',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
-    hardwareDesc: 'La entrada HID está verificada. La salida de imágenes y brillo sigue pendiente de validar en Windows.', pending: 'Pendiente', pendingOutput: 'Salida pendiente', done: 'Listo', profile: 'PERFIL',
+    hardwareDesc: 'Se puede enviar una imagen a una tecla por solicitud. El informe HID y la ranura de imagen aún deben validarse en este SS-550.', pending: 'Pendiente', pendingOutput: 'Salida experimental', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar la preferencia en este navegador.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
@@ -26,23 +28,23 @@ const words = {
     profileFile: 'Perfil de Stream Station Next',
     keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
-    deviceIdentified: 'Conexión de solo lectura abierta. No se enviaron comandos.',
+    deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
     closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
-    device: 'DEVICE', demo: 'DEMO', identified: 'Connected · read only', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. No commands will be sent.',
+    device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', disconnectError: 'Could not close the device.',
-    deviceIdentified: 'Read-only connection opened. No commands were sent.', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
+    deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', savedLocally: 'Saved in this browser', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'Local editing mode. Keys do not send commands to the hardware yet.',
+    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The image is sent only to the selected key when you choose “Send this key image”.', sendKeyImage: 'Send this key image', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'Image sent to key {key}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
-    hardware: 'Hardware', hardwareDesc: 'HID input is verified. Image and brightness output still needs Windows validation.', pending: 'Pending', pendingOutput: 'Output pending', done: 'Done',
+    hardware: 'Hardware', hardwareDesc: 'A single key image can be sent on request. The HID report and image slot still need validation on this SS-550.', pending: 'Pending', pendingOutput: 'Experimental output', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'This browser could not save the preference.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
@@ -378,6 +380,9 @@ function localizePage() {
   document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
   const deviceButton = document.querySelector('#identifyDeviceButton');
   deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
+  const sendImageButton = document.querySelector('#sendKeyImageButton');
+  sendImageButton.textContent = t('sendKeyImage');
+  sendImageButton.disabled = !state.hidDevice?.native || !currentButton();
   const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
   copyDiagnostics.textContent = t('copyDeviceDiagnostics');
   copyDiagnostics.hidden = !state.deviceIdentity;
@@ -475,6 +480,71 @@ function renderGrid() {
   add.textContent = '+';
   add.addEventListener('click', addPage);
   nav.append(add);
+  const sendImageButton = document.querySelector('#sendKeyImageButton');
+  if (sendImageButton) sendImageButton.disabled = !state.hidDevice?.native || !currentButton();
+}
+
+function keyFaceAsset(button, physicalKey) {
+  const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+  if (asset?.mimeType?.startsWith('image/')) return asset;
+  const action = button ? definition(button.actionId) : null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 300;
+  canvas.height = 300;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('canvas_unavailable');
+  context.fillStyle = '#171b22';
+  context.fillRect(0, 0, 300, 300);
+  context.fillStyle = '#f1f4f8';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = '64px "Segoe UI Emoji", sans-serif';
+  context.fillText(action?.icon || String(physicalKey), 150, 95, 240);
+  const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || String(physicalKey)).trim();
+  const lines = [];
+  let line = '';
+  for (const word of title.split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (candidate.length > 13 && line) { lines.push(line); line = word; }
+    else line = candidate;
+  }
+  if (line) lines.push(line);
+  context.font = 'bold 25px "Segoe UI", sans-serif';
+  context.fillStyle = '#e6ebf2';
+  lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, 190 + index * 31, 270));
+  return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+async function sendSelectedKeyImage() {
+  const physicalKey = state.selectedKey + 1;
+  const button = currentButton();
+  if (!state.hidDevice?.native || !button) return;
+  if (!window.confirm(t('confirmSendKeyImage', { key: String(physicalKey) }))) return;
+  const sendButton = document.querySelector('#sendKeyImageButton');
+  sendButton.disabled = true;
+  try {
+    const jpeg = await encodeSs550KeyImage(keyFaceAsset(button, physicalKey));
+    const response = await fetch('/api/device/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ physicalKey, jpegBase64: bytesToBase64(jpeg) })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'image_send_failed');
+    showToast(t('imageSent', { key: String(physicalKey) }));
+  } catch {
+    showToast(t('imageSendFailed'));
+  } finally {
+    sendButton.disabled = !state.hidDevice?.native || !currentButton();
+  }
 }
 
 function renderCategories() {
@@ -1214,6 +1284,7 @@ async function init() {
     else showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
   });
   document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
+  document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
   document.querySelector('#newProfileButton').addEventListener('click', () => {
     const input = document.querySelector('#profileInput');
     input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';

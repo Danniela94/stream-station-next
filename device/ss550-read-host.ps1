@@ -1,8 +1,8 @@
 ﻿#requires -version 5.1
 <#
-  Read-only Windows HID host for the confirmed Redragon SS-550 (0200:1000).
-  It keeps the device handle and input reader alive independently of a browser.
-  It never opens a write handle or sends output reports.
+  Resident Windows HID host for the confirmed Redragon SS-550 (0200:1000).
+  It keeps the input reader alive independently of a browser and opens a
+  separate write handle only for an explicitly requested image.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +24,7 @@ namespace StreamStationNext.Device {
         private const uint DigcfPresent = 0x00000002;
         private const uint DigcfDeviceInterface = 0x00000010;
         private const uint GenericRead = 0x80000000;
+        private const uint GenericWrite = 0x40000000;
         private const uint ShareRead = 0x00000001;
         private const uint ShareWrite = 0x00000002;
         private const uint OpenExisting = 3;
@@ -95,6 +96,13 @@ namespace StreamStationNext.Device {
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool ReadFile(SafeFileHandle file, byte[] buffer, uint bytesToRead, out uint bytesRead, IntPtr overlapped);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool WriteFile(SafeFileHandle file, byte[] buffer, uint bytesToWrite, out uint bytesWritten, IntPtr overlapped);
+
+        private static string DevicePath;
+        private static SafeFileHandle OutputDevice;
+        private static ushort OutputReportBytes;
 
         private static Exception LastError(string operation) {
             return new Win32Exception(Marshal.GetLastWin32Error(), operation);
@@ -161,6 +169,7 @@ namespace StreamStationNext.Device {
                                 continue;
                             }
                             selectedCaps = caps;
+                            DevicePath = path;
                             return candidate;
                         } finally {
                             HidD_FreePreparsedData(preparsed);
@@ -180,9 +189,27 @@ namespace StreamStationNext.Device {
             Console.Out.Flush();
         }
 
+        private static void WriteReport(string request) {
+            int separator = request.IndexOf(':', 6);
+            if (separator < 0) throw new FormatException("Solicitud de escritura incompleta.");
+            string id = request.Substring(6, separator - 6);
+            byte[] report = Convert.FromBase64String(request.Substring(separator + 1));
+            if (report.Length != OutputReportBytes || report.Length < 2 || report[0] != 0)
+                throw new InvalidOperationException("El informe no coincide con el tamaño HID de salida o su ID no es 0.");
+            if (OutputDevice == null || OutputDevice.IsInvalid || OutputDevice.IsClosed) {
+                OutputDevice = CreateFile(DevicePath, GenericWrite, ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+                if (OutputDevice.IsInvalid) throw LastError("No se pudo abrir la ruta de salida HID del SS-550.");
+            }
+            uint written;
+            if (!WriteFile(OutputDevice, report, (uint)report.Length, out written, IntPtr.Zero)) throw LastError("Falló WriteFile al enviar el informe HID.");
+            if (written != (uint)report.Length) throw new IOException("WriteFile envió un informe HID incompleto.");
+            Emit("{\"event\":\"writeResult\",\"id\":\"" + id + "\",\"ok\":true}");
+        }
+
         public static void Run() {
             HidCaps caps;
             SafeFileHandle device = FindDevice(out caps);
+            OutputReportBytes = caps.OutputReportByteLength;
             Emit("{\"event\":\"connected\",\"model\":\"SS-550\",\"vid\":512,\"pid\":4096,\"usagePage\":65440,\"usage\":1,\"inputReportBytes\":" + caps.InputReportByteLength + ",\"outputReportBytes\":" + caps.OutputReportByteLength + "}");
             Thread reader = new Thread(delegate() {
                 try {
@@ -209,8 +236,19 @@ namespace StreamStationNext.Device {
             reader.Start();
             string command;
             while ((command = Console.ReadLine()) != null) {
-                if (String.Equals(command.Trim(), "exit", StringComparison.OrdinalIgnoreCase)) break;
+                command = command.Trim();
+                if (String.Equals(command, "exit", StringComparison.OrdinalIgnoreCase)) break;
+                if (command.StartsWith("write:", StringComparison.Ordinal)) {
+                    try { WriteReport(command); }
+                    catch (Exception error) {
+                        int separator = command.IndexOf(':', 6);
+                        string id = separator >= 0 ? command.Substring(6, separator - 6) : "";
+                        Emit("{\"event\":\"writeResult\",\"id\":\"" + id.Replace("\\", "\\\\").Replace("\"", "\\\"")
+                            + "\",\"ok\":false,\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
+                    }
+                }
             }
+            if (OutputDevice != null) OutputDevice.Dispose();
         }
     }
 }

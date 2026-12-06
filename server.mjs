@@ -4,6 +4,8 @@ import { inflateRawSync } from 'node:zlib';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createSs550WindowsHidImageSequenceCandidate } from './device/ss550-protocol.js';
+import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
@@ -12,8 +14,11 @@ const port = Number(process.env.STREAM_STATION_PORT || 4174);
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
+const pendingDeviceWrites = new Map();
 let deviceHostProcess = null;
 let deviceHostState = 'disconnected';
+let nextDeviceWriteId = 0;
+let deviceOutputQueue = Promise.resolve();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 const types = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -327,6 +332,16 @@ function getDeviceStatus() {
 function publishHostLine(line) {
   let event;
   try { event = JSON.parse(line); } catch { return; }
+  if (event.event === 'writeResult') {
+    const pending = pendingDeviceWrites.get(String(event.id));
+    if (pending) {
+      clearTimeout(pending.timeout);
+      pendingDeviceWrites.delete(String(event.id));
+      if (event.ok) pending.resolve();
+      else pending.reject(new Error(event.message || 'hid_write_failed'));
+    }
+    return;
+  }
   if (event.event === 'connected') deviceHostState = 'connected';
   if (event.event === 'error') {
     deviceHostState = 'error';
@@ -382,9 +397,32 @@ function startDeviceHost() {
     deviceHostProcess = null;
     deviceHostState = 'disconnected';
     physicalKeysDown.clear();
+    for (const [id, pendingWrite] of pendingDeviceWrites) {
+      clearTimeout(pendingWrite.timeout);
+      pendingWrite.reject(new Error('device_host_closed'));
+      pendingDeviceWrites.delete(id);
+    }
     broadcastDeviceEvent({ event: 'status', state: deviceHostState, ...(code && stderr ? { message: stderr.trim().slice(-1000) } : {}) });
   });
   return child;
+}
+
+function writeDeviceReport(report) {
+  if (!deviceHostProcess || deviceHostState !== 'connected') return Promise.reject(new Error('device_not_connected'));
+  const id = String(++nextDeviceWriteId);
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      pendingDeviceWrites.delete(id);
+      reject(new Error('hid_write_timeout'));
+    }, 15000);
+    pendingDeviceWrites.set(id, { resolve, reject, timeout });
+    deviceHostProcess.stdin.write(`write:${id}:${report.toString('base64')}\r\n`, (error) => {
+      if (!error) return;
+      clearTimeout(timeout);
+      pendingDeviceWrites.delete(id);
+      reject(error);
+    });
+  });
 }
 
 function stopDeviceHost() {
@@ -619,6 +657,49 @@ async function updateDeviceProfile(request, response) {
   }
 }
 
+async function sendDeviceImage(request, response) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (deviceHostState !== 'connected') {
+    sendJson(response, 409, { error: 'device_not_connected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request, 384 * 1024);
+    const physicalKey = Number(payload?.physicalKey);
+    if (!Number.isInteger(physicalKey) || physicalKey < 1 || physicalKey > 15) throw new Error('invalid_physical_key');
+    const slot = ss550ReferenceImageSlot(physicalKey);
+    if (!slot) throw new Error('invalid_image_slot');
+    if (typeof payload?.jpegBase64 !== 'string' || payload.jpegBase64.length > 350_000
+      || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload.jpegBase64)) {
+      throw new Error('invalid_jpeg');
+    }
+    const jpeg = Buffer.from(payload.jpegBase64, 'base64');
+    if (jpeg.length < 4 || jpeg.length > 256 * 1024 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8
+      || jpeg[jpeg.length - 2] !== 0xff || jpeg[jpeg.length - 1] !== 0xd9) throw new Error('invalid_jpeg');
+    const reports = createSs550WindowsHidImageSequenceCandidate(slot, jpeg);
+    const queuedSequence = deviceOutputQueue.then(async () => {
+      for (const report of reports) await writeDeviceReport(Buffer.from(report));
+    });
+    deviceOutputQueue = queuedSequence.catch(() => {});
+    await queuedSequence;
+    sendJson(response, 200, { ok: true, physicalKey, imageSlot: slot, reports: reports.length });
+  } catch (error) {
+    const clientErrors = new Set(['invalid_physical_key', 'invalid_image_slot', 'invalid_jpeg']);
+    const status = error.message === 'request_too_large' ? 413
+      : error.message === 'device_not_connected' ? 409
+        : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
+          : 502;
+    sendJson(response, status, { error: error.message || 'image_send_failed' });
+  }
+}
+
 async function importLegacyProfile(request, response) {
   const chunks = [];
   let size = 0;
@@ -750,6 +831,10 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/device/profile') {
     await updateDeviceProfile(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/image') {
+    await sendDeviceImage(request, response);
     return;
   }
   if (request.method === 'POST' && pathname === '/api/import-streamdock-profile') {
