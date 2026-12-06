@@ -496,32 +496,54 @@ async function executePhysicalAction(physicalKey) {
   const button = deviceProfileSnapshot.buttons[physicalKey - 1];
   const actionId = button?.actionId;
   const config = button?.config && typeof button.config === 'object' ? button.config : {};
-  if (!['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(actionId)) return;
+  if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action'].includes(actionId)) return;
   try {
-    if (actionId === 'system.hotkey') {
-      const shortcut = parseShortcut(config.shortcut);
-      if (!shortcut) throw new Error('invalid_shortcut');
-      await runPowerShellSendKeys(shortcut);
-    } else if (actionId === 'system.text') {
-      const text = config.text;
-      if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) throw new Error('invalid_text');
-      await runPowerShellSendKeys(escapeSendKeysText(text));
-    } else {
-      let target = actionId === 'system.website' ? config.url : config.target;
-      if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) throw new Error('target_required');
-      target = target.trim();
-      if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
-        let url;
-        try { url = new URL(target); } catch { throw new Error('invalid_url'); }
-        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid_url');
-        const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
-        await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
-      } else await launchDetached(target);
-    }
+    await runConfiguredAction(actionId, config);
     broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
   } catch (error) {
     broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
   }
+}
+
+async function runConfiguredAction(actionId, config = {}, depth = 0) {
+  if (actionId === 'multi.action') {
+    const steps = config?.steps;
+    if (depth > 0 || !Array.isArray(steps) || steps.length < 1 || steps.length > 12) throw new Error('invalid_multi_action');
+    for (const step of steps) {
+      const delayAfterMs = step?.delayAfterMs ?? 0;
+      if (!Number.isInteger(delayAfterMs) || delayAfterMs < 0 || delayAfterMs > 10000) throw new Error('invalid_multi_action');
+      await runConfiguredAction(step?.actionId, step?.config, depth + 1);
+      if (delayAfterMs) await new Promise((resolve) => setTimeout(resolve, delayAfterMs));
+    }
+    return;
+  }
+
+  if (actionId === 'system.hotkey') {
+    const shortcut = parseShortcut(config?.shortcut);
+    if (!shortcut) throw new Error('invalid_shortcut');
+    await runPowerShellSendKeys(shortcut);
+    return;
+  }
+  if (actionId === 'system.text') {
+    const text = config?.text;
+    if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) throw new Error('invalid_text');
+    await runPowerShellSendKeys(escapeSendKeysText(text));
+    return;
+  }
+
+  let target;
+  if (actionId === 'system.website') target = config?.url;
+  else if (actionId === 'system.open') target = config?.target;
+  else throw new Error('action_not_supported');
+  if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) throw new Error('target_required');
+  target = target.trim();
+  if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
+    let url;
+    try { url = new URL(target); } catch { throw new Error('invalid_url'); }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid_url');
+    const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+    await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
+  } else await launchDetached(target);
 }
 
 function launchDetached(file, args = []) {
@@ -644,57 +666,16 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (actionId === 'system.hotkey') {
-      const shortcut = parseShortcut(config.shortcut);
-      if (!shortcut) {
-        sendJson(response, 422, { error: 'invalid_shortcut' });
-        return;
-      }
-      await runPowerShellSendKeys(shortcut);
-      sendJson(response, 200, { ok: true });
-      return;
-    }
-    if (actionId === 'system.text') {
-      const text = config.text;
-      if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) {
-        sendJson(response, 422, { error: 'invalid_text' });
-        return;
-      }
-      await runPowerShellSendKeys(escapeSendKeysText(text));
-      sendJson(response, 200, { ok: true });
-      return;
-    }
-
-    let target;
-    if (actionId === 'system.website') target = config.url;
-    else if (actionId === 'system.open') target = config.target;
-    else {
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action'].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
-    if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) {
-      sendJson(response, 422, { error: 'target_required' });
-      return;
-    }
-    target = target.trim();
-    if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
-      let url;
-      try { url = new URL(target); } catch {
-        sendJson(response, 422, { error: 'invalid_url' });
-        return;
-      }
-      if (!['http:', 'https:'].includes(url.protocol)) {
-        sendJson(response, 422, { error: 'invalid_url' });
-        return;
-      }
-      const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
-      await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
-    } else {
-      await launchDetached(target);
-    }
+    await runConfiguredAction(actionId, config);
     sendJson(response, 200, { ok: true });
   } catch (error) {
-    sendJson(response, 500, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : 'launch_failed', detail: error?.code || '' });
+    const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'action_not_supported']);
+    const status = validationErrors.has(error?.message) ? 422 : 500;
+    sendJson(response, status, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : status === 422 ? error.message : 'launch_failed', detail: error?.code || '' });
   }
 }
 
@@ -802,12 +783,25 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text']);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action']);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
       const config = button?.config && typeof button.config === 'object' && !Array.isArray(button.config) ? button.config : {};
-      return actionId ? { actionId, config } : null;
+      if (!actionId) return null;
+      if (actionId === 'multi.action') {
+        const steps = config.steps;
+        if (!Array.isArray(steps) || steps.length > 12) return null;
+        const supportedStepActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text']);
+        const safeSteps = steps.map((step) => ({
+          actionId: supportedStepActions.has(step?.actionId) ? step.actionId : null,
+          config: step?.config && typeof step.config === 'object' && !Array.isArray(step.config) ? step.config : {},
+          delayAfterMs: Number.isInteger(step?.delayAfterMs) ? Math.max(0, Math.min(10000, step.delayAfterMs)) : 0,
+        }));
+        if (safeSteps.some((step) => !step.actionId)) return null;
+        return { actionId, config: { steps: safeSteps } };
+      }
+      return { actionId, config };
     });
     deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
     sendJson(response, 200, { ok: true });

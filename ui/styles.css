@@ -462,6 +462,25 @@ button{
   padding-top:12px;
   margin-top:15px;
   font-weight:700}
+.multi-action-editor{
+  border-top:1px solid var(--line);
+  margin-top:13px;
+  padding-top:3px}
+.multi-step-list{
+  display:grid;
+  gap:8px}
+.multi-step{
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:9px;
+  background:#11151b}
+.multi-step .field-label:first-of-type{
+  margin-top:8px}
+.multi-step-controls{
+  display:grid;
+  grid-template-columns:minmax(70px,1fr) auto;
+  align-items:end;
+  gap:8px}
 .field-label select,.field-label textarea{
   display:block;
   margin-top:6px}

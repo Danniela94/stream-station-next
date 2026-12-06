@@ -20,7 +20,7 @@ const words = {
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo o Escribir texto al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Actualizar imágenes al cambiar de página', autoPageImagesDesc: 'Al cambiar de página, reemplaza las imágenes de las teclas configuradas del SS-550. Las teclas vacías no se modifican.', confirmEnableAutoPageImages: 'Al cambiar de página, se reemplazarán sin otra confirmación las imágenes de las teclas configuradas. ¿Activar actualización automática?', autoPageImagesOn: 'Actualización automática de imágenes activada', autoPageImagesOff: 'Actualización automática de imágenes desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
-    configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Límite de 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', profileExported: 'Perfil exportado',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
@@ -48,7 +48,7 @@ const words = {
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey or Type text when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Update images when changing pages', autoPageImagesDesc: 'When you change pages, replace the configured key images on the SS-550. Empty keys remain unchanged.', confirmEnableAutoPageImages: 'When changing pages, configured key images will be replaced without another prompt. Enable automatic updates?', autoPageImagesOn: 'Automatic image updates enabled', autoPageImagesOff: 'Automatic image updates disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
-    configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
@@ -815,7 +815,7 @@ function renderEditor() {
   remove.className = 'mini-button danger';
   remove.textContent = t('removeAction');
   remove.addEventListener('click', clearSelectedKey);
-  if (['system.open', 'system.website', 'system.hotkey', 'system.text'].includes(button.actionId)) {
+  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -885,12 +885,127 @@ function renderEditor() {
     });
     editor.append(section);
   }
+  if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);
   appendLegacyDetails(editor, button);
   input.addEventListener('input', () => {
     button.title = input.value;
     saveProfile();
     renderGrid();
   });
+}
+
+function appendMultiActionEditor(container, button) {
+  button.config ||= {};
+  if (!Array.isArray(button.config.steps)) button.config.steps = [];
+  const section = document.createElement('section');
+  section.className = 'multi-action-editor';
+  const title = document.createElement('div');
+  title.className = 'field-label config-heading';
+  title.textContent = t('multiSteps');
+  const hint = document.createElement('p');
+  hint.className = 'editor-empty';
+  hint.textContent = t('multiStepsHint');
+  const list = document.createElement('div');
+  list.className = 'multi-step-list';
+  const allowedActions = ['system.open', 'system.website', 'system.hotkey', 'system.text'];
+
+  button.config.steps.forEach((step, index) => {
+    if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 };
+    step.config = step.config && typeof step.config === 'object' ? step.config : {};
+    const row = document.createElement('div');
+    row.className = 'multi-step';
+    const stepTitle = document.createElement('div');
+    stepTitle.className = 'field-label config-heading';
+    stepTitle.textContent = t('multiStepAction', { n: index + 1 });
+    const select = document.createElement('select');
+    select.className = 'text-input';
+    select.setAttribute('aria-label', stepTitle.textContent);
+    for (const actionId of allowedActions) {
+      const option = document.createElement('option');
+      option.value = actionId;
+      const action = definition(actionId);
+      option.textContent = action?.name[state.lang] || action?.name.es || actionId;
+      select.append(option);
+    }
+    select.value = allowedActions.includes(step.actionId) ? step.actionId : 'system.hotkey';
+    if (!allowedActions.includes(step.actionId)) {
+      step.actionId = select.value;
+      step.config = structuredClone(definition(step.actionId)?.config || {});
+    }
+    select.addEventListener('change', () => {
+      step.actionId = select.value;
+      step.config = structuredClone(definition(step.actionId)?.config || {});
+      saveProfile();
+      renderEditor();
+    });
+    row.append(stepTitle, select);
+
+    const fieldInfo = {
+      'system.open': { key: 'target', es: 'Aplicación, archivo o script', en: 'Application, file or script', placeholder: 'C:\\Ruta\\programa.exe o script.cmd' },
+      'system.website': { key: 'url', es: 'Dirección web', en: 'Website address', placeholder: 'https://' },
+      'system.hotkey': { key: 'shortcut', es: 'Combinación', en: 'Key combination', placeholder: 'Ctrl+Shift+S' },
+      'system.text': { key: 'text', es: 'Texto para escribir', en: 'Text to type', placeholder: '' }
+    }[step.actionId];
+    const fieldLabel = document.createElement('label');
+    fieldLabel.className = 'field-label';
+    fieldLabel.textContent = state.lang === 'es' ? fieldInfo.es : fieldInfo.en;
+    const control = step.actionId === 'system.text' ? document.createElement('textarea') : document.createElement('input');
+    control.className = 'text-input';
+    if (control instanceof HTMLTextAreaElement) control.rows = 3;
+    else control.type = step.actionId === 'system.website' ? 'url' : 'text';
+    control.maxLength = step.actionId === 'system.text' ? 4000 : step.actionId === 'system.open' ? 2048 : 3000;
+    control.placeholder = fieldInfo.placeholder;
+    control.value = String(step.config[fieldInfo.key] ?? '');
+    control.addEventListener('input', () => {
+      step.config[fieldInfo.key] = control.value;
+      saveProfile();
+    });
+    fieldLabel.append(control);
+    row.append(fieldLabel);
+
+    const timing = document.createElement('div');
+    timing.className = 'multi-step-controls';
+    const delayLabel = document.createElement('label');
+    delayLabel.className = 'field-label';
+    delayLabel.textContent = t('multiDelay');
+    const delay = document.createElement('input');
+    delay.className = 'text-input';
+    delay.type = 'number';
+    delay.min = '0';
+    delay.max = '10000';
+    delay.step = '50';
+    delay.value = String(Number.isInteger(step.delayAfterMs) ? step.delayAfterMs : 0);
+    delay.addEventListener('input', () => {
+      step.delayAfterMs = Math.max(0, Math.min(10000, Number(delay.value) || 0));
+      saveProfile();
+    });
+    delayLabel.append(delay);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'mini-button danger';
+    remove.textContent = t('removeStep');
+    remove.addEventListener('click', () => {
+      button.config.steps.splice(index, 1);
+      saveProfile();
+      renderEditor();
+    });
+    timing.append(delayLabel, remove);
+    row.append(timing);
+    list.append(row);
+  });
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'mini-button';
+  add.textContent = t('addStep');
+  add.disabled = button.config.steps.length >= 12;
+  add.addEventListener('click', () => {
+    button.config.steps.push({ actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 });
+    saveProfile();
+    renderEditor();
+  });
+  section.append(title, hint, list, add);
+  container.append(section);
 }
 
 function appendKeyImageEditor(container, button) {
@@ -997,6 +1112,7 @@ async function executeConfiguredAction(button) {
         invalid_url: 'invalidUrl',
         invalid_shortcut: 'invalidShortcut',
         invalid_text: 'invalidText',
+        invalid_multi_action: 'invalidMultiAction',
         unsupported_platform: 'unsupportedPlatform',
         launch_failed: 'actionLaunchFailed'
       };
