@@ -5,7 +5,7 @@ Prototipo local para reemplazar Stream Station en Windows, empezando por el SS-5
 ## Ejecutar
 
 1. Ejecuta `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\desktop\launch-tray.ps1` desde esta carpeta.
-2. Stream Station Next abre en el navegador y mantiene un host local en la bandeja. Cerrar la ventana no desconecta el SS-550; el menú **Salir** detiene el host y libera el dispositivo.
+2. Stream Station Next abre en el navegador y mantiene un host local en la bandeja. El menú de bandeja muestra el estado del SS-550 y avisa si el host deja de responder. Cerrar la ventana no desconecta el SS-550; el menú **Salir** detiene el host y libera el dispositivo.
 
 Para desarrollo también puedes ejecutar `node server.mjs` y abrir `http://localhost:4174` en Edge, Chrome o Brave. En ese modo, el host permanece activo mientras siga ejecutándose el proceso de Node.
 

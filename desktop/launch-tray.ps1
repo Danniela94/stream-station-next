@@ -52,8 +52,12 @@ if (-not $ready) {
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
+$statusItem = New-Object System.Windows.Forms.ToolStripMenuItem('SS-550: comprobando…')
+$statusItem.Enabled = $false
 $openItem = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Stream Station Next')
 $exitItem = New-Object System.Windows.Forms.ToolStripMenuItem('Salir')
+$null = $menu.Items.Add($statusItem)
+$null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($openItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($exitItem)
@@ -61,6 +65,51 @@ $tray.Icon = [System.Drawing.SystemIcons]::Application
 $tray.Text = 'Stream Station Next · host activo'
 $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
+
+$statusTimer = New-Object System.Windows.Forms.Timer
+$statusTimer.Interval = 2000
+$statusTimer.add_Tick(({
+  if ($serverProcess.HasExited) {
+    $statusItem.Text = 'Host local: detenido'
+    $tray.Text = 'Stream Station Next · host detenido'
+    $tray.Icon = [System.Drawing.SystemIcons]::Error
+    $statusTimer.Stop()
+    return
+  }
+  try {
+    $status = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+    switch ([string]$status.state) {
+      'connected' {
+        $statusItem.Text = 'SS-550: conectado'
+        $tray.Text = 'Stream Station Next · SS-550 conectado'
+        $tray.Icon = [System.Drawing.SystemIcons]::Application
+      }
+      'starting' {
+        $statusItem.Text = 'SS-550: conectando…'
+        $tray.Text = 'Stream Station Next · conectando SS-550'
+      }
+      'reconnecting' {
+        $statusItem.Text = 'SS-550: reconectando…'
+        $tray.Text = 'Stream Station Next · reconectando SS-550'
+      }
+      'error' {
+        $statusItem.Text = 'SS-550: error de conexión'
+        $tray.Text = 'Stream Station Next · error de conexión'
+        $tray.Icon = [System.Drawing.SystemIcons]::Warning
+      }
+      default {
+        $statusItem.Text = 'SS-550: desconectado'
+        $tray.Text = 'Stream Station Next · host activo'
+        $tray.Icon = [System.Drawing.SystemIcons]::Application
+      }
+    }
+  } catch {
+    $statusItem.Text = 'Host local: sin respuesta'
+    $tray.Text = 'Stream Station Next · host sin respuesta'
+    $tray.Icon = [System.Drawing.SystemIcons]::Warning
+  }
+}).GetNewClosure())
+$statusTimer.Start()
 
 $openItem.add_Click(({ Start-Process -FilePath $serverUrl }).GetNewClosure())
 $tray.add_DoubleClick(({ Start-Process -FilePath $serverUrl }).GetNewClosure())
@@ -82,6 +131,8 @@ try {
     if (-not $serverProcess.HasExited) { $serverProcess.Kill() }
   }
   $tray.Visible = $false
+  $statusTimer.Stop()
+  $statusTimer.Dispose()
   $tray.Dispose()
   $menu.Dispose()
 }
