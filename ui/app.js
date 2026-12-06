@@ -382,7 +382,7 @@ function localizePage() {
   deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
   const sendImageButton = document.querySelector('#sendKeyImageButton');
   sendImageButton.textContent = t('sendKeyImage');
-  sendImageButton.disabled = !state.hidDevice?.native || !currentButton();
+  sendImageButton.disabled = !state.hidDevice?.native;
   const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
   copyDiagnostics.textContent = t('copyDeviceDiagnostics');
   copyDiagnostics.hidden = !state.deviceIdentity;
@@ -481,7 +481,7 @@ function renderGrid() {
   add.addEventListener('click', addPage);
   nav.append(add);
   const sendImageButton = document.querySelector('#sendKeyImageButton');
-  if (sendImageButton) sendImageButton.disabled = !state.hidDevice?.native || !currentButton();
+  if (sendImageButton) sendImageButton.disabled = !state.hidDevice?.native;
 }
 
 function keyFaceAsset(button, physicalKey) {
@@ -526,7 +526,7 @@ function bytesToBase64(bytes) {
 async function sendSelectedKeyImage() {
   const physicalKey = state.selectedKey + 1;
   const button = currentButton();
-  if (!state.hidDevice?.native || !button) return;
+  if (!state.hidDevice?.native) return;
   if (!window.confirm(t('confirmSendKeyImage', { key: String(physicalKey) }))) return;
   const sendButton = document.querySelector('#sendKeyImageButton');
   sendButton.disabled = true;
