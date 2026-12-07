@@ -38,10 +38,11 @@ namespace StreamStationNext {
         var title = new System.Text.StringBuilder(256);
         if (GetWindowText(window, title, title.Capacity) == 0) return true;
         var windowTitle = title.ToString();
-        if (windowTitle == "Stream Station Next" ||
-            windowTitle == "Stream Station Next - Brave" ||
-            windowTitle == "Stream Station Next - Google Chrome" ||
-            windowTitle == "Stream Station Next - Microsoft Edge") found.Add(window);
+        // Browser app windows can append a profile or browser label to the
+        // document title. Match the stable app name anywhere in the title so
+        // restarting the tray activates the existing window instead of
+        // launching another browser app instance.
+        if (windowTitle.IndexOf("Stream Station Next", StringComparison.OrdinalIgnoreCase) >= 0) found.Add(window);
         return true;
       }, IntPtr.Zero);
       return found;

@@ -39,6 +39,8 @@ const physicalKeysDown = new Set();
 const pendingDeviceWrites = new Map();
 let deviceHostProcess = null;
 let deviceHostState = 'disconnected';
+let deviceHostLastError = '';
+let deviceHostErrorCode = '';
 let deviceReconnectRequested = false;
 let deviceReconnectTimer = null;
 let deviceReconnectDelayMs = 1000;
@@ -351,8 +353,17 @@ function getDeviceStatus() {
   return {
     state: deviceHostState,
     device: deviceHostState === 'connected' ? { model: 'SS-550', vendorId: 0x0200, productId: 0x1000, usagePage: 0xFFA0, usage: 0x0001, inputReportBytes: 513, outputReportBytes: 513 } : null,
+    ...(deviceHostLastError ? { error: deviceHostLastError, errorCode: deviceHostErrorCode } : {}),
     pressedKeys: [...physicalKeysDown].sort((left, right) => left - right),
   };
+}
+
+function summarizeDeviceHostError(value) {
+  const detail = String(value || '').replace(/\x1b\[[0-9;]*m|\x1b\][^\x07]*\x07/g, '').replace(/\s+/g, ' ').trim();
+  if (/CreateFile:\s*5\b/i.test(detail)) return { code: 'hid_access_denied', message: 'CreateFile: 5' };
+  const collectionError = detail.match(/No se encontró la colección SS-550.*?(?=\s+En\s+[A-Z]:\\|$)/i);
+  if (collectionError) return { code: 'device_collection_not_found', message: collectionError[0].slice(0, 500) };
+  return { code: 'device_host_error', message: detail.slice(-500) || 'El host HID se cerró sin indicar el motivo.' };
 }
 
 function publishHostLine(line) {
@@ -370,11 +381,16 @@ function publishHostLine(line) {
   }
   if (event.event === 'connected') {
     deviceHostState = 'connected';
+    deviceHostLastError = '';
+    deviceHostErrorCode = '';
     deviceReconnectDelayMs = 1000;
   }
   if (event.event === 'error') {
     deviceHostState = 'error';
-    broadcastDeviceEvent(event);
+    const detail = summarizeDeviceHostError(event.message);
+    deviceHostLastError = detail.message;
+    deviceHostErrorCode = event.errorCode || detail.code;
+    broadcastDeviceEvent({ ...event, errorCode: deviceHostErrorCode, message: deviceHostLastError });
     try { deviceHostProcess?.stdin.end('exit\r\n'); } catch { deviceHostProcess?.kill(); }
     return;
   }
@@ -423,7 +439,10 @@ function startDeviceHost() {
   child.once('error', (error) => {
     if (deviceHostProcess !== child) return;
     deviceHostState = 'error';
-    broadcastDeviceEvent({ event: 'error', message: error.message });
+    const detail = summarizeDeviceHostError(error.message || 'device_host_spawn_failed');
+    deviceHostLastError = detail.message;
+    deviceHostErrorCode = detail.code;
+    broadcastDeviceEvent({ event: 'error', errorCode: deviceHostErrorCode, message: deviceHostLastError });
   });
   child.once('close', (code) => {
     if (deviceHostProcess !== child) return;
@@ -437,9 +456,17 @@ function startDeviceHost() {
       pendingDeviceWrites.delete(id);
     }
     if (deviceReconnectRequested) {
+      if (code !== 0) {
+        const detail = summarizeDeviceHostError(stderr || 'Native host exited with code ' + code + '.');
+        deviceHostLastError = detail.message;
+        deviceHostErrorCode = detail.code;
+        broadcastDeviceEvent({ event: 'error', errorCode: deviceHostErrorCode, message: deviceHostLastError });
+      }
       scheduleDeviceReconnect();
     } else {
-      broadcastDeviceEvent({ event: 'status', state: deviceHostState, ...(code && stderr ? { message: stderr.trim().slice(-1000) } : {}) });
+      deviceHostLastError = '';
+      deviceHostErrorCode = '';
+      broadcastDeviceEvent({ event: 'status', state: deviceHostState });
     }
   });
   return child;
@@ -450,7 +477,7 @@ function scheduleDeviceReconnect() {
   const delay = deviceReconnectDelayMs;
   deviceReconnectDelayMs = Math.min(deviceReconnectDelayMs * 2, 30000);
   deviceHostState = 'reconnecting';
-  broadcastDeviceEvent({ event: 'status', state: deviceHostState, retryInMs: delay });
+  broadcastDeviceEvent({ event: 'status', state: deviceHostState, retryInMs: delay, ...(deviceHostLastError ? { message: deviceHostLastError, errorCode: deviceHostErrorCode } : {}) });
   deviceReconnectTimer = setTimeout(() => {
     deviceReconnectTimer = null;
     if (!deviceReconnectRequested || deviceHostProcess) return;
@@ -483,6 +510,8 @@ function writeDeviceReport(report) {
 
 function stopDeviceHost() {
   deviceReconnectRequested = false;
+  deviceHostLastError = '';
+  deviceHostErrorCode = '';
   deviceReconnectDelayMs = 1000;
   if (deviceReconnectTimer) {
     clearTimeout(deviceReconnectTimer);

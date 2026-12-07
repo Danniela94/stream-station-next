@@ -7,7 +7,8 @@ const DB_VERSION = 1;
 
 const words = {
   es: {
-    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.',
+    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
+    deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
@@ -37,7 +38,8 @@ const words = {
   en: {
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
-    deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
+    deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', deviceHostIssue: 'HID host error: {message}', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
+    deviceAccessDenied: 'Windows denied HID access (CreateFile 5). Check that another app is not using the SS-550, then reconnect.',
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
@@ -130,6 +132,8 @@ const state = {
   query: '',
   actions: [],
   deviceIdentity: null,
+  deviceError: '',
+  deviceErrorCode: '',
   hidDevice: null,
   hidReportCount: 0,
   hidReports: [],
@@ -201,6 +205,8 @@ function attachNativeEventStream() {
 function handleNativeDeviceEvent(event) {
   if (event.event === 'connected') {
     state.hidDevice = { native: true, opened: true };
+    state.deviceError = '';
+    state.deviceErrorCode = '';
     state.deviceIdentity = nativeDeviceIdentity(event);
     localizePage();
     renderHidReports();
@@ -228,6 +234,8 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'status' && ['disconnected', 'reconnecting'].includes(event.state)) {
+    if (event.message) state.deviceError = String(event.message).slice(-1200);
+    if (event.errorCode) state.deviceErrorCode = String(event.errorCode);
     if (state.hidDevice?.native) {
       state.hidDevice = null;
       state.deviceIdentity = null;
@@ -241,6 +249,8 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'action' && event.ok === false) showToast(t('actionLaunchFailed'));
   if (event.event === 'error') {
+    state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
+    state.deviceErrorCode = String(event.errorCode || '');
     if (state.hidDevice?.native) {
       state.hidDevice = null;
       state.deviceIdentity = null;
@@ -248,7 +258,7 @@ function handleNativeDeviceEvent(event) {
       document.querySelector('#deviceCard').classList.remove('verified');
       localizePage();
     }
-    showToast(t('deviceConnectionLost'));
+    showToast(localizedDeviceError());
   }
 }
 
@@ -439,6 +449,11 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 
+function localizedDeviceError() {
+  if (state.deviceErrorCode === 'hid_access_denied') return t('deviceAccessDenied');
+  return state.deviceError ? t('deviceHostIssue', { message: state.deviceError }) : '';
+}
+
 function localizePage() {
   document.documentElement.lang = state.lang;
   document.title = 'Stream Station Next';
@@ -481,7 +496,7 @@ function localizePage() {
     renderHidReports();
   } else {
     document.querySelector('#deviceIdentity').textContent = t('devicePending');
-    document.querySelector('#deviceDescriptor').textContent = '';
+    document.querySelector('#deviceDescriptor').textContent = localizedDeviceError();
     document.querySelector('#deviceReadout').textContent = '';
   }
   updateDeviceOutputButtons();
@@ -1558,6 +1573,10 @@ async function init() {
         }
       }
       attachNativeEventStream();
+      localizePage();
+    } else if (status.error) {
+      state.deviceError = String(status.error).slice(-1200);
+      state.deviceErrorCode = String(status.errorCode || '');
       localizePage();
     }
   } catch { /* The UI remains available if native status cannot be read. */ }
