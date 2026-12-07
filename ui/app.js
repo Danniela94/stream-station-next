@@ -283,12 +283,13 @@ function clockParts(button, now = new Date()) {
   const timeZone = configured === 'local' ? undefined : configured;
   try {
     const locale = state.lang === 'es' ? 'es' : 'en';
-    const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+    const hourFormat = button?.config?.hourFormat === '12h' ? '12h' : '24h';
+    const time = new Intl.DateTimeFormat(locale, { timeZone, hour: hourFormat === '12h' ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: hourFormat === '12h' ? 'h12' : 'h23' }).format(now);
     const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
     const zone = configured === 'local'
       ? t('clockLocal')
       : new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value || configured.split('/').at(-1).replaceAll('_', ' ');
-    return { time, date, zone, minute: `${configured}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
+    return { time, date, zone, minute: `${configured}:${hourFormat}:${button?.config?.displayMode || 'time'}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
   } catch {
     return { time: '—:—', date: t('clockInvalidZone'), zone: configured, minute: `${configured}:invalid` };
   }
@@ -816,8 +817,10 @@ function renderGrid() {
     el.style.setProperty('--tile-icon-size', `${Math.min(28, 14 + 4 * visualScale)}px`);
     el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
     el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
-    el.style.setProperty('--clock-time-size', `${Math.min(resized ? 72 : 52, (resized ? 28 : 20) + (resized ? 13 : 10) * visualScale)}px`);
-    el.style.setProperty('--clock-date-size', `${Math.min(13, 8 + visualScale)}px`);
+    const clockDateMode = button?.config?.displayMode === 'date';
+    const clock12Hour = button?.config?.hourFormat === '12h';
+    const clockBaseSize = clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale;
+    el.style.setProperty('--clock-value-size', `${Math.min(clockDateMode ? 30 : 52, clockBaseSize)}px`);
     const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
     const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
@@ -870,13 +873,11 @@ function renderGrid() {
         tileLabel.className = 'tile-label';
         tileLabel.textContent = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
         const value = document.createElement('span');
-        value.className = 'clock-time';
-        value.textContent = parts.time;
-        const date = document.createElement('span');
-        date.className = 'clock-date';
-        date.textContent = button.title ? `${parts.date} · ${parts.zone}` : parts.date;
+        const displayMode = button.config?.displayMode === 'date' ? 'date' : 'time';
+        value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
+        value.textContent = displayMode === 'date' ? parts.date : parts.time;
         content.classList.add('tile-content', 'clock-content');
-        content.append(icon, tileLabel, value, date);
+        content.append(icon, tileLabel, value);
       } else {
         icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         content.append(icon);
@@ -1086,6 +1087,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const configured = button.config?.timeZone || 'local';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const label = (resized ? '' : button.title) || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
+    const displayMode = button.config?.displayMode === 'date' ? 'date' : 'time';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = '#82bdff';
@@ -1095,14 +1097,8 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.font = 'bold 25px "Segoe UI", sans-serif';
     context.fillText(label.slice(0, 22), 150, 115, 270);
     context.fillStyle = '#ffffff';
-    context.font = 'bold 69px "Segoe UI", sans-serif';
-    context.fillText(parts.time, 150, 186, 280);
-    context.fillStyle = '#bdc8d7';
-    context.font = '19px "Segoe UI", sans-serif';
-    context.fillText(parts.date.slice(0, 24), 150, 238, 270);
-    context.fillStyle = '#82bdff';
-    context.font = 'bold 18px "Segoe UI", sans-serif';
-    context.fillText(parts.zone.slice(0, 22), 150, 270, 270);
+    context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${button.config?.hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
+    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 190, 280);
     return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   }
   context.fillStyle = '#f1f4f8';

@@ -362,8 +362,8 @@ button{
 .metric-meter{display:block;height:5px;width:100%;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:auto}
 .metric-meter>span{display:block;height:100%;border-radius:inherit;background:var(--tile-accent);box-shadow:0 0 12px color-mix(in srgb,var(--tile-accent) 45%,transparent)}
 .clock-key{--tile-accent:#74b6ff;background:radial-gradient(ellipse at 80% 0%,#74b6ff24,transparent 62%),linear-gradient(145deg,#202630,#14181f);border-color:#395779}
-.clock-time{font-size:var(--clock-time-size,30px);font-weight:750;letter-spacing:-.05em;color:#fff;line-height:1}
-.clock-date{font-size:var(--clock-date-size,9px);color:#b7c5d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock-value{font-size:var(--clock-value-size,30px);font-weight:750;letter-spacing:-.05em;color:#fff;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock-date-value{letter-spacing:-.03em}
 .resized-key .key-content:not(.tile-content){gap:clamp(5px,1.5vw,14px)}
 .resized-key .key-title,.resized-key .tile-label{display:none}
 .empty-plus{
