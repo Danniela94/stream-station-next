@@ -284,7 +284,7 @@ function clockParts(button, now = new Date()) {
   try {
     const locale = state.lang === 'es' ? 'es' : 'en';
     const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-    const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long', day: 'numeric', month: 'short' }).format(now);
+    const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
     const zone = configured === 'local'
       ? t('clockLocal')
       : new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value || configured.split('/').at(-1).replaceAll('_', ' ');
@@ -874,7 +874,7 @@ function renderGrid() {
         value.textContent = parts.time;
         const date = document.createElement('span');
         date.className = 'clock-date';
-        date.textContent = `${parts.date} · ${parts.zone}`;
+        date.textContent = button.title ? `${parts.date} · ${parts.zone}` : parts.date;
         content.classList.add('tile-content', 'clock-content');
         content.append(icon, tileLabel, value, date);
       } else {

@@ -344,7 +344,7 @@ button{
   --tile-accent:#59d895;
   background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--tile-accent) 20%,transparent),transparent 62%),linear-gradient(145deg,#202630,#14181f);
   border-color:color-mix(in srgb,var(--tile-accent) 50%,#303944)}
-.metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(8px,2.3vw,18px);box-sizing:border-box}
+.metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(7px,1.2vw,12px);box-sizing:border-box}
 .metric-key .tile-content,.clock-key .tile-content{gap:clamp(3px,1vh,9px)}
 .metric-key .tile-icon,.clock-key .tile-icon{align-self:flex-start;color:var(--tile-accent);font-size:var(--tile-icon-size,14px);line-height:1}
 .tile-label{font-size:var(--key-title-size,9px);font-weight:700;color:#d3dce7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
