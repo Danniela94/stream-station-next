@@ -28,7 +28,7 @@
 
 ## Expansión
 
-- Completar la verificación del ejecutor por tipo: Abrir, Sitio web, Atajo, Texto, multimedia y secuencias múltiples están implementados; temporizador y plugins externos siguen pendientes. OBS queda fuera del alcance actual y no aparece en el catálogo.
+- Completar la verificación del ejecutor por tipo: Abrir, Sitio web, Atajo, Texto, multimedia y secuencias múltiples están implementados; temporizador y plugins externos siguen pendientes. OBS queda fuera del alcance actual y no aparece en el catálogo. Se detectó que `launchDetached` ocultaba las ventanas gráficas mediante `windowsHide`; ahora las inicia visibles. La comprobación aislada confirma que Notepad arranca desde Node; falta reiniciar el host Next y validar la ventana y la escritura de una secuencia múltiple en el SS-550.
 - Puente de compatibilidad para plugins Stream Dock existentes, aislado del núcleo.
 - API versionada para plugins nuevos, con configuración declarativa y archivos de idioma validados.
 - Copias de seguridad, recuperación y migraciones del esquema de perfiles.

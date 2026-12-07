@@ -655,7 +655,9 @@ function launchDetached(file, args = []) {
     return launchWindowsScript(file);
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true, shell: false });
+    // Executable actions should open visibly so users can interact with them.
+    // Hiding the spawned process also hides GUI apps such as Notepad.
+    const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: false, shell: false });
     child.once('error', reject);
     child.once('spawn', () => {
       child.unref();
