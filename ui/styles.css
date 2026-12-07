@@ -323,6 +323,18 @@ button{
   overflow:hidden}
 .deck-key:hover{
   border-color:#717b8b}
+.deck-key.draggable-key{
+  cursor:grab}
+.deck-key.draggable-key:active{
+  cursor:grabbing}
+.deck-key.dragging-key{
+  opacity:.42}
+.deck-key.drop-target{
+  border-color:#74b6ff;
+  box-shadow:0 0 0 3px #74b6ff55,0 0 18px #74b6ff30;
+  transform:scale(.97)}
+.key-grid.tile-drag-active .deck-key:not(.draggable-key){
+  border-style:dashed}
 .deck-key.selected{
   border-color:#ff6e7e;
   box-shadow:0 0 0 2px #ff6e7e30}
