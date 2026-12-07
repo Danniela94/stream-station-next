@@ -664,16 +664,15 @@ function launchWindowsPowerShellScript(file) {
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const target = path.resolve(file);
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-File', target], {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', target], {
       cwd: path.dirname(target),
-      detached: true,
+      detached: false,
       stdio: 'ignore',
       windowsHide: false,
       shell: false
     });
     child.once('error', reject);
     child.once('spawn', () => {
-      child.unref();
       resolve();
     });
   });
