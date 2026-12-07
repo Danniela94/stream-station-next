@@ -152,6 +152,10 @@ export function createSs550WindowsHidBrightnessSequenceCandidate(brightnessPerce
   ];
 }
 
+export function createSs550WindowsHidWakeDisplayCandidate() {
+  return [createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00]))]; // DIS / wake display
+}
+
 export function createSs550ClearAllSequence() {
   return [
     createSs550CommandPacket(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])), // DIS

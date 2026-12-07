@@ -10,6 +10,7 @@ import {
   createSs550WindowsHidBrightnessSequenceCandidate,
   createSs550WindowsHidClearAllSequenceCandidate,
   createSs550WindowsHidImageSequenceCandidate,
+  createSs550WindowsHidWakeDisplayCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 
@@ -1036,6 +1037,10 @@ async function setDeviceBrightness(request, response) {
   }, (payload) => ({ brightness: payload.brightness }));
 }
 
+async function wakeDeviceDisplay(request, response) {
+  await sendDeviceCommand(request, response, () => createSs550WindowsHidWakeDisplayCandidate(), () => ({ awake: true }));
+}
+
 async function clearDeviceKeys(request, response) {
   await sendDeviceCommand(request, response, (payload) => {
     if (payload?.confirmed !== true) throw new Error('clear_confirmation_required');
@@ -1230,6 +1235,10 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/device/brightness') {
     await setDeviceBrightness(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/wake') {
+    await wakeDeviceDisplay(request, response);
     return;
   }
   if (request.method === 'POST' && pathname === '/api/device/clear') {

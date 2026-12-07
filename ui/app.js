@@ -346,12 +346,12 @@ async function sendMetricKeyImages() {
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
     if (!['system.metric', 'system.clock'].includes(button?.actionId)) continue;
-    for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, button: { ...button } });
+    for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, anchor, button: { ...button } });
   }
   if (!physical.length) return;
   state.metricRefreshBusy = true;
   try {
-    for (const { key, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false);
+    for (const { key, anchor, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false, anchor);
     state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
   finally { state.metricRefreshBusy = false; }
@@ -838,6 +838,7 @@ function renderGrid() {
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
     if (hasVisual) {
       if (asset?.mimeType?.startsWith('image/')) {
+        el.classList.add('has-key-background');
         const background = document.createElement('img');
         background.className = 'key-background';
         background.alt = '';
@@ -879,8 +880,6 @@ function renderGrid() {
         const parts = clockParts(button);
         const configured = button.config?.timeZone || 'local';
         el.style.setProperty('--tile-accent', '#74b6ff');
-        icon.classList.add('tile-icon');
-        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || '◷';
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
         tileLabel.textContent = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
@@ -889,7 +888,7 @@ function renderGrid() {
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
         value.textContent = displayMode === 'date' ? parts.date : parts.time;
         content.classList.add('tile-content', 'clock-content');
-        content.append(icon, tileLabel, value);
+        content.append(tileLabel, value);
       } else {
         icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         content.append(icon);
@@ -1026,9 +1025,14 @@ async function clearDeviceKeys() {
   }
 }
 
-async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false) {
+async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
+  const faceTitle = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
+  const { width: tileWidth, height: tileHeight } = buttonSize(button);
+  const resized = tileWidth > 1 || tileHeight > 1;
+  const tileX = (physicalKey - 1) % 5 - (tileAnchor % 5);
+  const tileY = Math.floor((physicalKey - 1) / 5) - Math.floor(tileAnchor / 5);
   const canvas = document.createElement('canvas');
   canvas.width = 300;
   canvas.height = 300;
@@ -1042,13 +1046,37 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const image = new Image();
       image.src = `data:${asset.mimeType};base64,${asset.data}`;
       await image.decode();
-      const scale = Math.max(300 / image.width, 300 / image.height);
+      if (resized) {
+        const compositeWidth = 300 * tileWidth;
+        const compositeHeight = 300 * tileHeight;
+        context.translate(-tileX * 300, -tileY * 300);
+        context.fillStyle = '#000000';
+        context.fillRect(0, 0, compositeWidth, compositeHeight);
+        const scale = Math.max(compositeWidth / image.width, compositeHeight / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        context.drawImage(image, (compositeWidth - width) / 2, (compositeHeight - height) / 2, width, height);
+        const overlayIcon = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || '';
+        if (overlayIcon) {
+          context.fillStyle = '#f1f4f8';
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          const iconScale = Math.min(2.4, Math.sqrt(tileWidth * tileHeight));
+          context.font = `${96 * iconScale}px "Segoe UI Emoji", sans-serif`;
+          context.fillText(overlayIcon, compositeWidth / 2, compositeHeight / 2, compositeWidth * 0.88);
+        }
+        return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+      }
+      const imageHeight = faceTitle ? 228 : 300;
+      const scale = Math.max(300 / image.width, imageHeight / image.height);
       const width = image.width * scale;
       const height = image.height * scale;
-      context.drawImage(image, (300 - width) / 2, (300 - height) / 2, width, height);
+      context.drawImage(image, (300 - width) / 2, (imageHeight - height) / 2, width, height);
+      if (imageHeight < 300) {
+        context.fillStyle = '#171b22';
+        context.fillRect(0, imageHeight, 300, 300 - imageHeight);
+      }
     } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
-    context.fillStyle = '#10131855';
-    context.fillRect(0, 0, 300, 300);
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -1102,36 +1130,35 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const displayMode = button.config?.displayMode === 'date' ? 'date' : 'time';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#82bdff';
-    context.font = '64px "Segoe UI Symbol", sans-serif';
-    context.fillText((typeof button.icon === 'string' && button.icon.trim()) || '◷', 150, 58);
     context.fillStyle = '#f1f4f8';
     context.font = 'bold 25px "Segoe UI", sans-serif';
-    context.fillText(label.slice(0, 22), 150, 115, 270);
+    context.fillText(label.slice(0, 22), 150, 82, 270);
     context.fillStyle = '#ffffff';
     context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${button.config?.hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
-    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 190, 280);
+    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 178, 280);
     return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   }
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
   context.font = `${resized ? 132 : 96}px "Segoe UI Emoji", sans-serif`;
   context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
-  const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
   if (resized) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   const lines = [];
   let line = '';
-  for (const word of title.split(/\s+/)) {
+  for (const word of faceTitle.split(/\s+/)) {
     const candidate = line ? `${line} ${word}` : word;
     if (candidate.length > 13 && line) { lines.push(line); line = word; }
     else line = candidate;
   }
   if (line) lines.push(line);
-  context.font = 'bold 25px "Segoe UI", sans-serif';
+  context.font = 'bold 22px "Segoe UI", sans-serif';
   context.fillStyle = '#e6ebf2';
-  lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, 190 + index * 31, 270));
+  if (asset?.mimeType?.startsWith('image/')) {
+    context.fillText(lines.join(' ').slice(0, 22), 150, 264, 270);
+  } else {
+    lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, 190 + index * 31, 270));
+  }
   return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
 }
 
@@ -1151,7 +1178,7 @@ async function sendSelectedKeyImage() {
   state.deviceOutputBusy = true;
   updateDeviceOutputButtons();
   try {
-    for (const key of keys) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, !button);
+    for (const key of keys) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, !button, button ? state.selectedKey : key);
     showToast(t('imageSent', { count: String(keys.length) }));
   } catch {
     showToast(t('imageSendFailed'));
@@ -1161,8 +1188,8 @@ async function sendSelectedKeyImage() {
   }
 }
 
-async function sendKeyImage(physicalKey, button, profileAssets, blank = false) {
-  const face = await keyFaceAsset(button, physicalKey, profileAssets, blank);
+async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
+  const face = await keyFaceAsset(button, physicalKey, profileAssets, blank, tileAnchor);
   const jpeg = await encodeSs550KeyImage(face);
   const response = await fetch('/api/device/image', {
     method: 'POST',
@@ -1186,8 +1213,9 @@ async function sendCurrentPageImages(confirmBeforeSend = true) {
   }
   const assets = state.profile.legacy?.assets ?? null;
   const entries = Array.from({ length: 15 }, (_, index) => {
-    const button = buttonAnchorAt(currentPage(), index)?.button || null;
-    return { button: button ? { ...button } : null, physicalKey: index + 1, assets, blank: !button };
+    const resolved = buttonAnchorAt(currentPage(), index);
+    const button = resolved?.button || null;
+    return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, assets, blank: !button };
   });
   const page = currentPage();
   const pageName = page.name || String(state.profile.activePage + 1);
@@ -1198,9 +1226,9 @@ async function sendCurrentPageImages(confirmBeforeSend = true) {
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    for (const { button, physicalKey, assets: profileAssets, blank } of entries) {
+    for (const { button, physicalKey, tileAnchor, assets: profileAssets, blank } of entries) {
       failedKey = physicalKey;
-      await sendKeyImage(physicalKey, button, profileAssets, blank);
+      await sendKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
       sent += 1;
     }
     showToast(t('pageImagesSent', { count: String(sent) }));

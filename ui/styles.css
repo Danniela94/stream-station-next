@@ -285,12 +285,29 @@ button{
   height:100%;
   object-fit:cover;
   border-radius:inherit}
+.deck-key.has-key-background:not(.resized-key) .key-background{
+  inset:0 0 24%;
+  height:76%;
+  border-radius:inherit}
 .deck-key:has(.key-background)::before{
   content:"";
   position:absolute;
   z-index:-1;
   inset:0;
   background:linear-gradient(180deg,#10131808 15%,#10131855 100%)}
+.deck-key.has-key-background:not(.resized-key)::before{
+  inset:0 0 24%;
+  background:linear-gradient(180deg,#10131808 45%,#10131818 100%)}
+.deck-key.has-key-background:not(.resized-key) .key-title{
+  position:absolute;
+  left:50%;
+  bottom:5%;
+  transform:translateX(-50%);
+  max-width:92%;
+  padding:0;
+  background:transparent;
+  text-shadow:none;
+  color:#e6ebf2}
 .key-content{
   position:relative;
   z-index:0;
