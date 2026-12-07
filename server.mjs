@@ -1182,6 +1182,11 @@ server.listen(port, host, () => {
   console.log(`Stream Station Next: http://${host}:${port}`);
   console.log('Loopback only. The native HID host stays connected after the browser closes; Ctrl+C stops both.');
 });
+server.on('error', (error) => {
+  console.error(`Stream Station Next could not listen on ${host}:${port}: ${error.code || 'server_error'}: ${error.message}`);
+  process.exitCode = 1;
+  void stopDeviceHost();
+});
 
 process.once('SIGINT', () => {
   void stopDeviceHost().finally(() => server.close(() => process.exit(0)));

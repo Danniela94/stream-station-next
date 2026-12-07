@@ -9,6 +9,20 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+function Write-LauncherLog([string]$Message) {
+  try {
+    $logDirectory = Join-Path $env:LOCALAPPDATA 'Stream Station Next\logs'
+    $null = New-Item -ItemType Directory -Path $logDirectory -Force
+    Add-Content -LiteralPath (Join-Path $logDirectory 'launcher.log') -Value "[$([DateTime]::Now.ToString('s'))] $Message" -Encoding UTF8
+  } catch { }
+}
+trap {
+  $details = ($_ | Out-String).Trim()
+  Write-LauncherLog "Fallo no controlado: $details"
+  try { [System.Windows.Forms.MessageBox]::Show("Stream Station Next no pudo completar el inicio.`r`n`r`n$details`r`n`r`nRegistro: $env:LOCALAPPDATA\Stream Station Next\logs\launcher.log", 'Stream Station Next') | Out-Null } catch { }
+  break
+}
+Write-LauncherLog "Inicio solicitado. Script=$PSCommandPath; PID=$PID; Puerto=$Port"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
@@ -173,10 +187,11 @@ try {
 
 if (-not $ready) {
   $firstPort = $Port
-  $availablePort = $false
+  $lastStartupError = ''
+  $startedServer = $false
 
-  # Prefer any valid Next host in the range before starting a second server on
-  # a lower, currently free port. Otherwise stale hosts create parallel apps.
+  # Recheck for a Next host before each launch attempt. If another process wins
+  # the bind between the free-port check and Node's listen(), try the next port.
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
     $candidateUrl = "http://127.0.0.1:$candidatePort"
     try {
@@ -189,83 +204,80 @@ if (-not $ready) {
         break
       }
     } catch { }
+    if (-not (Test-LocalPortAvailable $candidatePort)) { continue }
+
+    $Port = $candidatePort
+    $serverUrl = $candidateUrl
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $nodePath
+    $startInfo.Arguments = '"' + $serverScript + '"'
+    $startInfo.WorkingDirectory = $projectRoot
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.EnvironmentVariables['STREAM_STATION_PORT'] = [string]$Port
+    $startInfo.EnvironmentVariables['STREAM_STATION_SHUTDOWN_TOKEN'] = $shutdownToken
+
+    $serverProcess = [System.Diagnostics.Process]::Start($startInfo)
+    $serverStdout = $serverProcess.StandardOutput.ReadToEndAsync()
+    $serverStderr = $serverProcess.StandardError.ReadToEndAsync()
+    $deadline = [DateTime]::UtcNow.AddSeconds(12)
+    while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
+      if ($serverProcess.HasExited) { break }
+      try {
+        $startupStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+        $ready = Test-NextServerStatus $startupStatus
+        if (-not $ready) { Start-Sleep -Milliseconds 250 }
+      } catch {
+        Start-Sleep -Milliseconds 250
+      }
+    }
+    if (-not $ready) {
+      try {
+        $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+        $ready = Test-NextServerStatus $existingStatus
+        if ($ready) { $ownsServer = $false }
+      } catch { }
+    }
+    if ($ready) {
+      if ($serverProcess -and -not $serverProcess.HasExited) { $ownsServer = $true }
+      $startedServer = $true
+      break
+    }
+
+    $serverExited = $serverProcess.HasExited
+    if (-not $serverExited) {
+      $serverProcess.Kill()
+      $null = $serverProcess.WaitForExit(4000)
+    }
+    $exitCode = if ($serverExited) { [string]$serverProcess.ExitCode } else { 'sin respuesta tras detenerlo' }
+    $output = @($serverStdout.GetAwaiter().GetResult(), $serverStderr.GetAwaiter().GetResult()) -join "`r`n"
+    if ($output -match 'EADDRINUSE|address already in use') {
+      $lastStartupError = "Puerto $Port ocupado durante el inicio.`r`n$output"
+      $serverProcess = $null
+      continue
+    }
+
+    $lastStartupError = "Código de salida: $exitCode`r`nNode: $nodePath`r`nServidor: $serverScript`r`nPuerto: $Port`r`n`r`n$output"
+    break
   }
 
   if (-not $ready) {
-    for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
-      if (Test-LocalPortAvailable $candidatePort) {
-        $Port = $candidatePort
-        $serverUrl = "http://127.0.0.1:$candidatePort"
-        $availablePort = $true
-        break
-      }
-    }
-  }
-
-  if (-not $ready -and -not $availablePort) {
-    [System.Windows.Forms.MessageBox]::Show('No hay un puerto local disponible entre 4174 y 4190.', 'Stream Station Next') | Out-Null
+    $logDirectory = Join-Path $env:LOCALAPPDATA 'Stream Station Next\logs'
+    $null = New-Item -ItemType Directory -Path $logDirectory -Force
+    $logPath = Join-Path $logDirectory 'server-startup.log'
+    if (-not $lastStartupError) { $lastStartupError = 'No hay un puerto local disponible entre 4174 y 4190.' }
+    $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`n$lastStartupError"
+    [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
+    $message = "No se pudo iniciar el servidor local.`r`nRegistro: $logPath`r`n`r`n$lastStartupError"
+    [System.Windows.Forms.MessageBox]::Show($message, 'Stream Station Next') | Out-Null
     exit 1
   }
-  $ownsServer = -not $ready
+  if ($ready -and -not $startedServer) { $ownsServer = $false }
 }
-
-if (-not $ready) {
-$startInfo = New-Object System.Diagnostics.ProcessStartInfo
-$startInfo.FileName = $nodePath
-$startInfo.Arguments = '"' + $serverScript + '"'
-$startInfo.WorkingDirectory = $projectRoot
-$startInfo.UseShellExecute = $false
-$startInfo.CreateNoWindow = $true
-$startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-$startInfo.RedirectStandardOutput = $true
-$startInfo.RedirectStandardError = $true
-$startInfo.EnvironmentVariables['STREAM_STATION_PORT'] = [string]$Port
-$startInfo.EnvironmentVariables['STREAM_STATION_SHUTDOWN_TOKEN'] = $shutdownToken
-
-$serverProcess = [System.Diagnostics.Process]::Start($startInfo)
-$serverStdout = $serverProcess.StandardOutput.ReadToEndAsync()
-$serverStderr = $serverProcess.StandardError.ReadToEndAsync()
-$deadline = [DateTime]::UtcNow.AddSeconds(12)
-while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
-  if ($serverProcess.HasExited) { break }
-  try {
-    $startupStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
-    $ready = Test-NextServerStatus $startupStatus
-    if (-not $ready) { Start-Sleep -Milliseconds 250 }
-  } catch {
-    Start-Sleep -Milliseconds 250
-  }
-}
-if (-not $ready) {
-  try {
-    $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
-    $ready = Test-NextServerStatus $existingStatus
-    if ($ready) { $ownsServer = $false }
-  } catch { }
-}
-if (-not $ready) {
-  $serverExited = $serverProcess.HasExited
-  if (-not $serverExited) {
-    $serverProcess.Kill()
-    $null = $serverProcess.WaitForExit(4000)
-  }
-  $exitCode = if ($serverExited) { [string]$serverProcess.ExitCode } else { 'sin respuesta tras detenerlo' }
-  $output = @($serverStdout.GetAwaiter().GetResult(), $serverStderr.GetAwaiter().GetResult()) -join "`r`n"
-  $logDirectory = Join-Path $env:LOCALAPPDATA 'Stream Station Next\logs'
-  $null = New-Item -ItemType Directory -Path $logDirectory -Force
-  $logPath = Join-Path $logDirectory 'server-startup.log'
-  $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`nNode: $nodePath`r`nServidor: $serverScript`r`nPuerto: $Port`r`nCódigo de salida: $exitCode`r`n`r`n$output"
-  [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
-  if ($output -match 'EADDRINUSE|address already in use') {
-    $message = "No se pudo reservar el puerto local $Port. El lanzador empezó en $firstPort y buscó puertos disponibles hasta 4190.`r`nCierra la aplicación que usa el puerto o cambia launch-tray.cmd.`r`nRegistro: $logPath"
-  } else {
-    $details = if ($output.Trim()) { "`r`n`r`nDetalle:`r`n$output" } else { '' }
-    $message = "No se pudo iniciar el servidor local.`r`nRegistro: $logPath$details"
-  }
-  [System.Windows.Forms.MessageBox]::Show($message, 'Stream Station Next') | Out-Null
-  exit 1
-}
-}
+Write-LauncherLog "Servidor preparado en $serverUrl; propio=$ownsServer; Node=$nodePath"
 
 $browserCandidates = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
@@ -297,6 +309,7 @@ $tray.Icon = [System.Drawing.SystemIcons]::Application
 $tray.Text = 'Stream Station Next · host activo'
 $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
+Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
@@ -355,6 +368,7 @@ $null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
 try {
   [System.Windows.Forms.Application]::Run()
 } finally {
+  Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
   try {
     $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
