@@ -805,7 +805,7 @@ function isValidAppState(value) {
   return value?.version === 1
     && Array.isArray(value.profiles)
     && value.profiles.length > 0
-    && value.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages))
+    && value.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10)
     && Number.isInteger(value.activeProfileIndex)
     && value.activeProfileIndex >= 0
     && value.activeProfileIndex < value.profiles.length

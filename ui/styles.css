@@ -312,6 +312,10 @@ button{
   align-items:center;
   gap:7px;
   margin-top:19px}
+.page-tab{
+  position:relative;
+  display:flex;
+  align-items:center}
 .page-button,.add-page{
   height:31px;
   min-width:31px;
@@ -325,6 +329,25 @@ button{
   color:#181b21;
   border-color:#f1f2f5;
   font-weight:700}
+.remove-page{
+  position:absolute;
+  top:-6px;
+  right:-6px;
+  z-index:1;
+  width:16px;
+  height:16px;
+  padding:0;
+  border:1px solid #161a21;
+  border-radius:50%;
+  background:#424a57;
+  color:#fff;
+  font-size:13px;
+  line-height:12px}
+.remove-page:hover:not(:disabled){
+  background:#a8454b}
+.remove-page:disabled{
+  opacity:0;
+  pointer-events:none}
 .add-page{
   font-size:18px;
   line-height:1}

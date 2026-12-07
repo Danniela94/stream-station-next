@@ -5,6 +5,7 @@
 - Ventana de trabajo adaptable para 15 teclas y varias páginas; el lanzador impone una sola instancia de bandeja, busca y reutiliza hosts Next existentes en todo el rango de puertos antes de iniciar otro, enfoca la ventana actual y limpia ventanas antiguas al iniciar.
 - Estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde IndexedDB/localStorage, escritura atómica y respaldo del navegador; incluye perfiles, idioma ES/EN y preferencias.
 - Gestión de perfiles con selección explícita, renombrado y eliminación confirmada.
+- Cada perfil nuevo inicia con una página; se pueden agregar o quitar páginas dentro del rango 1–10. Cada tecla asignada admite texto e imagen/icono personalizados; la sincronización automática actualiza el SS-550 al guardar.
 - Importación/exportación de `.streamDockProfile`; preservación de acciones originales, recursos referenciados, PNG/JPEG/GIF visibles y `.mbg` guardados sin decodificar.
 - Prueba manual de abrir aplicaciones/archivos, URL, atajos, texto, controles multimedia y acciones múltiples de hasta 12 pasos mediante ejecutores limitados, sin shell.
 - Las acciones Abrir, Sitio web, Atajo, Escribir texto y multimedia se pueden ejecutar desde informes físicos con autorización en Ajustes; el servidor conserva la última página mientras siga activo, aunque se cierre la ventana del navegador.

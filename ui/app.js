@@ -23,10 +23,10 @@ const words = {
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
-    page: 'Página', pageLimit: 'Límite de 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', profileExported: 'Perfil exportado',
+    page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
-    noActions: 'No hay acciones que coincidan.', maxPages: 'Este prototipo admite hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
+    noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
     keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
@@ -56,7 +56,7 @@ const words = {
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
-    noActions: 'No matching actions.', maxPages: 'This prototype supports up to 10 pages.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
+    noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
     keyImage: 'Key image', chooseKeyImage: 'Choose image', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
     closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
@@ -69,7 +69,7 @@ const defaultProfile = () => ({
   device: { model: 'SS-550', keyCount: 15, columns: 5, rows: 3 },
   name: 'Funciones Windows',
   activePage: 0,
-  pages: Array.from({ length: 5 }, (_, i) => ({ name: String(i + 1), buttons: Array(15).fill(null) }))
+  pages: [{ name: '1', buttons: Array(15).fill(null) }]
 });
 
 const savedProfiles = readProfiles();
@@ -151,10 +151,10 @@ function readProfiles() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (Array.isArray(saved?.profiles) && saved.profiles.length) {
-      const profiles = saved.profiles.filter((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages));
+      const profiles = saved.profiles.filter((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10);
       if (profiles.length) return { profiles, activeProfileIndex: Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), profiles.length - 1) };
     }
-    if (saved?.format === 'org.streamstation.next.profile' && Array.isArray(saved.pages)) return { profiles: [saved], activeProfileIndex: 0 };
+    if (saved?.format === 'org.streamstation.next.profile' && Array.isArray(saved.pages) && saved.pages.length >= 1 && saved.pages.length <= 10) return { profiles: [saved], activeProfileIndex: 0 };
   } catch { /* Use a fresh profile if browser storage is unavailable or malformed. */ }
   return { profiles: [defaultProfile()], activeProfileIndex: 0 };
 }
@@ -436,7 +436,7 @@ async function hydrateProfiles() {
     hostStoreAvailable = true;
     const { state: saved, recovered = false } = await response.json();
     if (saved?.version === 1 && Array.isArray(saved.profiles) && saved.profiles.length
-      && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages))) {
+      && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10)) {
       state.profiles = saved.profiles;
       state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
       state.profile = state.profiles[state.activeProfileIndex];
@@ -455,7 +455,7 @@ async function hydrateProfiles() {
   }
   try {
     const saved = await readStoredProfiles();
-    if (Array.isArray(saved?.profiles) && saved.profiles.length) {
+    if (Array.isArray(saved?.profiles) && saved.profiles.length && saved.profiles.every((profile) => profile?.pages?.length >= 1 && profile.pages.length <= 10)) {
       state.profiles = saved.profiles;
       state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
       state.profile = state.profiles[state.activeProfileIndex];
@@ -581,6 +581,8 @@ function renderGrid() {
   const nav = document.querySelector('#pageNav');
   nav.replaceChildren();
   state.profile.pages.forEach((page, index) => {
+    const tab = document.createElement('div');
+    tab.className = 'page-tab';
     const button = document.createElement('button');
     button.className = `page-button${index === state.profile.activePage ? ' active' : ''}`;
     button.type = 'button';
@@ -592,7 +594,16 @@ function renderGrid() {
       saveProfile();
       renderAll();
     });
-    nav.append(button);
+    const remove = document.createElement('button');
+    remove.className = 'remove-page';
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.title = t('deletePage');
+    remove.setAttribute('aria-label', `${t('deletePage')} ${index + 1}`);
+    remove.disabled = state.profile.pages.length <= 1;
+    remove.addEventListener('click', () => deletePage(index));
+    tab.append(button, remove);
+    nav.append(tab);
   });
   const add = document.createElement('button');
   add.className = 'add-page';
@@ -1264,6 +1275,21 @@ function addPage() {
   showToast(t('pageAdded'));
 }
 
+function deletePage(index) {
+  if (state.profile.pages.length <= 1) {
+    showToast(t('lastPageRequired'));
+    return;
+  }
+  const page = state.profile.pages[index];
+  if (!page || !window.confirm(t('confirmDeletePage', { page: page.name || String(index + 1) }))) return;
+  state.profile.pages.splice(index, 1);
+  if (state.profile.activePage > index) state.profile.activePage -= 1;
+  else if (state.profile.activePage === index) state.profile.activePage = Math.min(index, state.profile.pages.length - 1);
+  state.selectedKey = 0;
+  saveProfile();
+  renderAll();
+}
+
 function createProfile(name) {
   const fresh = defaultProfile();
   fresh.name = name.trim() || fresh.name;
@@ -1412,7 +1438,7 @@ function exportProfilesBackup() {
 }
 
 function normalizeImportedProfile(profile) {
-  if (profile?.format !== 'org.streamstation.next.profile' || !Array.isArray(profile.pages) || profile.pages.length < 1) throw new Error('Unknown profile format');
+  if (profile?.format !== 'org.streamstation.next.profile' || !Array.isArray(profile.pages) || profile.pages.length < 1 || profile.pages.length > 10) throw new Error('Unknown profile format: page count must be 1–10');
   profile.pages = profile.pages.map((page) => ({
     ...page,
     name: String(page.name || '1').slice(0, 12),
