@@ -19,7 +19,7 @@ const words = {
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. El brillo es opcional: la prueba de 70 % no mostró un cambio visible y su efecto sigue sin verificarse. Evita que Stream Station original y Next escriban a la vez.', deviceBrightness: 'Brillo del SS-550', deviceBrightnessDesc: 'Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.', applyDeviceBrightness: 'Aplicar brillo', brightnessSent: 'Comando de brillo enviado · comprueba la pantalla física', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Tras editar una tecla o cambiar de página, actualiza las 15 teclas después de una pausa breve. Las vacías quedan oscuras.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 siempre aplica la página activa y oscurece las teclas vacías. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', customIcon: 'Icono o símbolo', customIconHint: 'Opcional · emoji o símbolo corto', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto, icono e imagen de esta tecla.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
@@ -49,7 +49,7 @@ const words = {
     actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Brightness is optional: the 70% test showed no visible change, so its effect remains unverified. Do not let Stream Station original and Next write at the same time.', deviceBrightness: 'SS-550 brightness', deviceBrightnessDesc: 'Set the backlight from 0 to 100%. The device command maps this to its 0–64 range.', applyDeviceBrightness: 'Apply brightness', brightnessSent: 'Brightness command sent · check the physical display', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'After a key edit or page change, update all 15 keys after a short pause. Empty keys stay dark.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 always applies the active page and darkens empty keys. When enabled, this also syncs every edit and page change.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', gridCell: 'key', gridCells: 'keys', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', customIcon: 'Icon or symbol', customIconHint: 'Optional · emoji or short symbol', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text, icon and image.',
     configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
@@ -152,6 +152,7 @@ const state = {
 let persistenceQueue = Promise.resolve();
 let saveRevision = 0;
 let automaticPageSyncTimer = null;
+let deviceConnectSyncPending = false;
 const automaticPageSyncDelayMs = 800;
 
 function readProfiles() {
@@ -467,7 +468,7 @@ function handleNativeDeviceEvent(event) {
     state.deviceIdentity = nativeDeviceIdentity(event);
     localizePage();
     renderHidReports();
-    scheduleAutomaticPageImages();
+    scheduleDeviceConnectSync();
     return;
   }
   if (event.event === 'key' && state.hidDevice?.native) {
@@ -489,7 +490,7 @@ function handleNativeDeviceEvent(event) {
       state.deviceErrorCode = '';
       state.deviceIdentity = nativeDeviceIdentity(event.device);
       localizePage();
-      scheduleAutomaticPageImages();
+      scheduleDeviceConnectSync();
     }
     if (state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
       state.physicalKeysDown.clear();
@@ -603,15 +604,26 @@ function saveProfile() {
 function scheduleAutomaticPageImages() {
   clearTimeout(automaticPageSyncTimer);
   automaticPageSyncTimer = null;
-  if (!state.autoApplyPageImages) {
+  if (!state.autoApplyPageImages && !deviceConnectSyncPending) {
     state.pageImagesPending = false;
     return;
   }
   if (!state.hidDevice?.native) return;
   automaticPageSyncTimer = setTimeout(() => {
     automaticPageSyncTimer = null;
+    if (!state.hidDevice?.native) return;
+    if (state.deviceOutputBusy) {
+      scheduleAutomaticPageImages();
+      return;
+    }
+    deviceConnectSyncPending = false;
     void sendCurrentPageImages(false);
   }, automaticPageSyncDelayMs);
+}
+
+function scheduleDeviceConnectSync() {
+  deviceConnectSyncPending = true;
+  scheduleAutomaticPageImages();
 }
 
 function openProfileDatabase() {
@@ -812,9 +824,9 @@ function renderGrid() {
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
     const visualScale = Math.max(size.width, size.height);
-    el.style.setProperty('--key-icon-size', `${Math.min(78, 20 * visualScale)}px`);
+    el.style.setProperty('--key-icon-size', `${Math.min(100, 50 + 12 * (visualScale - 1))}px`);
     el.style.setProperty('--key-title-size', `${9 + visualScale}px`);
-    el.style.setProperty('--tile-icon-size', `${Math.min(28, 14 + 4 * visualScale)}px`);
+    el.style.setProperty('--tile-icon-size', `${Math.min(44, 30 + 6 * (visualScale - 1))}px`);
     el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
     el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
     const clockDateMode = button?.config?.displayMode === 'date';
@@ -1035,7 +1047,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const height = image.height * scale;
       context.drawImage(image, (300 - width) / 2, (300 - height) / 2, width, height);
     } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
-    context.fillStyle = '#101318a8';
+    context.fillStyle = '#10131855';
     context.fillRect(0, 0, 300, 300);
   }
   if (button?.actionId === 'system.metric') {
@@ -1091,8 +1103,8 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = '#82bdff';
-    context.font = '40px "Segoe UI Symbol", sans-serif';
-    context.fillText((typeof button.icon === 'string' && button.icon.trim()) || '◷', 150, 64);
+    context.font = '64px "Segoe UI Symbol", sans-serif';
+    context.fillText((typeof button.icon === 'string' && button.icon.trim()) || '◷', 150, 58);
     context.fillStyle = '#f1f4f8';
     context.font = 'bold 25px "Segoe UI", sans-serif';
     context.fillText(label.slice(0, 22), 150, 115, 270);
@@ -1105,8 +1117,8 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-  context.font = `${resized ? 104 : 64}px "Segoe UI Emoji", sans-serif`;
-  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 95, 240);
+  context.font = `${resized ? 132 : 96}px "Segoe UI Emoji", sans-serif`;
+  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
   const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
   if (resized) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   const lines = [];
@@ -2136,7 +2148,7 @@ async function init() {
       }
       attachNativeEventStream();
       localizePage();
-      scheduleAutomaticPageImages();
+      scheduleDeviceConnectSync();
     } else if (status.error) {
       state.deviceError = String(status.error).slice(-1200);
       state.deviceErrorCode = String(status.errorCode || '');
@@ -2225,6 +2237,7 @@ async function init() {
       clearTimeout(automaticPageSyncTimer);
       automaticPageSyncTimer = null;
       state.pageImagesPending = false;
+      if (deviceConnectSyncPending) scheduleAutomaticPageImages();
     }
     if (!writeAutoApplyPageImagesPreference(enabled)) {
       state.autoApplyPageImages = !enabled;
