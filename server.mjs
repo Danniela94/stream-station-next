@@ -26,6 +26,7 @@ const appStateBackupFile = `${appStateFile}.bak`;
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 let previousCpuSample = null;
+let hostProvidedStats = { gpu: null, down: null, up: null, sampledAt: 0 };
 
 function cpuUsagePercent() {
   const sample = os.cpus().map(({ times }) => ({ idle: times.idle, total: Object.values(times).reduce((sum, value) => sum + value, 0) }));
@@ -40,34 +41,18 @@ function cpuUsagePercent() {
   return Math.max(0, Math.min(100, usage));
 }
 
-function readWindowsGpuAndNetwork() {
-  if (process.platform !== 'win32') return Promise.resolve({ gpu: null, down: 0, up: 0 });
-  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
-  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = "$ErrorActionPreference='SilentlyContinue'; $gpu=$null; $down=0; $up=0; try { $v=Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine; if($v){ $s=($v | Measure-Object -Property UtilizationPercentage -Maximum).Maximum; if($null -ne $s){ $gpu=[math]::Min(100,[math]::Max(0,[double]$s)) } } } catch {}; try { $n=Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface | Where-Object { $_.Name -ne '_Total' }; if($n){ $down=[double](($n | Measure-Object -Property BytesReceivedPersec -Sum).Sum); $up=[double](($n | Measure-Object -Property BytesSentPersec -Sum).Sum) } } catch {}; [pscustomobject]@{gpu=$gpu;down=$down;up=$up} | ConvertTo-Json -Compress";
-  return new Promise((resolve) => {
-    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
-    let output = '';
-    let finished = false;
-    const done = (value) => { if (finished) return; finished = true; clearTimeout(timer); resolve(value); };
-    const timer = setTimeout(() => { child.kill(); done({ gpu: null, down: 0, up: 0 }); }, 5000);
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk) => { output = (output + chunk).slice(-8192); });
-    child.once('error', () => done({ gpu: null, down: 0, up: 0 }));
-    child.once('close', () => {
-      try {
-        const value = JSON.parse(output.trim());
-        done({ gpu: value.gpu !== null && value.gpu !== '' && Number.isFinite(Number(value.gpu)) ? Math.max(0, Math.min(100, Number(value.gpu))) : null, down: Math.max(0, Number(value.down) || 0), up: Math.max(0, Number(value.up) || 0) });
-      } catch { done({ gpu: null, down: 0, up: 0 }); }
-    });
-  });
-}
-
 async function getSystemStats() {
-  const [windows, cpu] = await Promise.all([readWindowsGpuAndNetwork(), Promise.resolve(cpuUsagePercent())]);
   const total = os.totalmem();
   const used = Math.max(0, total - os.freemem());
-  return { cpu, gpu: windows.gpu, ram: { used, total, percent: total ? 100 * used / total : 0 }, down: windows.down, up: windows.up, sampledAt: new Date().toISOString() };
+  const statsAreFresh = Date.now() - hostProvidedStats.sampledAt < 15_000;
+  return {
+    cpu: cpuUsagePercent(),
+    gpu: statsAreFresh ? hostProvidedStats.gpu : null,
+    ram: { used, total, percent: total ? 100 * used / total : 0 },
+    down: statsAreFresh ? hostProvidedStats.down : null,
+    up: statsAreFresh ? hostProvidedStats.up : null,
+    sampledAt: new Date().toISOString(),
+  };
 }
 const mediaVirtualKeys = Object.freeze({
   'media.mute': 0xAD,
@@ -1142,6 +1127,29 @@ const server = http.createServer(async (request, response) => {
       sendJson(response, 200, await readAppState());
     } catch (error) {
       sendJson(response, 500, { error: error.message || 'app_state_read_failed' });
+    }
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/system/stats/provider') {
+    const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
+      sendJson(response, 403, { error: 'stats_provider_not_authorized' });
+      return;
+    }
+    try {
+      const payload = await readJsonRequest(request, 4096);
+      const finiteOrNull = (value, maximum) => value === null || value === undefined || value === ''
+        ? null
+        : Number.isFinite(Number(value)) ? Math.max(0, Math.min(maximum, Number(value))) : null;
+      hostProvidedStats = {
+        gpu: finiteOrNull(payload.gpu, 100),
+        down: finiteOrNull(payload.down, 1_000_000_000_000),
+        up: finiteOrNull(payload.up, 1_000_000_000_000),
+        sampledAt: Date.now(),
+      };
+      sendJson(response, 200, { ok: true });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message || 'invalid_stats_payload' });
     }
     return;
   }

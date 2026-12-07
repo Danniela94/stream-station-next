@@ -242,9 +242,9 @@ function normalizeProfileButtonSizes(profile) {
 
 function formatMetricValue(metric) {
   if (metric === 'net') {
-    const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
-    const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
-    return `↓ ${formatRate(down)}\n↑ ${formatRate(up)}`;
+    const down = Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—';
+    const up = Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—';
+    return `↓ ${down}\n↑ ${up}`;
   }
   const value = state.metrics[metric];
   if (metric === 'ram') return value ? `${Math.round(value.percent)}%` : '—';
@@ -934,8 +934,8 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     } else {
       context.font = '20px "Segoe UI", sans-serif';
       context.fillStyle = '#aeb7c4';
-      context.fillText(`↓ ${formatRate(state.metrics.down || 0)}`, 150, 218, 280);
-      context.fillText(`↑ ${formatRate(state.metrics.up || 0)}`, 150, 250, 280);
+      context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 218, 280);
+      context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 250, 280);
     }
     return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   }

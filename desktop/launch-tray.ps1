@@ -325,6 +325,7 @@ $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
 Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
+$lastStatsUpdate = [DateTime]::MinValue
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
@@ -370,6 +371,31 @@ $statusTimer.add_Tick(({
     $statusItem.Text = 'Host local: sin respuesta'
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
+  }
+  if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 5) {
+    $lastStatsUpdate = [DateTime]::Now
+    $gpu = $null
+    $down = $null
+    $up = $null
+    try {
+      $engines = @(Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)
+      if ($engines.Count -gt 0) {
+        $gpuSum = ($engines | Measure-Object -Property UtilizationPercentage -Sum).Sum
+        if ($null -ne $gpuSum) { $gpu = [math]::Min(100, [math]::Max(0, [double]$gpuSum)) }
+      }
+    } catch { }
+    try {
+      $adapters = @(Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' })
+      if ($adapters.Count -gt 0) {
+        $down = [double](($adapters | Measure-Object -Property BytesReceivedPersec -Sum).Sum)
+        $up = [double](($adapters | Measure-Object -Property BytesSentPersec -Sum).Sum)
+      }
+    } catch { }
+    try {
+      $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+      $body = [ordered]@{ gpu = $gpu; down = $down; up = $up } | ConvertTo-Json -Compress
+      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
+    } catch { Write-LauncherLog "No se pudieron publicar las métricas del host: $($_.Exception.Message)" }
   }
 }).GetNewClosure())
 $statusTimer.Start()
