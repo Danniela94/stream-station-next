@@ -15,7 +15,7 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. «Sincronizar 15 teclas» muestra las acciones asignadas y deja oscuras las demás. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. «Sincronizar 15 teclas» muestra las acciones asignadas y deja oscuras las demás. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. El brillo es opcional: la prueba de 70 % no mostró un cambio visible y su efecto sigue sin verificarse. Evita que Stream Station original y Next escriban a la vez.', deviceBrightness: 'Brillo del SS-550', deviceBrightnessDesc: 'Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.', applyDeviceBrightness: 'Aplicar brillo', brightnessSent: 'Comando de brillo enviado · comprueba la pantalla física', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
@@ -46,7 +46,7 @@ const words = {
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. “Sync 15 keys” shows assigned actions and leaves empty keys dark. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
-    actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
+    actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Brightness is optional: the 70% test showed no visible change, so its effect remains unverified. Do not let Stream Station original and Next write at the same time.', deviceBrightness: 'SS-550 brightness', deviceBrightnessDesc: 'Set the backlight from 0 to 100%. The device command maps this to its 0–64 range.', applyDeviceBrightness: 'Apply brightness', brightnessSent: 'Brightness command sent · check the physical display', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'After a key edit or page change, update all 15 keys after a short pause. Empty keys stay dark.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
@@ -143,7 +143,10 @@ const state = {
   nativeEventSource: null,
   metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
   metricPollTimer: null,
+  clockPollTimer: null,
+  lastClockImageMinute: '',
   metricImageTimer: null,
+  lastMetricImageAt: 0,
   metricRefreshBusy: false
 };
 let persistenceQueue = Promise.resolve();
@@ -259,8 +262,56 @@ function formatRate(bytesPerSecond) {
   return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
 
+function formatBytes(bytes) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = Math.max(0, Number(bytes) || 0);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
 function pageHasMetricTiles() {
   return (currentPage()?.buttons || []).some((button) => button?.actionId === 'system.metric');
+}
+
+function pageHasClockTiles() {
+  return (currentPage()?.buttons || []).some((button) => button?.actionId === 'system.clock');
+}
+
+function clockParts(button, now = new Date()) {
+  const configured = button?.config?.timeZone || 'local';
+  const timeZone = configured === 'local' ? undefined : configured;
+  try {
+    const locale = state.lang === 'es' ? 'es' : 'en';
+    const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+    const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long', day: 'numeric', month: 'short' }).format(now);
+    const zone = configured === 'local'
+      ? t('clockLocal')
+      : new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value || configured.split('/').at(-1).replaceAll('_', ' ');
+    return { time, date, zone, minute: `${configured}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
+  } catch {
+    return { time: '—:—', date: t('clockInvalidZone'), zone: configured, minute: `${configured}:invalid` };
+  }
+}
+
+function supportedTimeZones() {
+  try { return Intl.supportedValuesOf('timeZone'); } catch {
+    return ['America/Bogota', 'America/Mexico_City', 'America/New_York', 'America/Los_Angeles', 'America/Sao_Paulo', 'Europe/London', 'Europe/Madrid', 'Europe/Paris', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Shanghai', 'Australia/Sydney'];
+  }
+}
+
+function timeZoneLabel(timeZone) {
+  return timeZone.split('/').at(-1).replaceAll('_', ' ');
+}
+
+function refreshClockTiles() {
+  if (!pageHasClockTiles()) return;
+  renderGrid();
+  const minute = (currentPage()?.buttons || []).filter((button) => button?.actionId === 'system.clock').map((button) => clockParts(button).minute).join('|');
+  if (minute && minute !== state.lastClockImageMinute && state.autoApplyPageImages && state.hidDevice?.native) {
+    state.lastClockImageMinute = minute;
+    scheduleMetricImages();
+  }
 }
 
 async function refreshSystemMetrics() {
@@ -278,8 +329,12 @@ async function refreshSystemMetrics() {
 }
 
 function scheduleMetricImages() {
-  clearTimeout(state.metricImageTimer);
-  state.metricImageTimer = setTimeout(() => { void sendMetricKeyImages(); }, 1800);
+  if (state.metricImageTimer) return;
+  const wait = Math.max(1800, 10000 - (Date.now() - state.lastMetricImageAt));
+  state.metricImageTimer = setTimeout(() => {
+    state.metricImageTimer = null;
+    void sendMetricKeyImages();
+  }, wait);
 }
 
 async function sendMetricKeyImages() {
@@ -288,22 +343,30 @@ async function sendMetricKeyImages() {
   const physical = [];
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
-    if (button?.actionId !== 'system.metric') continue;
+    if (!['system.metric', 'system.clock'].includes(button?.actionId)) continue;
     for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, button: { ...button } });
   }
   if (!physical.length) return;
   state.metricRefreshBusy = true;
   try {
     for (const { key, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false);
+    state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
   finally { state.metricRefreshBusy = false; }
 }
 
 function updateMetricPolling() {
   clearInterval(state.metricPollTimer);
-  if (!pageHasMetricTiles()) return;
-  void refreshSystemMetrics();
-  state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 2500);
+  clearInterval(state.clockPollTimer);
+  if (pageHasMetricTiles()) {
+    void refreshSystemMetrics();
+    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 2500);
+  }
+  if (pageHasClockTiles()) {
+    state.lastClockImageMinute = '';
+    refreshClockTiles();
+    state.clockPollTimer = setInterval(refreshClockTiles, 1000);
+  }
 }
 
 function appendButtonSizeEditor(container, button) {
@@ -357,7 +420,7 @@ function syncDeviceRuntime() {
     physicalActionsEnabled: state.physicalActionsEnabled,
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
-      return button?.actionId && button.actionId !== 'system.metric' ? { actionId: button.actionId, config: button.config || {} } : null;
+      return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: button.config || {} } : null;
     })
   };
   return fetch('/api/device/profile', {
@@ -479,7 +542,7 @@ function normalizeManifestAction(action) {
   const seenKeys = new Set();
   const configSchema = Array.isArray(action.configSchema) ? action.configSchema.flatMap((field) => {
     if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_.-]{0,63}$/i.test(field.key) || seenKeys.has(field.key)) return [];
-    if (!['text', 'url', 'number', 'textarea', 'select'].includes(field.type)) return [];
+    if (!['text', 'url', 'number', 'textarea', 'select', 'timezone'].includes(field.type)) return [];
     seenKeys.add(field.key);
     const normalized = { ...field, label: localized(field.label, field.key) };
     if (field.placeholder !== undefined) normalized.placeholder = localized(field.placeholder, '');
@@ -737,32 +800,90 @@ function renderGrid() {
     const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
     const hasVisual = Boolean(hasAction || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || asset?.mimeType?.startsWith('image/') || size.width > 1 || size.height > 1);
     const el = document.createElement('button');
-    el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}`;
+    const resized = size.width > 1 || size.height > 1;
+    const metricTile = button?.actionId === 'system.metric';
+    const clockTile = button?.actionId === 'system.clock';
+    el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}${resized ? ' resized-key' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
     el.style.gridColumn = `${(i % 5) + 1} / span ${size.width}`;
     el.style.gridRow = `${Math.floor(i / 5) + 1} / span ${size.height}`;
+    el.style.setProperty('--key-span-width', String(size.width));
+    el.style.setProperty('--key-span-height', String(size.height));
+    const visualScale = Math.max(size.width, size.height);
+    el.style.setProperty('--key-icon-size', `${Math.min(78, 20 * visualScale)}px`);
+    el.style.setProperty('--key-title-size', `${9 + visualScale}px`);
+    el.style.setProperty('--tile-icon-size', `${Math.min(28, 14 + 4 * visualScale)}px`);
+    el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
+    el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
+    el.style.setProperty('--clock-time-size', `${Math.min(resized ? 72 : 52, (resized ? 28 : 20) + (resized ? 13 : 10) * visualScale)}px`);
+    el.style.setProperty('--clock-date-size', `${Math.min(13, 8 + visualScale)}px`);
     const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
     const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
     if (hasVisual) {
-      const icon = asset?.mimeType?.startsWith('image/') ? document.createElement('img') : document.createElement('span');
-      icon.className = asset?.mimeType?.startsWith('image/') ? 'key-image' : 'key-icon';
-      if (icon instanceof HTMLImageElement) icon.src = `data:${asset.mimeType};base64,${asset.data}`;
-      else icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
+      if (asset?.mimeType?.startsWith('image/')) {
+        const background = document.createElement('img');
+        background.className = 'key-background';
+        background.alt = '';
+        background.src = `data:${asset.mimeType};base64,${asset.data}`;
+        el.append(background);
+      }
+      const content = document.createElement('span');
+      content.className = 'key-content';
+      const icon = document.createElement('span');
+      icon.className = 'key-icon';
       const title = document.createElement('span');
       title.className = 'key-title';
-      title.textContent = button.actionId === 'system.metric' ? (button.title || t(`metric.${button.config?.metric || 'cpu'}`)) : button.title || (button.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button.legacy?.Name || button.actionId || '';
-      if (button.actionId === 'system.metric') {
+      title.textContent = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button?.legacy?.Name || button?.actionId || '';
+      if (metricTile) {
         el.classList.add('metric-key');
-        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[button.config?.metric] || '◉';
+        const metric = button.config?.metric || 'cpu';
+        el.style.setProperty('--tile-accent', ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895');
+        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
+        icon.classList.add('tile-icon');
+        const tileLabel = document.createElement('span');
+        tileLabel.className = 'tile-label';
+        tileLabel.textContent = button.title || t(`metric.${metric}`);
         const value = document.createElement('span');
-        value.className = `metric-value${button.config?.metric === 'net' ? ' metric-net-value' : ''}`;
-        value.textContent = formatMetricValue(button.config?.metric || 'cpu');
-        el.append(icon, title, value);
-      } else el.append(icon);
+        value.className = `metric-value${metric === 'net' ? ' metric-net-value' : ''}`;
+        value.textContent = formatMetricValue(metric);
+        content.classList.add('tile-content');
+        content.append(icon, tileLabel, value);
+        if (metric !== 'net') {
+          const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+          const meter = document.createElement('span');
+          meter.className = 'metric-meter';
+          const fill = document.createElement('span');
+          fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
+          meter.append(fill);
+          content.append(meter);
+        }
+      } else if (clockTile) {
+        el.classList.add('clock-key');
+        const parts = clockParts(button);
+        const configured = button.config?.timeZone || 'local';
+        el.style.setProperty('--tile-accent', '#74b6ff');
+        icon.classList.add('tile-icon');
+        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || '◷';
+        const tileLabel = document.createElement('span');
+        tileLabel.className = 'tile-label';
+        tileLabel.textContent = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
+        const value = document.createElement('span');
+        value.className = 'clock-time';
+        value.textContent = parts.time;
+        const date = document.createElement('span');
+        date.className = 'clock-date';
+        date.textContent = `${parts.date} · ${parts.zone}`;
+        content.classList.add('tile-content', 'clock-content');
+        content.append(icon, tileLabel, value, date);
+      } else {
+        icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
+        content.append(icon);
+        if (title.textContent && !resized) content.append(title);
+      }
       if (hasAction && !action) el.classList.add('unknown-action');
-      if (button.actionId !== 'system.metric' && title.textContent) el.append(title);
+      el.append(content);
     } else {
       const number = document.createElement('span');
       number.className = 'key-number';
@@ -894,7 +1015,6 @@ async function clearDeviceKeys() {
 
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
-  if (asset?.mimeType?.startsWith('image/') && button?.actionId !== 'system.metric') return asset;
   const action = button ? definition(button.actionId) : null;
   const canvas = document.createElement('canvas');
   canvas.width = 300;
@@ -904,47 +1024,95 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillStyle = '#171b22';
   context.fillRect(0, 0, 300, 300);
   if (blank) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  if (asset?.mimeType?.startsWith('image/')) {
+    try {
+      const image = new Image();
+      image.src = `data:${asset.mimeType};base64,${asset.data}`;
+      await image.decode();
+      const scale = Math.max(300 / image.width, 300 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      context.drawImage(image, (300 - width) / 2, (300 - height) / 2, width, height);
+    } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
+    context.fillStyle = '#101318a8';
+    context.fillRect(0, 0, 300, 300);
+  }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
-    const label = button.title || t(`metric.${metric}`);
-    if (asset?.mimeType?.startsWith('image/')) {
-      try {
-        const image = new Image();
-        image.src = `data:${asset.mimeType};base64,${asset.data}`;
-        await image.decode();
-        context.drawImage(image, 0, 0, 300, 300);
-      } catch { /* Fall back to the standard tile background if decoding fails. */ }
-      context.fillStyle = '#101318b8';
-      context.fillRect(12, 24, 276, metric === 'net' ? 254 : 210);
-    }
+    const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
+    const label = (resized ? '' : button.title) || t(`metric.${metric}`);
+    const accent = ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895';
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.fillStyle = accent;
+    context.font = 'bold 27px "Segoe UI", sans-serif';
+    context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
     context.fillStyle = '#f1f4f8';
+    context.font = 'bold 25px "Segoe UI", sans-serif';
+    context.fillText(label.slice(0, 16), 67, 42, 205);
+    context.fillStyle = accent;
+    context.font = 'bold 58px "Segoe UI", sans-serif';
+    if (metric === 'net') {
+      const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+      const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+      const total = Math.max(down, up, 1);
+      context.fillText('↓', 26, 137);
+      context.font = 'bold 37px "Segoe UI", sans-serif';
+      context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 72, 137, 205);
+      context.fillStyle = '#bac4d1';
+      context.font = 'bold 28px "Segoe UI", sans-serif';
+      context.fillText('↑', 27, 202);
+      context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 72, 202, 205);
+      context.fillStyle = '#6a7482';
+      context.fillRect(26, 252, 248, 5);
+      context.fillStyle = accent;
+      context.fillRect(26, 252, 248 * down / total, 5);
+    } else {
+      context.fillText(formatMetricValue(metric), 26, 142, 248);
+      const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+      context.fillStyle = '#ffffff38';
+      context.fillRect(26, 214, 248, 12);
+      context.fillStyle = accent;
+      context.fillRect(26, 214, 248 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 12);
+      const detail = metric === 'ram' && state.metrics.ram ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}` : t('metricLive');
+      context.fillStyle = '#d4dbe5';
+      context.font = '18px "Segoe UI", sans-serif';
+      context.fillText(detail.slice(0, 29), 26, 262, 248);
+    }
+    return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  }
+  if (button?.actionId === 'system.clock') {
+    const parts = clockParts(button);
+    const configured = button.config?.timeZone || 'local';
+    const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
+    const label = (resized ? '' : button.title) || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = 'bold 32px "Segoe UI", sans-serif';
-    context.fillText(label.slice(0, 12), 150, 65, 270);
-    context.font = 'bold 56px "Segoe UI", sans-serif';
-    context.fillStyle = '#8ee1b5';
-    context.fillText(formatMetricValue(metric), 150, 155, 270);
-    if (metric !== 'net') {
-      const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
-      context.fillStyle = '#303944';
-      context.fillRect(38, 222, 224, 19);
-      context.fillStyle = '#53d493';
-      context.fillRect(38, 222, 224 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 19);
-    } else {
-      context.font = '20px "Segoe UI", sans-serif';
-      context.fillStyle = '#aeb7c4';
-      context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 218, 280);
-      context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 250, 280);
-    }
+    context.fillStyle = '#82bdff';
+    context.font = '40px "Segoe UI Symbol", sans-serif';
+    context.fillText((typeof button.icon === 'string' && button.icon.trim()) || '◷', 150, 64);
+    context.fillStyle = '#f1f4f8';
+    context.font = 'bold 25px "Segoe UI", sans-serif';
+    context.fillText(label.slice(0, 22), 150, 115, 270);
+    context.fillStyle = '#ffffff';
+    context.font = 'bold 69px "Segoe UI", sans-serif';
+    context.fillText(parts.time, 150, 186, 280);
+    context.fillStyle = '#bdc8d7';
+    context.font = '19px "Segoe UI", sans-serif';
+    context.fillText(parts.date.slice(0, 24), 150, 238, 270);
+    context.fillStyle = '#82bdff';
+    context.font = 'bold 18px "Segoe UI", sans-serif';
+    context.fillText(parts.zone.slice(0, 22), 150, 270, 270);
     return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   }
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = '64px "Segoe UI Emoji", sans-serif';
-  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, 95, 240);
+  const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
+  context.font = `${resized ? 104 : 64}px "Segoe UI Emoji", sans-serif`;
+  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 95, 240);
   const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
+  if (resized) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   const lines = [];
   let line = '';
   for (const word of title.split(/\s+/)) {
@@ -1220,6 +1388,27 @@ function renderEditor() {
           choice.textContent = option.label[state.lang];
           control.append(choice);
         }
+      } else if (field.type === 'timezone') {
+        control = document.createElement('input');
+        control.type = 'text';
+        control.maxLength = 128;
+        control.setAttribute('list', 'timezone-options');
+        let list = document.querySelector('#timezone-options');
+        if (!list) {
+          list = document.createElement('datalist');
+          list.id = 'timezone-options';
+          const localOption = document.createElement('option');
+          localOption.value = 'local';
+          localOption.label = t('clockPc');
+          list.append(localOption);
+          supportedTimeZones().forEach((zone) => {
+            const option = document.createElement('option');
+            option.value = zone;
+            option.label = timeZoneLabel(zone);
+            list.append(option);
+          });
+          document.body.append(list);
+        }
       } else {
         control = document.createElement('input');
         control.type = ['text', 'url', 'number'].includes(field.type) ? field.type : 'text';
@@ -1244,12 +1433,12 @@ function renderEditor() {
           button.config[field.key] = control.value;
         }
         saveProfile();
-        if (field.type === 'select') {
+        if (field.type === 'select' || field.type === 'timezone') {
           renderGrid();
           updateMetricPolling();
         }
       };
-      control.addEventListener(field.type === 'select' ? 'change' : 'input', update);
+      control.addEventListener(['select', 'timezone'].includes(field.type) ? 'change' : 'input', update);
       section.append(fieldLabel);
     });
     editor.append(section);

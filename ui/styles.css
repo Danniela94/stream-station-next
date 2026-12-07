@@ -274,7 +274,35 @@ button{
   justify-content:center;
   gap:8px;
   position:relative;
+  isolation:isolate;
   transition:.14s transform,.14s border-color,.14s background;
+  overflow:hidden}
+.key-background{
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:inherit}
+.deck-key:has(.key-background)::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,#10131812 15%,#101318b8 100%)}
+.key-content{
+  position:relative;
+  z-index:0;
+  display:flex;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(3px,1.3vh,9px);
   overflow:hidden}
 .deck-key:hover{
   border-color:#717b8b}
@@ -287,7 +315,7 @@ button{
 .deck-key.unknown-action .key-icon{
   color:#e5b964}
 .key-icon{
-  font-size:25px;
+  font-size:var(--key-icon-size,25px);
   font-weight:700;
   color:#f0b5ae}
 .key-image{
@@ -296,8 +324,12 @@ button{
   object-fit:contain;
   border-radius:5px}
 .key-title{
-  max-width:86%;
-  font-size:9px;
+  max-width:92%;
+  padding:3px 6px;
+  border-radius:5px;
+  background:#11151bb8;
+  text-shadow:0 1px 3px #000;
+  font-size:var(--key-title-size,9px);
   white-space:nowrap;
   text-overflow:ellipsis;
   overflow:hidden;
@@ -309,11 +341,15 @@ button{
   font-size:9px;
   color:#75808f}
 .metric-key{
-  background:linear-gradient(145deg,#1b2a27,#17211f);
-  border-color:#315044}
-.metric-key .key-icon{color:#79dba5}
+  --tile-accent:#59d895;
+  background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--tile-accent) 20%,transparent),transparent 62%),linear-gradient(145deg,#202630,#14181f);
+  border-color:color-mix(in srgb,var(--tile-accent) 50%,#303944)}
+.metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(8px,2.3vw,18px);box-sizing:border-box}
+.metric-key .tile-content,.clock-key .tile-content{gap:clamp(3px,1vh,9px)}
+.metric-key .tile-icon,.clock-key .tile-icon{align-self:flex-start;color:var(--tile-accent);font-size:var(--tile-icon-size,14px);line-height:1}
+.tile-label{font-size:var(--key-title-size,9px);font-weight:700;color:#d3dce7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .metric-value{
-  font-size:clamp(13px,2.2vw,22px);
+  font-size:var(--metric-value-size,22px);
   font-weight:750;
   letter-spacing:-.04em;
   color:#f0f5f2;
@@ -321,9 +357,15 @@ button{
 .metric-net-value{
   max-width:96%;
   white-space:pre-line;
-  font-size:clamp(10px,1.35vw,15px);
+  font-size:var(--metric-net-size,13px);
   letter-spacing:0}
-.metric-key .key-title{color:#a9c7b6}
+.metric-meter{display:block;height:5px;width:100%;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:auto}
+.metric-meter>span{display:block;height:100%;border-radius:inherit;background:var(--tile-accent);box-shadow:0 0 12px color-mix(in srgb,var(--tile-accent) 45%,transparent)}
+.clock-key{--tile-accent:#74b6ff;background:radial-gradient(ellipse at 80% 0%,#74b6ff24,transparent 62%),linear-gradient(145deg,#202630,#14181f);border-color:#395779}
+.clock-time{font-size:var(--clock-time-size,30px);font-weight:750;letter-spacing:-.05em;color:#fff;line-height:1}
+.clock-date{font-size:var(--clock-date-size,9px);color:#b7c5d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resized-key .key-content:not(.tile-content){gap:clamp(5px,1.5vw,14px)}
+.resized-key .key-title,.resized-key .tile-label{display:none}
 .empty-plus{
   font-size:19px;
   color:#555e6b}
@@ -852,9 +894,9 @@ button{
   border-radius:9px}
 .key-grid{grid-template-rows:repeat(3,minmax(48px,1fr))}
 .key-icon{
-  font-size:19px}
+  font-size:var(--key-icon-size,25px)}
 .key-title{
-  font-size:8px}
+  font-size:var(--key-title-size,9px)}
 .hardware-note{
   margin-top:40px}
 .inspector{
