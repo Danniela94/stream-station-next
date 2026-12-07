@@ -1151,7 +1151,11 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     try { sendJson(response, 200, await getSystemStats()); }
-    catch { sendJson(response, 500, { error: 'system_stats_unavailable' }); }
+    catch (error) {
+      const detail = String(error?.message || error || 'unknown_error').slice(0, 240);
+      console.error(`[system-stats] ${detail}`);
+      sendJson(response, 500, { error: 'system_stats_unavailable', detail });
+    }
     return;
   }
   if (request.method === 'POST' && pathname === '/api/app-state') {
