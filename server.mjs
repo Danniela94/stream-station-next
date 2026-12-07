@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import * as os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -19,12 +19,56 @@ const host = '127.0.0.1';
 const port = Number(process.env.STREAM_STATION_PORT || 4174);
 const userDataRoot = process.env.LOCALAPPDATA
   || (process.platform === 'win32'
-    ? path.join(homedir(), 'AppData', 'Local')
-    : path.join(process.env.XDG_DATA_HOME || path.join(homedir(), '.local', 'share')));
+    ? path.join(os.homedir(), 'AppData', 'Local')
+    : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share')));
 const appStateFile = path.join(userDataRoot, 'Stream Station Next', 'app-state.json');
 const appStateBackupFile = `${appStateFile}.bak`;
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
+let previousCpuSample = null;
+
+function cpuUsagePercent() {
+  const sample = os.cpus().map(({ times }) => ({ idle: times.idle, total: Object.values(times).reduce((sum, value) => sum + value, 0) }));
+  let usage = 0;
+  if (previousCpuSample?.length === sample.length) {
+    const deltas = sample.map((cpu, index) => ({ idle: cpu.idle - previousCpuSample[index].idle, total: cpu.total - previousCpuSample[index].total }));
+    const idle = deltas.reduce((sum, cpu) => sum + Math.max(0, cpu.idle), 0);
+    const total = deltas.reduce((sum, cpu) => sum + Math.max(0, cpu.total), 0);
+    if (total > 0) usage = 100 * (1 - idle / total);
+  }
+  previousCpuSample = sample;
+  return Math.max(0, Math.min(100, usage));
+}
+
+function readWindowsGpuAndNetwork() {
+  if (process.platform !== 'win32') return Promise.resolve({ gpu: null, down: 0, up: 0 });
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = "$ErrorActionPreference='SilentlyContinue'; $gpu=$null; $down=0; $up=0; try { $v=Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine; if($v){ $s=($v | Measure-Object -Property UtilizationPercentage -Maximum).Maximum; if($null -ne $s){ $gpu=[math]::Min(100,[math]::Max(0,[double]$s)) } } } catch {}; try { $n=Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface | Where-Object { $_.Name -ne '_Total' }; if($n){ $down=[double](($n | Measure-Object -Property BytesReceivedPersec -Sum).Sum); $up=[double](($n | Measure-Object -Property BytesSentPersec -Sum).Sum) } } catch {}; [pscustomobject]@{gpu=$gpu;down=$down;up=$up} | ConvertTo-Json -Compress";
+  return new Promise((resolve) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], shell: false });
+    let output = '';
+    let finished = false;
+    const done = (value) => { if (finished) return; finished = true; clearTimeout(timer); resolve(value); };
+    const timer = setTimeout(() => { child.kill(); done({ gpu: null, down: 0, up: 0 }); }, 5000);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => { output = (output + chunk).slice(-8192); });
+    child.once('error', () => done({ gpu: null, down: 0, up: 0 }));
+    child.once('close', () => {
+      try {
+        const value = JSON.parse(output.trim());
+        done({ gpu: value.gpu !== null && value.gpu !== '' && Number.isFinite(Number(value.gpu)) ? Math.max(0, Math.min(100, Number(value.gpu))) : null, down: Math.max(0, Number(value.down) || 0), up: Math.max(0, Number(value.up) || 0) });
+      } catch { done({ gpu: null, down: 0, up: 0 }); }
+    });
+  });
+}
+
+async function getSystemStats() {
+  const [windows, cpu] = await Promise.all([readWindowsGpuAndNetwork(), Promise.resolve(cpuUsagePercent())]);
+  const total = os.totalmem();
+  const used = Math.max(0, total - os.freemem());
+  return { cpu, gpu: windows.gpu, ram: { used, total, percent: total ? 100 * used / total : 0 }, down: windows.down, up: windows.up, sampledAt: new Date().toISOString() };
+}
 const mediaVirtualKeys = Object.freeze({
   'media.mute': 0xAD,
   'media.volumeDown': 0xAE,
@@ -1099,6 +1143,15 @@ const server = http.createServer(async (request, response) => {
     } catch (error) {
       sendJson(response, 500, { error: error.message || 'app_state_read_failed' });
     }
+    return;
+  }
+  if (request.method === 'GET' && pathname === '/api/system/stats') {
+    if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    try { sendJson(response, 200, await getSystemStats()); }
+    catch { sendJson(response, 500, { error: 'system_stats_unavailable' }); }
     return;
   }
   if (request.method === 'POST' && pathname === '/api/app-state') {

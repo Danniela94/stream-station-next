@@ -6,6 +6,9 @@
 - Estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde IndexedDB/localStorage, escritura atómica y respaldo del navegador; incluye perfiles, idioma ES/EN y preferencias.
 - Gestión de perfiles con selección explícita, renombrado y eliminación confirmada.
 - Cada perfil nuevo inicia con una página; se pueden agregar o quitar páginas dentro del rango 1–10. Cada tecla asignada admite texto e imagen/icono personalizados; la sincronización automática actualiza el SS-550 al guardar.
+- La apariencia de todas las teclas se edita bajo el deck; teclas sin acción admiten texto, símbolo e imagen y pueden recibir una acción después sin perder esos ajustes.
+- Cada tecla se puede redimensionar de 1×1 hasta 5×3 posiciones. El editor impide salir del marco o solaparse con otra tecla; en el SS-550 se replica la imagen/acción por las ranuras físicas cubiertas.
+- Acción de azulejo de rendimiento para CPU, GPU, RAM y red con lecturas locales en Windows/Node, refresco en vivo y actualización periódica de la imagen física si la sincronización automática está activa. La disponibilidad de GPU depende del contador de rendimiento que publique el controlador.
 - Importación/exportación de `.streamDockProfile`; preservación de acciones originales, recursos referenciados, PNG/JPEG/GIF visibles y `.mbg` guardados sin decodificar.
 - Prueba manual de abrir aplicaciones/archivos, URL, atajos, texto, controles multimedia y acciones múltiples de hasta 12 pasos mediante ejecutores limitados, sin shell.
 - Las acciones Abrir, Sitio web, Atajo, Escribir texto y multimedia se pueden ejecutar desde informes físicos con autorización en Ajustes; el servidor conserva la última página mientras siga activo, aunque se cierre la ventana del navegador.

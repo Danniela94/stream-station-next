@@ -15,13 +15,13 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla y asigna una acción', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. «Sincronizar 15 teclas» muestra las acciones asignadas y deja oscuras las demás. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Esto reemplazará la imagen de la tecla física {key}. ¿Enviar esta imagen al SS-550?', imageSent: 'Informes HID enviados a la tecla {key} · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. «Sincronizar 15 teclas» muestra las acciones asignadas y deja oscuras las demás. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}.', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. El brillo es opcional: la prueba de 70 % no mostró un cambio visible y su efecto sigue sin verificarse. Evita que Stream Station original y Next escriban a la vez.', deviceBrightness: 'Brillo del SS-550', deviceBrightnessDesc: 'Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.', applyDeviceBrightness: 'Aplicar brillo', brightnessSent: 'Comando de brillo enviado · comprueba la pantalla física', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Tras editar una tecla o cambiar de página, actualiza las 15 teclas después de una pausa breve. Las vacías quedan oscuras.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
-    selectedKey: 'Tecla {n}', actionTitle: 'Título de la tecla', removeAction: 'Quitar acción', assignHint: 'Pulsa una acción para asignarla a la tecla seleccionada.',
+    selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', customIcon: 'Icono o símbolo', customIconHint: 'Opcional · emoji o símbolo corto', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto, icono e imagen de esta tecla.',
     configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
@@ -33,7 +33,7 @@ const words = {
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
-    closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
+    closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
@@ -45,13 +45,13 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. “Sync 15 keys” shows assigned actions and leaves empty keys dark. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'This will replace the image on physical key {key}. Send this image to the SS-550?', imageSent: 'HID reports sent to key {key} · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
-    actions: 'Actions', searchActions: 'Search actions', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
+    deck: 'Keys', deckHint: 'Select a key and assign an action', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. “Sync 15 keys” shows assigned actions and leaves empty keys dark. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed.', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Brightness is optional: the 70% test showed no visible change, so its effect remains unverified. Do not let Stream Station original and Next write at the same time.', deviceBrightness: 'SS-550 brightness', deviceBrightnessDesc: 'Set the backlight from 0 to 100%. The device command maps this to its 0–64 range.', applyDeviceBrightness: 'Apply brightness', brightnessSent: 'Brightness command sent · check the physical display', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'After a key edit or page change, update all 15 keys after a short pause. Empty keys stay dark.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
-    selectedKey: 'Key {n}', actionTitle: 'Key title', removeAction: 'Remove action', assignHint: 'Click an action to assign it to the selected key.',
+    selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', gridCell: 'key', gridCells: 'keys', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', customIcon: 'Icon or symbol', customIconHint: 'Optional · emoji or short symbol', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text, icon and image.',
     configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
@@ -59,7 +59,7 @@ const words = {
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
     keyImage: 'Key image', chooseKeyImage: 'Choose image', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
-    closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
+    closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
 
@@ -140,7 +140,11 @@ const state = {
   physicalKeysDown: new Set(),
   deviceOutputBusy: false,
   pageImagesPending: false,
-  nativeEventSource: null
+  nativeEventSource: null,
+  metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
+  metricPollTimer: null,
+  metricImageTimer: null,
+  metricRefreshBusy: false
 };
 let persistenceQueue = Promise.resolve();
 let saveRevision = 0;
@@ -152,9 +156,15 @@ function readProfiles() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (Array.isArray(saved?.profiles) && saved.profiles.length) {
       const profiles = saved.profiles.filter((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10);
-      if (profiles.length) return { profiles, activeProfileIndex: Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), profiles.length - 1) };
+      if (profiles.length) {
+        profiles.forEach(normalizeProfileButtonSizes);
+        return { profiles, activeProfileIndex: Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), profiles.length - 1) };
+      }
     }
-    if (saved?.format === 'org.streamstation.next.profile' && Array.isArray(saved.pages) && saved.pages.length >= 1 && saved.pages.length <= 10) return { profiles: [saved], activeProfileIndex: 0 };
+    if (saved?.format === 'org.streamstation.next.profile' && Array.isArray(saved.pages) && saved.pages.length >= 1 && saved.pages.length <= 10) {
+      normalizeProfileButtonSizes(saved);
+      return { profiles: [saved], activeProfileIndex: 0 };
+    }
   } catch { /* Use a fresh profile if browser storage is unavailable or malformed. */ }
   return { profiles: [defaultProfile()], activeProfileIndex: 0 };
 }
@@ -164,10 +174,191 @@ const currentPage = () => state.profile.pages[state.profile.activePage];
 const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
 const definition = (id) => state.actions.find((action) => action.id === id);
 
+function buttonSize(button) {
+  return {
+    width: Math.min(5, Math.max(1, Number.isInteger(button?.size?.width) ? button.size.width : 1)),
+    height: Math.min(3, Math.max(1, Number.isInteger(button?.size?.height) ? button.size.height : 1))
+  };
+}
+
+function physicalKeysForButton(page, anchor) {
+  const { width, height } = buttonSize(page?.buttons?.[anchor]);
+  const left = anchor % 5;
+  const top = Math.floor(anchor / 5);
+  const keys = [];
+  for (let y = top; y < top + height && y < 3; y += 1) {
+    for (let x = left; x < left + width && x < 5; x += 1) keys.push(y * 5 + x);
+  }
+  return keys;
+}
+
+function buttonAnchorAt(page, cell) {
+  if (!Number.isInteger(cell) || cell < 0 || cell >= 15) return null;
+  const x = cell % 5;
+  const y = Math.floor(cell / 5);
+  for (let anchor = 0; anchor < 15; anchor += 1) {
+    const button = page?.buttons?.[anchor];
+    if (!button) continue;
+    const size = buttonSize(button);
+    const left = anchor % 5;
+    const top = Math.floor(anchor / 5);
+    if (x >= left && x < left + size.width && y >= top && y < top + size.height) return { anchor, button };
+  }
+  return null;
+}
+
+function canPlaceButtonSize(page, anchor, size) {
+  const left = anchor % 5;
+  const top = Math.floor(anchor / 5);
+  if (left + size.width > 5 || top + size.height > 3) return false;
+  for (let cell = 0; cell < 15; cell += 1) {
+    if (cell === anchor || !page?.buttons?.[cell]) continue;
+    const other = buttonSize(page.buttons[cell]);
+    const otherLeft = cell % 5;
+    const otherTop = Math.floor(cell / 5);
+    if (left < otherLeft + other.width && left + size.width > otherLeft && top < otherTop + other.height && top + size.height > otherTop) return false;
+  }
+  return true;
+}
+
+function normalizePageButtonSizes(page) {
+  for (let anchor = 0; anchor < 15; anchor += 1) {
+    const button = page.buttons[anchor];
+    if (!button) continue;
+    const size = buttonSize(button);
+    if (canPlaceButtonSize(page, anchor, size)) {
+      if (size.width === 1 && size.height === 1) delete button.size;
+      else button.size = size;
+    } else delete button.size;
+  }
+}
+
+function normalizeProfileButtonSizes(profile) {
+  for (const page of profile.pages || []) {
+    page.buttons = Array.from({ length: 15 }, (_, index) => page.buttons?.[index] || null);
+    normalizePageButtonSizes(page);
+  }
+}
+
+function formatMetricValue(metric) {
+  if (metric === 'net') {
+    const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+    const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+    return `↓ ${formatRate(down)}\n↑ ${formatRate(up)}`;
+  }
+  const value = state.metrics[metric];
+  if (metric === 'ram') return value ? `${Math.round(value.percent)}%` : '—';
+  return Number.isFinite(value) ? `${Math.round(value)}%` : '—';
+}
+
+function formatRate(bytesPerSecond) {
+  const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+  let value = Math.max(0, bytesPerSecond);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+function pageHasMetricTiles() {
+  return (currentPage()?.buttons || []).some((button) => button?.actionId === 'system.metric');
+}
+
+async function refreshSystemMetrics() {
+  if (!pageHasMetricTiles() || state.metricRefreshBusy) return;
+  state.metricRefreshBusy = true;
+  try {
+    const response = await fetch('/api/system/stats', { cache: 'no-store' });
+    if (!response.ok) return;
+    const metrics = await response.json();
+    state.metrics = { ...state.metrics, ...metrics };
+    renderGrid();
+    if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
+  } catch { /* Keep the last available sample while the host is unavailable. */ }
+  finally { state.metricRefreshBusy = false; }
+}
+
+function scheduleMetricImages() {
+  clearTimeout(state.metricImageTimer);
+  state.metricImageTimer = setTimeout(() => { void sendMetricKeyImages(); }, 1800);
+}
+
+async function sendMetricKeyImages() {
+  const page = currentPage();
+  if (!state.autoApplyPageImages || !state.hidDevice?.native || state.deviceOutputBusy) return;
+  const physical = [];
+  for (let anchor = 0; anchor < 15; anchor += 1) {
+    const button = page?.buttons?.[anchor];
+    if (button?.actionId !== 'system.metric') continue;
+    for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, button: { ...button } });
+  }
+  if (!physical.length) return;
+  state.metricRefreshBusy = true;
+  try {
+    for (const { key, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false);
+  } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
+  finally { state.metricRefreshBusy = false; }
+}
+
+function updateMetricPolling() {
+  clearInterval(state.metricPollTimer);
+  if (!pageHasMetricTiles()) return;
+  void refreshSystemMetrics();
+  state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 2500);
+}
+
+function appendButtonSizeEditor(container, button) {
+  const section = document.createElement('div');
+  section.className = 'button-size-editor';
+  const heading = document.createElement('div');
+  heading.className = 'field-label config-heading';
+  heading.textContent = t('buttonSize');
+  section.append(heading);
+  const current = buttonSize(button);
+  for (const dimension of ['width', 'height']) {
+    const label = document.createElement('label');
+    label.className = 'field-label';
+    label.textContent = t(dimension === 'width' ? 'buttonWidth' : 'buttonHeight');
+    const select = document.createElement('select');
+    select.className = 'text-input';
+    const maximum = dimension === 'width' ? 5 : 3;
+    for (let value = 1; value <= maximum; value += 1) {
+      const option = document.createElement('option');
+      option.value = String(value);
+      option.textContent = `${value} ${value === 1 ? t('gridCell') : t('gridCells')}`;
+      const candidate = { ...current, [dimension]: value };
+      option.disabled = !canPlaceButtonSize(currentPage(), state.selectedKey, candidate);
+      select.append(option);
+    }
+    select.value = String(current[dimension]);
+    select.addEventListener('change', () => {
+      const target = currentPage().buttons;
+      target[state.selectedKey] ||= { actionId: '', title: '', icon: '', config: {} };
+      const candidate = { ...buttonSize(target[state.selectedKey]), [dimension]: Number(select.value) };
+      if (!canPlaceButtonSize(currentPage(), state.selectedKey, candidate)) { renderEditor(); return; }
+      if (candidate.width === 1 && candidate.height === 1) delete target[state.selectedKey].size;
+      else target[state.selectedKey].size = candidate;
+      persistButtonAppearance(target[state.selectedKey]);
+      renderEditor();
+      updateMetricPolling();
+    });
+    label.append(select);
+    section.append(label);
+  }
+  const hint = document.createElement('small');
+  hint.className = 'image-hint';
+  hint.textContent = t('buttonSizeHint');
+  section.append(hint);
+  container.append(section);
+}
+
 function syncDeviceRuntime() {
+  const page = currentPage();
   const payload = {
     physicalActionsEnabled: state.physicalActionsEnabled,
-    buttons: (currentPage()?.buttons || []).map((button) => button ? { actionId: button.actionId, config: button.config || {} } : null)
+    buttons: Array.from({ length: 15 }, (_, cell) => {
+      const button = buttonAnchorAt(page, cell)?.button;
+      return button?.actionId && button.actionId !== 'system.metric' ? { actionId: button.actionId, config: button.config || {} } : null;
+    })
   };
   return fetch('/api/device/profile', {
     method: 'POST',
@@ -438,6 +629,7 @@ async function hydrateProfiles() {
     if (saved?.version === 1 && Array.isArray(saved.profiles) && saved.profiles.length
       && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10)) {
       state.profiles = saved.profiles;
+      state.profiles.forEach(normalizeProfileButtonSizes);
       state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
       state.profile = state.profiles[state.activeProfileIndex];
       if (saved.preferences?.language === 'es' || saved.preferences?.language === 'en') state.lang = saved.preferences.language;
@@ -457,6 +649,7 @@ async function hydrateProfiles() {
     const saved = await readStoredProfiles();
     if (Array.isArray(saved?.profiles) && saved.profiles.length && saved.profiles.every((profile) => profile?.pages?.length >= 1 && profile.pages.length <= 10)) {
       state.profiles = saved.profiles;
+      state.profiles.forEach(normalizeProfileButtonSizes);
       state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
       state.profile = state.profiles[state.activeProfileIndex];
       if (hostStoreAvailable) await saveProfile();
@@ -535,26 +728,41 @@ function renderGrid() {
   grid.replaceChildren();
   const buttons = currentPage()?.buttons || [];
   for (let i = 0; i < 15; i += 1) {
+    const resolved = buttonAnchorAt(currentPage(), i);
+    if (resolved && resolved.anchor !== i) continue;
     const button = buttons[i];
-    const action = button ? definition(button.actionId) : null;
+    const size = buttonSize(button);
+    const hasAction = Boolean(button?.actionId);
+    const action = hasAction ? definition(button.actionId) : null;
     const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+    const hasVisual = Boolean(hasAction || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || asset?.mimeType?.startsWith('image/') || size.width > 1 || size.height > 1);
     const el = document.createElement('button');
     el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
+    el.style.gridColumn = `${(i % 5) + 1} / span ${size.width}`;
+    el.style.gridRow = `${Math.floor(i / 5) + 1} / span ${size.height}`;
     const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
-    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (button ? t('unknownAction') : t('emptyKey'));
+    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
-    if (button) {
+    if (hasVisual) {
       const icon = asset?.mimeType?.startsWith('image/') ? document.createElement('img') : document.createElement('span');
       icon.className = asset?.mimeType?.startsWith('image/') ? 'key-image' : 'key-icon';
       if (icon instanceof HTMLImageElement) icon.src = `data:${asset.mimeType};base64,${asset.data}`;
-      else icon.textContent = action?.icon || '↺';
+      else icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
       const title = document.createElement('span');
       title.className = 'key-title';
-      title.textContent = button.title || (button.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button.legacy?.Name || button.actionId;
-      if (!action) el.classList.add('unknown-action');
-      el.append(icon, title);
+      title.textContent = button.actionId === 'system.metric' ? (button.title || t(`metric.${button.config?.metric || 'cpu'}`)) : button.title || (button.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button.legacy?.Name || button.actionId || '';
+      if (button.actionId === 'system.metric') {
+        el.classList.add('metric-key');
+        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[button.config?.metric] || '◉';
+        const value = document.createElement('span');
+        value.className = `metric-value${button.config?.metric === 'net' ? ' metric-net-value' : ''}`;
+        value.textContent = formatMetricValue(button.config?.metric || 'cpu');
+        el.append(icon, title, value);
+      } else el.append(icon);
+      if (hasAction && !action) el.classList.add('unknown-action');
+      if (button.actionId !== 'system.metric' && title.textContent) el.append(title);
     } else {
       const number = document.createElement('span');
       number.className = 'key-number';
@@ -618,7 +826,7 @@ function renderGrid() {
 function updateDeviceOutputButtons() {
   const connected = state.hidDevice?.native === true;
   const pageButton = document.querySelector('#sendPageImagesButton');
-  const configuredCount = (currentPage()?.buttons || []).filter(Boolean).length;
+  const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef).length;
   const sendImageButton = document.querySelector('#sendKeyImageButton');
   const testButton = document.querySelector('#testPendingKeysButton');
   const brightnessInput = document.querySelector('#deviceBrightness');
@@ -684,9 +892,9 @@ async function clearDeviceKeys() {
   }
 }
 
-function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false) {
+async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
-  if (asset?.mimeType?.startsWith('image/')) return asset;
+  if (asset?.mimeType?.startsWith('image/') && button?.actionId !== 'system.metric') return asset;
   const action = button ? definition(button.actionId) : null;
   const canvas = document.createElement('canvas');
   canvas.width = 300;
@@ -696,12 +904,47 @@ function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?
   context.fillStyle = '#171b22';
   context.fillRect(0, 0, 300, 300);
   if (blank) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  if (button?.actionId === 'system.metric') {
+    const metric = button.config?.metric || 'cpu';
+    const label = button.title || t(`metric.${metric}`);
+    if (asset?.mimeType?.startsWith('image/')) {
+      try {
+        const image = new Image();
+        image.src = `data:${asset.mimeType};base64,${asset.data}`;
+        await image.decode();
+        context.drawImage(image, 0, 0, 300, 300);
+      } catch { /* Fall back to the standard tile background if decoding fails. */ }
+      context.fillStyle = '#101318b8';
+      context.fillRect(12, 24, 276, metric === 'net' ? 254 : 210);
+    }
+    context.fillStyle = '#f1f4f8';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = 'bold 32px "Segoe UI", sans-serif';
+    context.fillText(label.slice(0, 12), 150, 65, 270);
+    context.font = 'bold 56px "Segoe UI", sans-serif';
+    context.fillStyle = '#8ee1b5';
+    context.fillText(formatMetricValue(metric), 150, 155, 270);
+    if (metric !== 'net') {
+      const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+      context.fillStyle = '#303944';
+      context.fillRect(38, 222, 224, 19);
+      context.fillStyle = '#53d493';
+      context.fillRect(38, 222, 224 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 19);
+    } else {
+      context.font = '20px "Segoe UI", sans-serif';
+      context.fillStyle = '#aeb7c4';
+      context.fillText(`↓ ${formatRate(state.metrics.down || 0)}`, 150, 218, 280);
+      context.fillText(`↑ ${formatRate(state.metrics.up || 0)}`, 150, 250, 280);
+    }
+    return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  }
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = '64px "Segoe UI Emoji", sans-serif';
-  context.fillText(action?.icon || String(physicalKey), 150, 95, 240);
-  const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || String(physicalKey)).trim();
+  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, 95, 240);
+  const title = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
   const lines = [];
   let line = '';
   for (const word of title.split(/\s+/)) {
@@ -725,15 +968,15 @@ function bytesToBase64(bytes) {
 }
 
 async function sendSelectedKeyImage() {
-  const physicalKey = state.selectedKey + 1;
   const button = currentButton();
   if (!state.hidDevice?.native) return;
-  if (!window.confirm(t('confirmSendKeyImage', { key: String(physicalKey) }))) return;
+  const keys = button ? physicalKeysForButton(currentPage(), state.selectedKey) : [state.selectedKey];
+  if (!window.confirm(t('confirmSendKeyImage', { count: String(keys.length) }))) return;
   state.deviceOutputBusy = true;
   updateDeviceOutputButtons();
   try {
-    await sendKeyImage(physicalKey, button, state.profile.legacy?.assets ?? null, !button);
-    showToast(t('imageSent', { key: String(physicalKey) }));
+    for (const key of keys) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, !button);
+    showToast(t('imageSent', { count: String(keys.length) }));
   } catch {
     showToast(t('imageSendFailed'));
   } finally {
@@ -743,7 +986,8 @@ async function sendSelectedKeyImage() {
 }
 
 async function sendKeyImage(physicalKey, button, profileAssets, blank = false) {
-  const jpeg = await encodeSs550KeyImage(keyFaceAsset(button, physicalKey, profileAssets, blank));
+  const face = await keyFaceAsset(button, physicalKey, profileAssets, blank);
+  const jpeg = await encodeSs550KeyImage(face);
   const response = await fetch('/api/device/image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -766,7 +1010,7 @@ async function sendCurrentPageImages(confirmBeforeSend = true) {
   }
   const assets = state.profile.legacy?.assets ?? null;
   const entries = Array.from({ length: 15 }, (_, index) => {
-    const button = currentPage()?.buttons?.[index] || null;
+    const button = buttonAnchorAt(currentPage(), index)?.button || null;
     return { button: button ? { ...button } : null, physicalKey: index + 1, assets, blank: !button };
   });
   const page = currentPage();
@@ -877,11 +1121,31 @@ function renderActions() {
 function renderEditor() {
   const editor = document.querySelector('#selectionEditor');
   const button = currentButton();
-  if (!button) {
-    editor.innerHTML = `<div class="editor-title">${t('selectedKey', { n: state.selectedKey + 1 })} · ${t('emptyKey')}</div><div class="editor-empty">${t('assignHint')}</div>`;
+  const editableButton = button || { actionId: '', title: '', icon: '', config: {} };
+  const hasAction = Boolean(editableButton.actionId);
+  const action = hasAction ? definition(editableButton.actionId) : null;
+  if (!hasAction) {
+    const heading = document.createElement('div');
+    heading.className = 'editor-title';
+    heading.textContent = `${t('selectedKey', { n: state.selectedKey + 1 })} · ${button ? t('keyAppearance') : t('emptyKey')}`;
+    const summary = document.createElement('div');
+    summary.className = 'editor-empty';
+    summary.textContent = t('assignHint');
+    editor.replaceChildren(heading, summary);
+    appendKeyTitleEditor(editor, editableButton);
+    appendKeyIconEditor(editor, editableButton);
+    appendButtonSizeEditor(editor, editableButton);
+    appendKeyImageEditor(editor, editableButton);
+    if (button) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'mini-button danger';
+      clear.textContent = t('clearKey');
+      clear.addEventListener('click', clearSelectedKey);
+      editor.append(clear);
+    }
     return;
   }
-  const action = definition(button.actionId);
   if (!action) {
     const heading = document.createElement('div');
     heading.className = 'editor-title';
@@ -890,25 +1154,19 @@ function renderEditor() {
     summary.className = 'editor-empty';
     summary.textContent = `${t('legacyActionId')}: ${button.legacy?.UUID || button.actionId}`;
     editor.replaceChildren(heading, summary);
+    appendKeyTitleEditor(editor, button);
+    appendKeyIconEditor(editor, button);
+    appendButtonSizeEditor(editor, button);
     appendKeyImageEditor(editor, button);
     appendLegacyDetails(editor, button);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'mini-button danger';
     remove.textContent = t('removeAction');
-    remove.addEventListener('click', clearSelectedKey);
+    remove.addEventListener('click', removeSelectedAction);
     editor.append(remove);
     return;
   }
-  const input = document.createElement('input');
-  input.className = 'text-input';
-  input.maxLength = 40;
-  input.value = button.title || '';
-  input.setAttribute('aria-label', t('actionTitle'));
-  const label = document.createElement('label');
-  label.className = 'field-label';
-  label.textContent = t('actionTitle');
-  label.append(input);
   const actions = document.createElement('div');
   actions.className = 'editor-actions';
   const kind = document.createElement('span');
@@ -918,7 +1176,7 @@ function renderEditor() {
   remove.type = 'button';
   remove.className = 'mini-button danger';
   remove.textContent = t('removeAction');
-  remove.addEventListener('click', clearSelectedKey);
+  remove.addEventListener('click', removeSelectedAction);
   if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
@@ -933,7 +1191,10 @@ function renderEditor() {
   const heading = document.createElement('div');
   heading.className = 'editor-title';
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
-  editor.append(heading, label, actions);
+  editor.append(heading, actions);
+  appendKeyTitleEditor(editor, button);
+  appendKeyIconEditor(editor, button);
+  appendButtonSizeEditor(editor, button);
   appendKeyImageEditor(editor, button);
   if (action.configSchema.length) {
     const section = document.createElement('div');
@@ -983,6 +1244,10 @@ function renderEditor() {
           button.config[field.key] = control.value;
         }
         saveProfile();
+        if (field.type === 'select') {
+          renderGrid();
+          updateMetricPolling();
+        }
       };
       control.addEventListener(field.type === 'select' ? 'change' : 'input', update);
       section.append(fieldLabel);
@@ -991,10 +1256,54 @@ function renderEditor() {
   }
   if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);
   appendLegacyDetails(editor, button);
+}
+
+function persistButtonAppearance(button) {
+  const page = currentPage();
+  if (!page) return;
+  const hasAction = Boolean(button.actionId);
+  const size = buttonSize(button);
+  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || size.width > 1 || size.height > 1);
+  page.buttons[state.selectedKey] = hasAction || hasAppearance ? button : null;
+  saveProfile();
+  renderGrid();
+}
+
+function appendKeyTitleEditor(container, button) {
+  const input = document.createElement('input');
+  input.className = 'text-input';
+  input.maxLength = 40;
+  input.value = button.title || '';
+  input.setAttribute('aria-label', t('actionTitle'));
+  const label = document.createElement('label');
+  label.className = 'field-label';
+  label.textContent = t('actionTitle');
+  label.append(input);
+  container.append(label);
   input.addEventListener('input', () => {
     button.title = input.value;
-    saveProfile();
-    renderGrid();
+    persistButtonAppearance(button);
+  });
+}
+
+function appendKeyIconEditor(container, button) {
+  const input = document.createElement('input');
+  input.className = 'text-input';
+  input.maxLength = 8;
+  input.value = button.icon || '';
+  input.placeholder = '★';
+  input.setAttribute('aria-label', t('customIcon'));
+  const label = document.createElement('label');
+  label.className = 'field-label';
+  label.textContent = t('customIcon');
+  label.append(input);
+  const hint = document.createElement('small');
+  hint.className = 'image-hint';
+  hint.textContent = t('customIconHint');
+  container.append(label, hint);
+  input.addEventListener('input', () => {
+    button.icon = input.value;
+    persistButtonAppearance(button);
   });
 }
 
@@ -1149,8 +1458,7 @@ function appendKeyImageEditor(container, button) {
     remove.textContent = t('removeKeyImage');
     remove.addEventListener('click', () => {
       delete button.imageRef;
-      saveProfile();
-      renderGrid();
+      persistButtonAppearance(button);
       renderEditor();
     });
     section.append(remove);
@@ -1178,8 +1486,7 @@ function appendKeyImageEditor(container, button) {
       state.profile.legacy.assets ||= {};
       state.profile.legacy.assets[ref] = { mimeType: selected.type, data, size: selected.size };
       button.imageRef = ref;
-      saveProfile();
-      renderGrid();
+      persistButtonAppearance(button);
       renderEditor();
       showToast(t('keyImageSaved'));
     } catch {
@@ -1235,6 +1542,7 @@ function renderAll() {
   renderCategories();
   renderActions();
   renderEditor();
+  updateMetricPolling();
 }
 
 function assignAction(actionId, keyIndex = state.selectedKey) {
@@ -1243,13 +1551,15 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   state.selectedKey = keyIndex;
   const previous = currentPage().buttons[keyIndex];
   currentPage().buttons[keyIndex] = {
-    actionId, title: '', config: structuredClone(action.config || {}),
+    actionId, title: previous?.title || '', icon: previous?.icon || '', config: structuredClone(action.config || {}),
     ...(previous?.legacy ? { legacy: previous.legacy, legacyActionId: previous.actionId } : {}),
-    ...(previous?.imageRef ? { imageRef: previous.imageRef } : {})
+    ...(previous?.imageRef ? { imageRef: previous.imageRef } : {}),
+    ...(previous?.size ? { size: previous.size } : {})
   };
   saveProfile();
   renderGrid();
   renderEditor();
+  updateMetricPolling();
   showToast(t('assigned'));
 }
 
@@ -1258,7 +1568,21 @@ function clearSelectedKey() {
   saveProfile();
   renderGrid();
   renderEditor();
+  updateMetricPolling();
   showToast(t('keyCleared'));
+}
+
+function removeSelectedAction() {
+  const button = currentButton();
+  if (!button?.actionId) return;
+  button.actionId = '';
+  button.config = {};
+  delete button.legacy;
+  delete button.legacyActionId;
+  persistButtonAppearance(button);
+  renderEditor();
+  updateMetricPolling();
+  showToast(t('actionRemoved'));
 }
 
 function addPage() {
@@ -1444,11 +1768,11 @@ function normalizeImportedProfile(profile) {
     name: String(page.name || '1').slice(0, 12),
     buttons: Array.from({ length: 15 }, (_, i) => {
       const button = page.buttons?.[i];
-      return button && typeof button.actionId === 'string'
-        ? { ...button, actionId: button.actionId, title: String(button.title || '').slice(0, 40), config: button.config || {} }
+      return button && typeof button === 'object'
+        ? { ...button, actionId: typeof button.actionId === 'string' ? button.actionId : '', title: String(button.title || '').slice(0, 40), icon: typeof button.icon === 'string' ? button.icon.slice(0, 8) : '', config: button.config && typeof button.config === 'object' ? button.config : {} }
         : null;
     })
-  }));
+  })).map((page) => { normalizePageButtonSizes(page); return page; });
   profile.activePage = Math.min(Math.max(0, Number(profile.activePage) || 0), profile.pages.length - 1);
   profile.name = String(profile.name || 'Perfil importado').slice(0, 48);
   return profile;
