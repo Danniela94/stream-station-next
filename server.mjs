@@ -25,6 +25,15 @@ const appStateFile = path.join(userDataRoot, 'Stream Station Next', 'app-state.j
 const appStateBackupFile = `${appStateFile}.bak`;
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
+const mediaVirtualKeys = Object.freeze({
+  'media.mute': 0xAD,
+  'media.volumeDown': 0xAE,
+  'media.volumeUp': 0xAF,
+  'media.previous': 0xB1,
+  'media.stop': 0xB2,
+  'media.playPause': 0xB3,
+  'media.next': 0xB0,
+});
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
 const pendingDeviceWrites = new Map();
@@ -500,7 +509,7 @@ async function executePhysicalAction(physicalKey) {
   const button = deviceProfileSnapshot.buttons[physicalKey - 1];
   const actionId = button?.actionId;
   const config = button?.config && typeof button.config === 'object' ? button.config : {};
-  if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action'].includes(actionId)) return;
+  if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
   try {
     await runConfiguredAction(actionId, config);
     broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
@@ -519,6 +528,12 @@ async function runConfiguredAction(actionId, config = {}, depth = 0) {
       await runConfiguredAction(step?.actionId, step?.config, depth + 1);
       if (delayAfterMs) await new Promise((resolve) => setTimeout(resolve, delayAfterMs));
     }
+    return;
+  }
+
+  if (Object.hasOwn(mediaVirtualKeys, actionId)) {
+    if (process.platform !== 'win32') throw new Error('unsupported_platform');
+    await runPowerShellMediaKey(mediaVirtualKeys[actionId]);
     return;
   }
 
@@ -607,6 +622,24 @@ function runPowerShellSendKeys(payload) {
   });
 }
 
+function runPowerShellMediaKey(virtualKey) {
+  if (process.platform !== 'win32') return Promise.reject(new Error('unsupported_platform'));
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextMediaKey{[DllImport("user32.dll")]public static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extraInfo);}\'; $key=[byte][int]$env:SSNEXT_MEDIA_VK; [SSNextMediaKey]::keybd_event($key,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 35; [SSNextMediaKey]::keybd_event($key,0,2,[UIntPtr]::Zero); exit 0 } catch { exit 1 }';
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
+      detached: false,
+      env: { ...process.env, SSNEXT_MEDIA_VK: String(virtualKey) },
+      stdio: 'ignore',
+      windowsHide: true,
+      shell: false
+    });
+    child.once('error', reject);
+    child.once('close', (code) => code === 0 ? resolve() : reject(new Error('media_key_failed')));
+  });
+}
+
 function parseShortcut(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 80 || /[\0\r\n]/.test(value)) return null;
   const parts = value.split('+').map((part) => part.trim().toUpperCase());
@@ -670,7 +703,7 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action'].includes(actionId)) {
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
@@ -787,7 +820,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action']);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
@@ -796,7 +829,7 @@ async function updateDeviceProfile(request, response) {
       if (actionId === 'multi.action') {
         const steps = config.steps;
         if (!Array.isArray(steps) || steps.length > 12) return null;
-        const supportedStepActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text']);
+        const supportedStepActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
         const safeSteps = steps.map((step) => ({
           actionId: supportedStepActions.has(step?.actionId) ? step.actionId : null,
           config: step?.config && typeof step.config === 'object' && !Array.isArray(step.config) ? step.config : {},

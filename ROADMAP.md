@@ -6,8 +6,8 @@
 - Estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde IndexedDB/localStorage, escritura atómica y respaldo del navegador; incluye perfiles, idioma ES/EN y preferencias.
 - Gestión de perfiles con selección explícita, renombrado y eliminación confirmada.
 - Importación/exportación de `.streamDockProfile`; preservación de acciones originales, recursos referenciados, PNG/JPEG/GIF visibles y `.mbg` guardados sin decodificar.
-- Prueba manual de abrir aplicaciones/archivos, URL, atajos, texto y acciones múltiples de hasta 12 pasos mediante ejecutores limitados, sin shell.
-- Las acciones Abrir, Sitio web, Atajo y Escribir texto se pueden ejecutar desde informes físicos con autorización en Ajustes; el servidor conserva la última página mientras siga activo, aunque se cierre la ventana del navegador.
+- Prueba manual de abrir aplicaciones/archivos, URL, atajos, texto, controles multimedia y acciones múltiples de hasta 12 pasos mediante ejecutores limitados, sin shell.
+- Las acciones Abrir, Sitio web, Atajo, Escribir texto y multimedia se pueden ejecutar desde informes físicos con autorización en Ajustes; el servidor conserva la última página mientras siga activo, aunque se cierre la ventana del navegador.
 - Envío manual de imagen a una tecla seleccionada o aplicación manual de las teclas configuradas de la página actual, ambos tras confirmación. En SS-550 real, las imágenes numeradas aparecieron en las 15 teclas físicas y todas siguieron registrando pulsaciones; el mapeo manual de salida está confirmado. La aplicación de página conserva las teclas vacías. El 6 de diciembre de 2026 se validó la sincronización automática de Next con solo la tecla 1 configurada: al cambiar de la página 1 a la 2, el usuario confirmó que la pantalla física cambió al icono del atajo de página 2; al volver a la página 1, confirmó que regresó la imagen de Acción múltiple. Las otras teclas conservaron los números de diagnóstico, como corresponde a las ranuras vacías. La preferencia quedó apagada y se eliminó la asignación temporal de página 2. Siguen pendientes las imágenes reales de perfil, el brillo y la limpieza.
 - Ajustes ahora ofrece brillo de 0–100 y borrado físico de las 15 teclas con confirmación; usa los comandos LIG y DIS/CLE de la referencia específica. El comportamiento y la persistencia de estos comandos aún no se han comprobado en el SS-550 real.
 - El host intenta reconectar tras fallos HID inesperados con espera exponencial entre 1 y 30 segundos; la desconexión manual y el cierre del servidor cancelan la reconexión. El ciclo no se ha probado físicamente.
@@ -22,7 +22,7 @@
 
 ## Expansión
 
-- Completar el ejecutor de acciones con permisos por tipo: Abrir, Sitio web, Atajo, Texto y secuencias múltiples están implementados; faltan multimedia, OBS, temporizador y plugins externos.
+- Completar el ejecutor de acciones con permisos por tipo: Abrir, Sitio web, Atajo, Texto, multimedia y secuencias múltiples están implementados; faltan OBS, temporizador y plugins externos.
 - Puente de compatibilidad para plugins Stream Dock existentes, aislado del núcleo.
 - API versionada para plugins nuevos, con configuración declarativa y archivos de idioma validados.
 - Copias de seguridad, recuperación y migraciones del esquema de perfiles.
