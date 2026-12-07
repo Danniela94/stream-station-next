@@ -224,13 +224,22 @@ function handleNativeDeviceEvent(event) {
     renderHidReports();
     return;
   }
-  if (event.event === 'status' && event.state === 'connected' && state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
-    state.physicalKeysDown.clear();
-    for (const key of event.pressedKeys) {
-      const physicalKey = Number(key);
-      if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+  if (event.event === 'status' && event.state === 'connected') {
+    if (!state.hidDevice?.native && event.device) {
+      state.hidDevice = { native: true, opened: true };
+      state.deviceError = '';
+      state.deviceErrorCode = '';
+      state.deviceIdentity = nativeDeviceIdentity(event.device);
+      localizePage();
     }
-    renderHidReports();
+    if (state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
+      state.physicalKeysDown.clear();
+      for (const key of event.pressedKeys) {
+        const physicalKey = Number(key);
+        if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+      }
+      renderHidReports();
+    }
     return;
   }
   if (event.event === 'status' && ['disconnected', 'reconnecting'].includes(event.state)) {
