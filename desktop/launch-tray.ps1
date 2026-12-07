@@ -285,6 +285,13 @@ if (-not $ready) {
   if ($ready -and -not $startedServer) { $ownsServer = $false }
 }
 Write-LauncherLog "Servidor preparado en $serverUrl; propio=$ownsServer; Node=$nodePath"
+try {
+  $connectHeaders = @{ Origin = $serverUrl }
+  $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
+  Write-LauncherLog "Lector HID solicitado al iniciar la bandeja; estado=$($connectResult.state)."
+} catch {
+  Write-LauncherLog "No se pudo iniciar el lector HID al abrir la bandeja: $($_.Exception.Message)"
+}
 
 $browserCandidates = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
