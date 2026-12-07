@@ -591,7 +591,33 @@ async function runConfiguredAction(actionId, config = {}, depth = 0) {
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid_url');
     const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
     await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
-  } else await launchDetached(target);
+  } else await launchWindowsOpenTarget(target);
+}
+
+function launchWindowsOpenTarget(target) {
+  if (process.platform !== 'win32') return launchDetached(target);
+  const extension = path.extname(target).toLowerCase();
+  if (['.cmd', '.bat'].includes(extension)) return launchWindowsScript(target);
+  if (extension === '.ps1') return launchWindowsPowerShellScript(target);
+  if (['.exe', '.com'].includes(extension)) return launchDetached(target);
+
+  // Start-Process uses Windows file associations for documents, shortcuts,
+  // and folders. Pass the configured path through the environment instead of
+  // interpolating it into a PowerShell command line.
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = '$ErrorActionPreference=\'Stop\'; try { Start-Process -FilePath $env:SSNEXT_TARGET -WorkingDirectory $env:SSNEXT_WORKING_DIRECTORY -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }';
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], {
+      cwd: process.cwd(),
+      env: { ...process.env, SSNEXT_TARGET: target, SSNEXT_WORKING_DIRECTORY: path.dirname(path.resolve(target)) },
+      stdio: 'ignore',
+      windowsHide: true,
+      shell: false
+    });
+    child.once('error', reject);
+    child.once('close', (code) => code === 0 ? resolve() : reject(new Error('open_target_failed')));
+  });
 }
 
 function launchDetached(file, args = []) {
@@ -624,6 +650,26 @@ function launchWindowsScript(file) {
       windowsHide: false,
       shell: false,
       windowsVerbatimArguments: true
+    });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+function launchWindowsPowerShellScript(file) {
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const target = path.resolve(file);
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-File', target], {
+      cwd: path.dirname(target),
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+      shell: false
     });
     child.once('error', reject);
     child.once('spawn', () => {

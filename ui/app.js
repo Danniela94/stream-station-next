@@ -1017,7 +1017,7 @@ function appendMultiActionEditor(container, button) {
     row.append(stepTitle, select);
 
     const fieldInfo = {
-      'system.open': { key: 'target', es: 'Aplicación, archivo o script', en: 'Application, file or script', placeholder: 'C:\\Ruta\\programa.exe o script.cmd' },
+      'system.open': { key: 'target', es: 'Aplicación, archivo o script', en: 'Application, file or script', placeholder: 'C:\\Ruta\\programa.exe, documento.pdf o script.cmd/.ps1' },
       'system.website': { key: 'url', es: 'Dirección web', en: 'Website address', placeholder: 'https://' },
       'system.hotkey': { key: 'shortcut', es: 'Combinación', en: 'Key combination', placeholder: 'Ctrl+Shift+S' },
       'system.text': { key: 'text', es: 'Texto para escribir', en: 'Text to type', placeholder: '' }
