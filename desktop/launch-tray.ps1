@@ -85,6 +85,7 @@ namespace StreamStationNext {
 Add-Type -TypeDefinition $windowControllerSource -Language CSharp
 
 $trayMutex = New-Object System.Threading.Mutex($false, 'Local\StreamStationNextTray')
+$openRequestEvent = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\StreamStationNextOpen')
 $ownsTrayMutex = $false
 try {
   $ownsTrayMutex = $trayMutex.WaitOne(0)
@@ -92,7 +93,13 @@ try {
   $ownsTrayMutex = $true
 }
 if (-not $ownsTrayMutex) {
-  try { $null = [StreamStationNext.WindowController]::ActivateExistingNextWindow() } catch { }
+  try {
+    if (-not [StreamStationNext.WindowController]::ActivateExistingNextWindow()) {
+      $null = $openRequestEvent.Set()
+      Write-LauncherLog 'Se pidió a la bandeja activa que vuelva a abrir la ventana.'
+    }
+  } catch { try { $null = $openRequestEvent.Set() } catch { } }
+  $openRequestEvent.Dispose()
   $trayMutex.Dispose()
   exit 0
 }
@@ -314,6 +321,10 @@ Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
+  if ($openRequestEvent.WaitOne(0)) {
+    Write-LauncherLog 'La bandeja recibió una solicitud para abrir la ventana.'
+    try { & $openAppWindow } catch { Write-LauncherLog "No se pudo reabrir la ventana: $($_.Exception.Message)" }
+  }
   if ($ownsServer -and $serverProcess.HasExited) {
     $statusItem.Text = 'Host local: detenido'
     $tray.Text = 'Stream Station Next · host detenido'
@@ -381,6 +392,7 @@ try {
   $tray.Visible = $false
   $statusTimer.Stop()
   $statusTimer.Dispose()
+  $openRequestEvent.Dispose()
   $tray.Dispose()
   $menu.Dispose()
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
