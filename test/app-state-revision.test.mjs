@@ -42,7 +42,7 @@ function appState(profileName) {
       pages: [{ name: '1', buttons: Array(15).fill(null) }]
     }],
     activeProfileIndex: 0,
-    preferences: { language: 'es', physicalActionsEnabled: false, autoApplyPageImages: true }
+    preferences: { language: 'es', physicalActionsEnabled: false }
   };
 }
 
