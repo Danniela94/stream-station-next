@@ -4,7 +4,7 @@
 
 - Cada tile admite un color de texto configurable desde «Diseño del tile». El ajuste se conserva en el perfil y se aplica a la vista previa y al render físico del SS-550; los valores de rendimiento, reloj y clima mantienen sus colores de acento mientras no se elija un color personalizado.
 
-- Los iconos de `icons/weather_solo/png` representan condiciones actuales y previstas en la vista y el SS-550. «Diseño del tile» permite ajustar por separado título, valor, detalle, ciudad, condición e icono; las opciones cambian según las partes visibles y las escalas se comparten con el render físico.
+- Los iconos SVG de `icons/weather_solo/svg` representan condiciones actuales y previstas en la vista y el SS-550. «Diseño del tile» permite ajustar por separado título, valor, detalle, ciudad, condición e icono; las opciones cambian según las partes visibles y las escalas se comparten con el render físico.
 
 - El clima ofrece lecturas de condiciones actuales, máximas/mínimas y probabilidad de lluvia, sensación térmica e índice UV. La vista de pronóstico permite seleccionar cualquier día de los próximos siete; los mismos datos y la etiqueta del día se renderizan en el editor y el SS-550. El color Automático sigue la condición prevista.
 

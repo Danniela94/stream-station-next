@@ -538,7 +538,7 @@ function weatherIconName(code, isDay = true, windSpeed = null) {
 function weatherIconSrc(weather, button) {
   const day = weatherSelectedDay(weather, button);
   const name = weatherIconName(day?.code ?? weather?.code, day ? true : weather?.isDay !== false, day?.windSpeed ?? weather?.windSpeed);
-  return `/icons/weather_solo/png/${name}.png`;
+  return `/icons/weather_solo/svg/${name}.svg`;
 }
 
 function weatherCodeAccent(code) {
