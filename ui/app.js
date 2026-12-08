@@ -30,7 +30,7 @@ const words = {
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 borra el arte retenido y aplica la página activa. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
-    selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextSize: 'Tamaño del texto', tileTextSizeHint: 'Ajusta el texto y los datos en tiles de 1×1.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
+    selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tileTextSize: 'Tamaño del texto', tileTextSizeHint: 'Ajusta el texto y los datos en tiles de 1×1.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
     deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
@@ -62,7 +62,7 @@ const words = {
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 clears retained key art and applies the active page. When enabled, edits and page changes also sync automatically.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
-    selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextSize: 'Text size', tileTextSizeHint: 'Scales labels and data on 1×1 tiles.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
+    selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tileTextSize: 'Text size', tileTextSizeHint: 'Scales labels and data on 1×1 tiles.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
     deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
@@ -315,6 +315,11 @@ function tileAccentColor(button) {
     return ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[button.config?.metric || 'cpu'] || '#59d895';
   }
   return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
+}
+
+function tileTextColor(button) {
+  const color = typeof button?.textColor === 'string' ? button.textColor.trim() : '';
+  return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
 }
 
 function buttonHasAssignedContent(button) {
@@ -1511,6 +1516,7 @@ function renderGrid() {
     el.style.setProperty('--key-icon-size', `${Math.min(100, 50 + 12 * (visualScale - 1))}px`);
     const titleSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
     el.style.setProperty('--key-title-size', `${(titleSize / 2.2).toFixed(1)}px`);
+    if (tileTextColor(button)) el.style.setProperty('--tile-text-color', tileTextColor(button));
     el.style.setProperty('--tile-content-scale', (titleSize / 22).toFixed(3));
     el.style.setProperty('--tile-icon-size', `${Math.min(44, 30 + 6 * (visualScale - 1))}px`);
     el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
@@ -1838,6 +1844,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
   const faceTitle = buttonDeckDisplayText(button).trim();
+  const faceTextColor = tileTextColor(button);
   const faceTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
   const scaledFont = (pixels) => Math.round(pixels * faceTextSize / 22);
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
@@ -1903,11 +1910,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       if (label) {
-        context.fillStyle = '#cbd4e2';
+        context.fillStyle = faceTextColor || '#cbd4e2';
         context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
         context.fillText(label.slice(0, 22), 150, 62, 270);
       }
-      context.fillStyle = accent;
+      context.fillStyle = faceTextColor || accent;
       if (metric === 'net') {
         context.font = `bold ${scaledFont(32)}px "Segoe UI", sans-serif`;
         context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 139, 270);
@@ -1918,7 +1925,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         context.fillText(formatMetricValue(metric), 150, label ? 155 : 145, 270);
       }
       if (imageTitle) {
-        context.fillStyle = '#e6ebf2';
+        context.fillStyle = faceTextColor || '#e6ebf2';
         context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
       }
@@ -1930,7 +1937,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const centerX = 150; const centerY = 152; const radius = 76;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillStyle = '#f1f4f8';
+      context.fillStyle = faceTextColor || '#f1f4f8';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 43, 270);
       context.lineWidth = 16;
@@ -1939,11 +1946,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.beginPath(); context.arc(centerX, centerY, radius, -Math.PI / 2, Math.PI * 1.5); context.stroke();
       context.strokeStyle = accent;
       context.beginPath(); context.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * progress / 100)); context.stroke();
-      context.fillStyle = accent;
+      context.fillStyle = faceTextColor || accent;
       context.font = `bold ${scaledFont(54)}px "Segoe UI", sans-serif`;
       context.fillText(formatMetricValue(metric), centerX, centerY, 132);
       if (imageTitle) {
-        context.fillStyle = '#e6ebf2';
+        context.fillStyle = faceTextColor || '#e6ebf2';
         context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
@@ -1956,10 +1963,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.font = 'bold 27px "Segoe UI", sans-serif';
       context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
     }
-    context.fillStyle = '#f1f4f8';
+    context.fillStyle = faceTextColor || '#f1f4f8';
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 16), 67, 42, 205);
-    context.fillStyle = accent;
+    context.fillStyle = faceTextColor || accent;
     context.font = `bold ${scaledFont(58)}px "Segoe UI", sans-serif`;
     if (metric === 'net') {
       const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
@@ -1968,7 +1975,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillText('↓', 26, 137);
       context.font = `bold ${scaledFont(37)}px "Segoe UI", sans-serif`;
       context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 72, 137, 205);
-      context.fillStyle = '#bac4d1';
+      context.fillStyle = faceTextColor || '#bac4d1';
       context.font = `bold ${scaledFont(28)}px "Segoe UI", sans-serif`;
       context.fillText('↑', 27, 202);
       context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 72, 202, 205);
@@ -1986,7 +1993,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     if (imageTitle) {
       context.textAlign = 'center';
-      context.fillStyle = '#e6ebf2';
+      context.fillStyle = faceTextColor || '#e6ebf2';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
@@ -2003,7 +2010,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const centerX = 150; const centerY = 156; const radius = 69;
       const accent = tileAccentColor(button);
       context.textAlign = 'center'; context.textBaseline = 'middle';
-      context.fillStyle = '#f1f4f8';
+      context.fillStyle = faceTextColor || '#f1f4f8';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 39, 270);
       context.fillStyle = '#090d16'; context.strokeStyle = accent; context.lineWidth = 5;
@@ -2029,28 +2036,29 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         context.fillText(parts.zone.slice(0, 24), 150, 246, 270);
       }
       if (imageTitle) {
-        context.fillStyle = '#e6ebf2'; context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.fillStyle = faceTextColor || '#e6ebf2';
+        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
     }
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#f1f4f8';
+    context.fillStyle = faceTextColor || '#f1f4f8';
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 22), 150, 82, 270);
-    context.fillStyle = tileAccentColor(button);
+    context.fillStyle = faceTextColor || tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = displayMode === 'date' ? `bold ${scaledFont(43)}px "Segoe UI", sans-serif` : `bold ${scaledFont(hourFormat === '12h' ? 57 : 69)}px "Segoe UI", sans-serif`;
     const showZone = button.config?.showZone === true && displayMode === 'time';
     context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
     if (button.config?.showZone === true && displayMode === 'time') {
-      context.fillStyle = '#aab6c6';
+      context.fillStyle = faceTextColor || '#aab6c6';
       context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
       context.fillText(parts.zone.slice(0, 24), 150, 224, 270);
     }
     if (imageTitle) {
-      context.fillStyle = '#e6ebf2';
+      context.fillStyle = faceTextColor || '#e6ebf2';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
@@ -2064,25 +2072,26 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const iconLayout = button.config?.layout === 'icon';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = tileAccentColor(button);
+    context.fillStyle = faceTextColor || tileAccentColor(button);
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 35 : 54, 270);
     if (iconLayout) {
       context.font = `bold ${scaledFont(48)}px "Segoe UI Emoji", sans-serif`;
       context.fillText(weatherCodeSymbol(weather?.code), 150, 95, 100);
     }
-    context.fillStyle = tileAccentColor(button);
+    context.fillStyle = faceTextColor || tileAccentColor(button);
     context.font = `bold ${scaledFont(iconLayout ? 57 : 76)}px "Segoe UI", sans-serif`;
     context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 162 : 142, 260);
-    context.fillStyle = '#c5d2e2';
+    context.fillStyle = faceTextColor || '#c5d2e2';
     context.font = `bold ${scaledFont(iconLayout ? 18 : 23)}px "Segoe UI", sans-serif`;
     context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, iconLayout ? 220 : 205, 270);
     if (!compact && !iconLayout) {
-      context.fillStyle = '#91a2b7';
+      context.fillStyle = faceTextColor || '#91a2b7';
       context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
       context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
     }
     if (imageTitle) {
+      context.fillStyle = faceTextColor || '#e6ebf2';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(title.slice(0, 24), 150, 270, 270);
     }
@@ -2105,7 +2114,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   }
   if (line) lines.push(line);
   context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
-  context.fillStyle = '#e6ebf2';
+  context.fillStyle = faceTextColor || '#e6ebf2';
   if (asset?.mimeType?.startsWith('image/')) {
     context.fillText(lines.join(' ').slice(0, 22), 150, 264, 270);
   } else {
@@ -2305,6 +2314,7 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     tileAnchor,
     blank,
     buttonDeckDisplayText(button),
+    tileTextColor(button),
     button?.icon || '',
     JSON.stringify(normalizeTileBackground(button?.background)),
     button?.textSize || 22,
@@ -2704,12 +2714,35 @@ function appendTileDesignEditor(container, button, open = false) {
   const action = button.actionId ? definition(button.actionId) : null;
   const accentField = action?.configSchema?.find((field) => field.key === 'accentColor');
   if (accentField) appendTileAccentEditor(controls, button, accentField, action.config?.accentColor);
+  appendTileTextColorEditor(controls, button);
   appendKeyTitleEditor(controls, button);
   appendKeyImageEditor(controls, button);
   appendTextSizeEditor(controls, button);
   appendButtonSizeEditor(controls, button);
   details.append(controls);
   container.append(details);
+}
+
+function appendTileTextColorEditor(container, button) {
+  const label = document.createElement('label');
+  label.className = 'field-label tile-text-color-editor';
+  label.textContent = t('tileTextColor');
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.className = 'tile-text-color-picker';
+  input.value = tileTextColor(button) || '#e6ebf2';
+  input.setAttribute('aria-label', t('tileTextColor'));
+  label.append(input);
+  container.append(label);
+  input.addEventListener('input', () => {
+    button.textColor = input.value.toLowerCase();
+    const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
+    if (tile) tile.style.setProperty('--tile-text-color', button.textColor);
+  });
+  input.addEventListener('change', () => {
+    button.textColor = input.value.toLowerCase();
+    persistButtonAppearance(button);
+  });
 }
 
 function appendTileAccentEditor(container, button, field, defaultValue) {
@@ -2817,7 +2850,7 @@ function persistButtonAppearance(button) {
   if (!page) return;
   const hasAction = Boolean(button.actionId);
   const size = buttonSize(button);
-  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || normalizeTileBackground(button.background) || size.width > 1 || size.height > 1);
+  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || tileTextColor(button) || normalizeTileBackground(button.background) || size.width > 1 || size.height > 1);
   page.buttons[state.selectedKey] = hasAction || hasAppearance ? button : null;
   saveProfile();
   renderGrid();
