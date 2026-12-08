@@ -711,6 +711,11 @@ function updateDynamicTileDisplays() {
       const metric = button.config?.metric || 'cpu';
       const value = tile.querySelector('.metric-value');
       if (value) value.textContent = formatMetricValue(metric);
+      const ring = tile.querySelector('.metric-ring');
+      if (ring) {
+        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+        ring.style.setProperty('--metric-progress', `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`);
+      }
       const fill = tile.querySelector('.metric-meter > span');
       if (fill) {
         const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
@@ -1488,7 +1493,10 @@ function renderGrid() {
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
-        if (button.config?.presentation === 'compact') el.classList.add('metric-compact');
+        const presentation = button.config?.presentation || 'dashboard';
+        const ringPresentation = presentation === 'ring' && metric !== 'net';
+        if (presentation === 'compact') el.classList.add('metric-compact');
+        if (ringPresentation) el.classList.add('metric-ring-layout');
         icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
@@ -1497,18 +1505,26 @@ function renderGrid() {
         const value = document.createElement('span');
         value.className = `metric-value${metric === 'net' ? ' metric-net-value' : ''}`;
         value.textContent = formatMetricValue(metric);
+        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
         content.classList.add('tile-content');
-        if (!hasImage) content.append(icon);
         if (tileLabel.textContent) content.append(tileLabel);
-        content.append(value);
-        if (metric !== 'net') {
-          const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
-          const meter = document.createElement('span');
-          meter.className = 'metric-meter';
-          const fill = document.createElement('span');
-          fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
-          meter.append(fill);
-          content.append(meter);
+        if (ringPresentation) {
+          const ring = document.createElement('span');
+          ring.className = 'metric-ring';
+          ring.style.setProperty('--metric-progress', `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`);
+          ring.append(value);
+          content.append(ring);
+        } else {
+          if (!hasImage) content.append(icon);
+          content.append(value);
+          if (metric !== 'net') {
+            const meter = document.createElement('span');
+            meter.className = 'metric-meter';
+            const fill = document.createElement('span');
+            fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
+            meter.append(fill);
+            content.append(meter);
+          }
         }
       } else if (clockTile) {
         el.classList.add('clock-key');
@@ -1805,6 +1821,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const compact = button.config?.presentation === 'compact';
+    const ringPresentation = button.config?.presentation === 'ring' && metric !== 'net';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
@@ -1832,6 +1849,36 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         context.fillStyle = '#e6ebf2';
         context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
+      }
+      return canvas;
+    }
+    if (ringPresentation) {
+      const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+      const progress = Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0));
+      const centerX = 150; const centerY = 152; const radius = 76;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = '#f1f4f8';
+      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      if (label) context.fillText(label.slice(0, 22), 150, 43, 270);
+      context.lineWidth = 16;
+      context.lineCap = 'round';
+      context.strokeStyle = '#ffffff20';
+      context.beginPath(); context.arc(centerX, centerY, radius, -Math.PI / 2, Math.PI * 1.5); context.stroke();
+      context.strokeStyle = accent;
+      context.beginPath(); context.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * progress / 100)); context.stroke();
+      context.fillStyle = accent;
+      context.font = `bold ${scaledFont(54)}px "Segoe UI", sans-serif`;
+      context.fillText(formatMetricValue(metric), centerX, centerY, 132);
+      if (metric === 'ram' && state.metrics.ram) {
+        context.fillStyle = '#bac4d1';
+        context.font = `${scaledFont(17)}px "Segoe UI", sans-serif`;
+        context.fillText(`${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`, 150, 253, 260);
+      }
+      if (imageTitle) {
+        context.fillStyle = '#e6ebf2';
+        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
     }
@@ -2418,6 +2465,7 @@ function renderEditor() {
           const choice = document.createElement('option');
           choice.value = option.value;
           choice.textContent = option.label[state.lang];
+          if (button.actionId === 'system.metric' && field.key === 'presentation' && option.value === 'ring' && button.config?.metric === 'net') choice.disabled = true;
           control.append(choice);
         }
       } else if (field.type === 'profile-page') {
@@ -2512,10 +2560,14 @@ function renderEditor() {
         } else {
           button.config[field.key] = control.value;
         }
+        if (button.actionId === 'system.metric' && field.key === 'metric' && control.value === 'net' && button.config.presentation === 'ring') {
+          button.config.presentation = 'dashboard';
+        }
         saveProfile();
         if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
         if (button.actionId === 'system.weather' && field.key === 'city') { renderGrid(); updateMetricPolling(); }
         if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
+        else if (button.actionId === 'system.metric' && field.key === 'metric') { renderEditor(); renderGrid(); updateMetricPolling(); }
         else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
           renderGrid();
           updateMetricPolling();

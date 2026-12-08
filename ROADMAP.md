@@ -74,6 +74,7 @@
 ## Funciones solicitadas en diciembre de 2026
 
 - Se añadió la selección de aplicaciones desde accesos directos del menú Inicio, captura de atajos, una acción alternante por tecla y un tile meteorológico con datos actuales de Open-Meteo.
+- Al comparar los patrones de Stream Deck (carpetas, acciones fijadas y complementos de monitorización), Next ya cubría páginas y favoritos; para ampliar la presentación del sistema se añadió una vista circular de CPU/GPU/RAM, con el mismo porcentaje y color en la cuadrícula y el SS-550. El medidor de red mantiene panel/compacto porque sus tasas no son porcentajes. Referencias: [carpetas de Stream Deck](https://help.elgato.com/hc/en-us/articles/360027957912-Elgato-Stream-Deck-Using-Folders) y [Core System Monitor](https://marketplace.elgato.com/product/core-system-monitor-83ea2c4b-5a68-48b8-ab9e-e94033f521b6). La sintaxis y la suite existente se comprobarán antes de publicar; falta la revisión visual en la app y la prueba física del anillo.
 - Las secuencias múltiples se editan en un modal con bloques conectados, esperas de hasta 60 segundos y condición por existencia de archivo con una acción por rama.
 - Se recuperó el slider global de brillo y el tile de apagado usa el comando de brillo cero del SS-550. Ambos requieren confirmación visual en el hardware; el usuario informó anteriormente que el brillo no cambió con este protocolo.
 - Se cambió el lanzamiento de `.exe` para delegarlo en `Start-Process` y abrir la ventana en el escritorio interactivo. Falta confirmarlo nuevamente con Notepad tras reiniciar el host.
