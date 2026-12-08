@@ -1220,7 +1220,6 @@ function isValidAppState(value) {
       value.preferences && typeof value.preferences === 'object' && !Array.isArray(value.preferences)
       && ['es', 'en'].includes(value.preferences.language)
       && typeof value.preferences.physicalActionsEnabled === 'boolean'
-      && typeof value.preferences.autoApplyPageImages === 'boolean'
     ));
 }
 
