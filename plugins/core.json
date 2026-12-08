@@ -102,4 +102,3 @@
     { "id": "legacy.action", "name": { "es": "Acción importada", "en": "Imported action" }, "category": { "es": "Compatibilidad", "en": "Compatibility" }, "icon": "↺", "kind": "legacy", "config": {} }
   ]
 }
-
