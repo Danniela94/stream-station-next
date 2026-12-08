@@ -138,6 +138,7 @@ const state = {
   hidReportCount: 0,
   hidReports: [],
   physicalKeysDown: new Set(),
+  physicalImageCache: new Map(),
   deviceOutputBusy: false,
   deviceStatusBusy: false,
   pageImagesPending: false,
@@ -398,7 +399,7 @@ async function sendMetricKeyImages() {
       button,
       profileAssets: state.profile.legacy?.assets ?? null,
       tileAnchor: anchor,
-    })));
+    })), { changedOnly: true });
     state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
   finally {
@@ -561,6 +562,7 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'connected') {
     const wasConnected = state.hidDevice?.native === true;
+    if (!wasConnected) state.physicalImageCache.clear();
     state.hidDevice = { native: true, opened: true };
     state.deviceError = '';
     state.deviceErrorCode = '';
@@ -585,6 +587,7 @@ function handleNativeDeviceEvent(event) {
   if (event.event === 'status') {
     if (event.state === 'connected') {
       if (!state.hidDevice?.native && event.device) {
+        state.physicalImageCache.clear();
         state.hidDevice = { native: true, opened: true };
         state.deviceError = '';
         state.deviceErrorCode = '';
@@ -611,6 +614,7 @@ function handleNativeDeviceEvent(event) {
       state.deviceErrorCode = String(event.errorCode || '');
     }
     if (['disconnected', 'reconnecting', 'starting', 'stopping', 'error'].includes(event.state)) {
+      state.physicalImageCache.clear();
       if (state.hidDevice?.native) {
         state.hidDevice = null;
         state.deviceIdentity = null;
@@ -629,6 +633,7 @@ function handleNativeDeviceEvent(event) {
     state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
     state.deviceErrorCode = String(event.errorCode || '');
     if (state.hidDevice?.native) {
+      state.physicalImageCache.clear();
       state.hidDevice = null;
       state.deviceIdentity = null;
       state.physicalKeysDown.clear();
@@ -1190,6 +1195,7 @@ async function clearDeviceKeys() {
   updateDeviceOutputButtons();
   try {
     await postDeviceCommand('/api/device/clear', { confirmed: true });
+    state.physicalImageCache.clear();
     showToast(t('deviceCleared'));
   } catch {
     showToast(t('deviceCommandFailed'));
@@ -1382,6 +1388,7 @@ async function sendKeyImage(physicalKey, button, profileAssets, blank = false, t
     error.physicalKey = physicalKey;
     throw error;
   }
+  state.physicalImageCache.set(physicalKey, image.jpegBase64);
   return result;
 }
 
@@ -1405,20 +1412,29 @@ async function prepareKeyImageBatch(entries) {
   return images;
 }
 
-async function sendKeyImageBatch(entries, clearBeforeSync = false) {
+async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly = false } = {}) {
   const images = await prepareKeyImageBatch(entries);
+  const changedImages = changedOnly && !clearBeforeSync
+    ? images.filter((image) => state.physicalImageCache.get(image.physicalKey) !== image.jpegBase64)
+    : images;
+  if (!changedImages.length) return { sent: 0, total: 0, skipped: images.length, physicalKeys: [] };
+  if (clearBeforeSync) state.physicalImageCache.clear();
   const response = await fetch('/api/device/images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ images, ...(clearBeforeSync ? { clearBeforeSync: true } : {}) })
+    body: JSON.stringify({ images: changedImages, ...(clearBeforeSync ? { clearBeforeSync: true } : {}) })
   });
   const result = await response.json();
   if (!response.ok) {
+    if (!clearBeforeSync && Number.isInteger(result.sent) && result.sent > 0) {
+      changedImages.slice(0, result.sent).forEach((image) => state.physicalImageCache.set(image.physicalKey, image.jpegBase64));
+    }
     const error = new Error(result.error || 'image_send_failed');
-    Object.assign(error, result);
+    Object.assign(error, result, { batchTotal: changedImages.length, batchSent: Number.isInteger(result.sent) ? result.sent : 0 });
     throw error;
   }
-  return result;
+  changedImages.forEach((image) => state.physicalImageCache.set(image.physicalKey, image.jpegBase64));
+  return { ...result, sent: changedImages.length, total: changedImages.length, skipped: images.length - changedImages.length };
 }
 
 async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync = false) {
@@ -1442,17 +1458,18 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
+    const result = await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
       button, physicalKey, tileAnchor, profileAssets, blank,
-    })), clearBeforeSync);
-    sent = entries.length;
-    showToast(t('pageImagesSent', { count: String(sent) }));
+    })), { clearBeforeSync, changedOnly: !confirmBeforeSend && !clearBeforeSync });
+    sent = result.sent;
+    if (confirmBeforeSend || sent > 0 || clearBeforeSync) showToast(t('pageImagesSent', { count: String(sent) }));
   } catch (error) {
-    sent = Number.isInteger(error?.sent) ? error.sent : sent;
+    sent = Number.isInteger(error?.batchSent) ? error.batchSent : (Number.isInteger(error?.sent) ? error.sent : sent);
     failedKey = Number.isInteger(error?.failedKey) && error.failedKey > 0
       ? error.failedKey
       : entries[Math.min(sent, entries.length - 1)].physicalKey;
-    showToast(t('pageImagesPartial', { sent: String(sent), total: String(entries.length), key: String(failedKey) }));
+    const total = Number.isInteger(error?.batchTotal) && error.batchTotal > 0 ? error.batchTotal : entries.length;
+    showToast(t('pageImagesPartial', { sent: String(sent), total: String(total), key: String(failedKey) }));
   } finally {
     state.deviceOutputBusy = false;
     updateDeviceOutputButtons();
