@@ -447,6 +447,14 @@ button{
 .clock-date-value{letter-spacing:-.03em}
 .clock-zone{font-size:calc(9px * var(--tile-content-scale,1));color:#aab6c6;letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .clock-show-zone .clock-content{justify-content:center}
+.clock-analog-layout .clock-content{align-items:center;justify-content:center;gap:5px}
+.clock-analog-layout .clock-value{display:none}
+.clock-dial{position:relative;display:block;width:var(--clock-dial-size,54px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--tile-accent) 76%,#ffffff);border-radius:50%;background:radial-gradient(circle at 50% 50%,#111a27 0 66%,#0a111b 68%);box-shadow:0 0 16px color-mix(in srgb,var(--tile-accent) 30%,transparent),inset 0 0 0 4px #ffffff08}
+.clock-dial::before{position:absolute;inset:5%;content:"";border-radius:50%;background:radial-gradient(circle at 50% 4%,#e7f2ff 0 1.5px,transparent 2px),radial-gradient(circle at 96% 50%,#e7f2ff 0 1.5px,transparent 2px),radial-gradient(circle at 50% 96%,#e7f2ff 0 1.5px,transparent 2px),radial-gradient(circle at 4% 50%,#e7f2ff 0 1.5px,transparent 2px)}
+.clock-hour-hand,.clock-minute-hand{position:absolute;left:50%;bottom:50%;z-index:1;display:block;border-radius:99px;transform:translateX(-50%) rotate(var(--clock-hour-angle,0deg));transform-origin:50% 100%}
+.clock-hour-hand{width:3px;height:27%;background:#edf5ff}
+.clock-minute-hand{width:2px;height:40%;background:var(--tile-accent);transform:translateX(-50%) rotate(var(--clock-minute-angle,0deg))}
+.clock-center-dot{position:absolute;left:50%;top:50%;z-index:2;width:6px;height:6px;border-radius:50%;background:var(--tile-accent);transform:translate(-50%,-50%);box-shadow:0 0 8px var(--tile-accent)}
 .resized-key .key-content:not(.tile-content){gap:clamp(5px,1.5vw,14px)}
 .resized-key .key-title,.resized-key .tile-label{display:none}
 .empty-plus{
@@ -1251,6 +1259,12 @@ button{
 .weather-city{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aab6c6;font-size:calc(9px * var(--tile-content-scale,1));text-align:center}
 .weather-compact .weather-condition{display:none}
 .weather-compact .weather-value{font-size:calc(clamp(29px,5.7vw,48px) * var(--tile-content-scale,1))}
+.weather-symbol{display:none;font-size:22px;line-height:1;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tile-accent) 38%,transparent))}
+.weather-icon-layout .weather-content{justify-content:center;gap:3px}
+.weather-icon-layout .weather-symbol{display:block}
+.weather-icon-layout .weather-value{font-size:calc(clamp(20px,4vw,30px) * var(--tile-content-scale,1))}
+.weather-icon-layout .weather-city{font-size:calc(8px * var(--tile-content-scale,1))}
+.weather-icon-layout .weather-condition{display:none}
 .switch-task-card{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,var(--accent))}.switch-task-card .field-label{margin-top:10px}
 .workflow-dialog{width:min(1160px,96vw);max-height:90vh;overflow:auto}
 .workflow-open-button{width:100%;margin-top:14px}

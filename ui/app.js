@@ -507,6 +507,18 @@ function weatherCodeLabel(code) {
   return state.lang === 'es' ? 'Clima' : 'Weather';
 }
 
+function weatherCodeSymbol(code) {
+  if (code === 0) return '☀️';
+  if ([1, 2].includes(code)) return '🌤️';
+  if (code === 3) return '☁️';
+  if ([45, 48].includes(code)) return '🌫️';
+  if ([51, 53, 55, 56, 57].includes(code)) return '🌦️';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '🌧️';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return '❄️';
+  if ([95, 96, 99].includes(code)) return '⛈️';
+  return '🌡️';
+}
+
 function weatherTemperature(weather, button) {
   if (!Number.isFinite(weather?.temperature)) return '—°';
   const fahrenheit = button?.config?.temperatureUnit === 'fahrenheit';
@@ -563,6 +575,9 @@ function clockParts(button, now = new Date()) {
     const locale = state.lang === 'es' ? 'es' : 'en';
     const hourFormat = button?.config?.hourFormat === false || button?.config?.hourFormat === '12h' ? '12h' : '24h';
     const time = new Intl.DateTimeFormat(locale, { timeZone, hour: hourFormat === '12h' ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: hourFormat === '12h' ? 'h12' : 'h23' }).format(now);
+    const clockValues = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((part) => [part.type, part.value]));
+    const clockHour = Number(clockValues.hour) % 24;
+    const clockMinute = Number(clockValues.minute);
     const dateFormat = button?.config?.dateFormat || 'short';
     const date = dateFormat === 'iso'
       ? (() => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now); const values = Object.fromEntries(parts.map((part) => [part.type, part.value])); return `${values.year}-${values.month}-${values.day}`; })()
@@ -573,9 +588,9 @@ function clockParts(button, now = new Date()) {
     const zone = configured === 'local'
       ? t('clockLocal')
       : new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value || configured.split('/').at(-1).replaceAll('_', ' ');
-    return { time, date, zone, minute: `${configured}:${hourFormat}:${button?.config?.showDate || button?.config?.displayMode === 'date'}:${dateFormat}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
+    return { time, date, zone, clockHour, clockMinute, minute: `${configured}:${hourFormat}:${button?.config?.showDate || button?.config?.displayMode === 'date'}:${dateFormat}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
   } catch {
-    return { time: '—:—', date: t('clockInvalidZone'), zone: configured, minute: `${configured}:invalid` };
+    return { time: '—:—', date: t('clockInvalidZone'), zone: configured, clockHour: 0, clockMinute: 0, minute: `${configured}:invalid` };
   }
 }
 
@@ -723,14 +738,20 @@ function updateDynamicTileDisplays() {
       }
     } else if (button.actionId === 'system.clock') {
       const value = tile.querySelector('.clock-value');
-      if (!value) return;
       const parts = clockParts(button);
       const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
-      value.textContent = isDate ? parts.date : parts.time;
+      if (value) value.textContent = isDate ? parts.date : parts.time;
+      const dial = tile.querySelector('.clock-dial');
+      if (dial) {
+        dial.style.setProperty('--clock-hour-angle', `${((parts.clockHour % 12) + parts.clockMinute / 60) * 30}deg`);
+        dial.style.setProperty('--clock-minute-angle', `${parts.clockMinute * 6}deg`);
+      }
       const zone = tile.querySelector('.clock-zone');
       if (zone) zone.textContent = parts.zone;
     } else if (button.actionId === 'system.weather') {
       const weather = state.weather.get(String(button.config?.city || '').trim());
+      const symbol = tile.querySelector('.weather-symbol');
+      if (symbol) symbol.textContent = weatherCodeSymbol(weather?.code);
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
       if (value) value.textContent = weatherTemperature(weather, button);
@@ -738,6 +759,7 @@ function updateDynamicTileDisplays() {
       const city = tile.querySelector('.weather-city');
       if (city) city.textContent = weather?.city || String(button.config?.city || '');
       tile.classList.toggle('weather-compact', button.config?.layout === 'compact');
+      tile.classList.toggle('weather-icon-layout', button.config?.layout === 'icon');
     }
   });
 }
@@ -1459,6 +1481,7 @@ function renderGrid() {
     if (metricTile || clockTile || weatherTile) el.style.setProperty('--tile-accent', tileAccentColor(button));
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
+    el.style.setProperty('--clock-dial-size', `${Math.min(92, 54 + 12 * (Math.max(size.width, size.height) - 1))}px`);
     const visualScale = Math.max(size.width, size.height);
     el.style.setProperty('--key-icon-size', `${Math.min(100, 50 + 12 * (visualScale - 1))}px`);
     const titleSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
@@ -1534,11 +1557,22 @@ function renderGrid() {
         tileLabel.textContent = buttonDeckDisplayText(button);
         const value = document.createElement('span');
         const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
+        const analog = displayMode === 'time' && button.config?.clockStyle === 'analog';
+        if (analog) el.classList.add('clock-analog-layout');
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
         value.textContent = displayMode === 'date' ? parts.date : parts.time;
         content.classList.add('tile-content', 'clock-content');
         if (tileLabel.textContent) content.append(tileLabel);
-        content.append(value);
+        if (analog) {
+          const dial = document.createElement('span');
+          dial.className = 'clock-dial';
+          dial.style.setProperty('--clock-hour-angle', `${((parts.clockHour % 12) + parts.clockMinute / 60) * 30}deg`);
+          dial.style.setProperty('--clock-minute-angle', `${parts.clockMinute * 6}deg`);
+          dial.innerHTML = '<span class="clock-hour-hand"></span><span class="clock-minute-hand"></span><span class="clock-center-dot"></span>';
+          content.append(dial);
+        } else {
+          content.append(value);
+        }
         if (button.config?.showZone === true) {
           const zone = document.createElement('span');
           zone.className = 'clock-zone';
@@ -1549,7 +1583,11 @@ function renderGrid() {
       } else if (weatherTile) {
         el.classList.add('weather-key');
         if (button.config?.layout === 'compact') el.classList.add('weather-compact');
+        if (button.config?.layout === 'icon') el.classList.add('weather-icon-layout');
         const weather = state.weather.get(String(button.config?.city || '').trim());
+        const symbol = document.createElement('span');
+        symbol.className = 'weather-symbol';
+        symbol.textContent = weatherCodeSymbol(weather?.code);
         const value = document.createElement('span');
         value.className = 'weather-value';
         value.textContent = weatherTemperature(weather, button);
@@ -1564,6 +1602,7 @@ function renderGrid() {
         cityLabel.className = 'tile-label';
         cityLabel.textContent = buttonDeckDisplayText(button);
         if (cityLabel.textContent) content.append(cityLabel);
+        if (button.config?.layout === 'icon') content.append(symbol);
         content.append(value, weatherCity, condition);
       } else {
         icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
@@ -1936,6 +1975,41 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
+    if (displayMode === 'time' && button.config?.clockStyle === 'analog') {
+      const centerX = 150; const centerY = 156; const radius = 69;
+      const accent = tileAccentColor(button);
+      context.textAlign = 'center'; context.textBaseline = 'middle';
+      context.fillStyle = '#f1f4f8';
+      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      if (label) context.fillText(label.slice(0, 22), 150, 39, 270);
+      context.fillStyle = '#090d16'; context.strokeStyle = accent; context.lineWidth = 5;
+      context.beginPath(); context.arc(centerX, centerY, radius, 0, Math.PI * 2); context.fill(); context.stroke();
+      context.strokeStyle = '#d8e2f044'; context.lineWidth = 2;
+      for (let mark = 0; mark < 12; mark += 1) {
+        const angle = (mark * Math.PI / 6) - Math.PI / 2;
+        const start = radius - (mark % 3 === 0 ? 13 : 8);
+        context.beginPath();
+        context.moveTo(centerX + Math.cos(angle) * start, centerY + Math.sin(angle) * start);
+        context.lineTo(centerX + Math.cos(angle) * (radius - 4), centerY + Math.sin(angle) * (radius - 4));
+        context.stroke();
+      }
+      const hourAngle = ((parts.clockHour % 12) + parts.clockMinute / 60) * Math.PI / 6 - Math.PI / 2;
+      const minuteAngle = parts.clockMinute * Math.PI / 30 - Math.PI / 2;
+      context.lineCap = 'round'; context.lineWidth = 8; context.strokeStyle = '#f2f6fc';
+      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(hourAngle) * 35, centerY + Math.sin(hourAngle) * 35); context.stroke();
+      context.lineWidth = 4; context.strokeStyle = accent;
+      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(minuteAngle) * 53, centerY + Math.sin(minuteAngle) * 53); context.stroke();
+      context.fillStyle = '#f6f8fc'; context.beginPath(); context.arc(centerX, centerY, 5, 0, Math.PI * 2); context.fill();
+      if (button.config?.showZone === true) {
+        context.fillStyle = '#aab6c6'; context.font = `bold ${scaledFont(18)}px "Segoe UI", sans-serif`;
+        context.fillText(parts.zone.slice(0, 24), 150, 246, 270);
+      }
+      if (imageTitle) {
+        context.fillStyle = '#e6ebf2'; context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
+      }
+      return canvas;
+    }
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = '#f1f4f8';
@@ -1962,18 +2036,23 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const title = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const compact = button.config?.layout === 'compact';
+    const iconLayout = button.config?.layout === 'icon';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = tileAccentColor(button);
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
-    if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, 54, 270);
+    if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 35 : 54, 270);
+    if (iconLayout) {
+      context.font = `bold ${scaledFont(48)}px "Segoe UI Emoji", sans-serif`;
+      context.fillText(weatherCodeSymbol(weather?.code), 150, 95, 100);
+    }
     context.fillStyle = tileAccentColor(button);
-    context.font = `bold ${scaledFont(76)}px "Segoe UI", sans-serif`;
-    context.fillText(weatherTemperature(weather, button), 150, 142, 260);
+    context.font = `bold ${scaledFont(iconLayout ? 57 : 76)}px "Segoe UI", sans-serif`;
+    context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 162 : 142, 260);
     context.fillStyle = '#c5d2e2';
-    context.font = `bold ${scaledFont(23)}px "Segoe UI", sans-serif`;
-    context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, 205, 270);
-    if (!compact) {
+    context.font = `bold ${scaledFont(iconLayout ? 18 : 23)}px "Segoe UI", sans-serif`;
+    context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, iconLayout ? 220 : 205, 270);
+    if (!compact && !iconLayout) {
       context.fillStyle = '#91a2b7';
       context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
       context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
@@ -2173,7 +2252,7 @@ function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
-    return [displayMode, displayMode === 'date' ? parts.date : parts.time, button.config?.showZone === true ? parts.zone : ''];
+    return [displayMode, button.config?.clockStyle || 'digital', displayMode === 'date' ? parts.date : parts.time, parts.clockHour, parts.clockMinute, button.config?.showZone === true ? parts.zone : ''];
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
@@ -2549,6 +2628,7 @@ function renderEditor() {
       const dateMode = button.config?.showDate === true || button.config?.displayMode === 'date';
       if (field.key === 'dateFormat') fieldLabel.hidden = !dateMode;
       if (field.key === 'hourFormat') fieldLabel.hidden = dateMode;
+      if (field.key === 'clockStyle') fieldLabel.hidden = dateMode;
       const update = () => {
         button.config ||= {};
         if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
