@@ -12,6 +12,17 @@
     <link rel="stylesheet" href="/ui/styles.css">
   </head>
   <body>
+    <section class="startup-overlay" id="startupOverlay" role="status" aria-live="polite" aria-label="Cargando Stream Station Next">
+      <div class="startup-card">
+        <div class="startup-brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b></span></div>
+        <h1>Preparando tu espacio</h1>
+        <p id="startupStatus">Cargando perfiles y ajustes…</p>
+        <div class="startup-progress-track" id="startupProgressBar" role="progressbar" aria-label="Progreso de carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5" aria-valuetext="Paso 1 de 4">
+          <span class="startup-progress-fill" id="startupProgressFill" style="width:5%"></span>
+        </div>
+        <div class="startup-step" id="startupStep">Paso 1 de 4</div>
+      </div>
+    </section>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b></span></div>
