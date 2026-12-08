@@ -589,7 +589,7 @@ function normalizeManifestAction(action) {
   const seenKeys = new Set();
   const configSchema = Array.isArray(action.configSchema) ? action.configSchema.flatMap((field) => {
     if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_.-]{0,63}$/i.test(field.key) || seenKeys.has(field.key)) return [];
-    if (!['text', 'url', 'number', 'textarea', 'select', 'timezone'].includes(field.type)) return [];
+    if (!['text', 'url', 'number', 'textarea', 'select', 'timezone', 'checkbox'].includes(field.type)) return [];
     seenKeys.add(field.key);
     const normalized = { ...field, label: localized(field.label, field.key) };
     if (field.placeholder !== undefined) normalized.placeholder = localized(field.placeholder, '');
