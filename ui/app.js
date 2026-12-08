@@ -1521,7 +1521,7 @@ async function prepareKeyImageBatch(entries) {
       try {
         const reusable = keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, tileAnchor, cachePage });
         const cached = reusable?.images.get(physicalKey);
-        if (cached?.signature === reusable.signature) {
+        if (reusable && cached?.signature === reusable.signature) {
           images[index] = cached.image;
           continue;
         }
