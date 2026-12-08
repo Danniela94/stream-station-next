@@ -895,7 +895,7 @@ async function requestDesktopTarget(request, response) {
       if (desktopPickerRequest !== entry) return;
       desktopPickerRequest = null;
       resolve({ error: 'picker_timeout' });
-    }, 120_000);
+    }, 600_000);
     desktopPickerRequest = entry;
   });
   sendJson(response, result.error ? 503 : 200, result.error ? { error: result.error } : result);

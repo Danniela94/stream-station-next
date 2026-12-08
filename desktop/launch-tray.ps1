@@ -372,9 +372,13 @@ $statusTimer.add_Tick(({
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
   }
+  $pickerStage = 'sondeo'
+  $pickerId = ''
   try {
     $picker = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker" -TimeoutSec 1
     if ($picker.pending) {
+      $pickerStage = 'abrir diálogo'
+      $pickerId = [string]$picker.id
       $dialog = New-Object System.Windows.Forms.OpenFileDialog
       $dialog.Title = 'Seleccionar aplicación, archivo o acceso directo'
       $dialog.Filter = 'Aplicaciones, scripts y archivos|*.exe;*.lnk;*.cmd;*.bat;*.ps1;*.*|Todos los archivos|*.*'
@@ -384,10 +388,11 @@ $statusTimer.add_Tick(({
       $selectedTarget = ''
       if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $selectedTarget = $dialog.FileName }
       $dialog.Dispose()
+      $pickerStage = 'entregar resultado'
       $pickerBody = [ordered]@{ id = [string]$picker.id; target = $selectedTarget } | ConvertTo-Json -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/result" -Method Post -ContentType 'application/json' -Body $pickerBody -TimeoutSec 4
     }
-  } catch { Write-LauncherLog "No se pudo mostrar el selector de aplicaciones: $($_.Exception.Message)" }
+  } catch { Write-LauncherLog "Selector de archivos; etapa=$pickerStage; id=$pickerId; error=$($_.Exception.Message)" }
   if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 2) {
     $lastStatsUpdate = [DateTime]::Now
     $gpu = $null
