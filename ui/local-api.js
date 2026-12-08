@@ -7,7 +7,10 @@ export async function requestJsonWithTimeout(url, options = {}, timeoutMs = 4000
   try {
     const response = await fetchImpl(url, { ...options, signal: controller.signal });
     let data = null;
-    try { data = await response.json(); } catch { /* Preserve the HTTP status for callers. */ }
+    try { data = await response.json(); } catch (error) {
+      if (controller.signal.aborted) throw error;
+      /* Preserve the HTTP status for callers when a non-JSON response arrives. */
+    }
     return { response, data };
   } finally {
     clearTimeout(timeout);

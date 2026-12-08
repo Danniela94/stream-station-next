@@ -20,6 +20,25 @@ test('aborts a stalled local request so callers can release busy state', async (
   assert.equal(capturedSignal.aborted, true);
 });
 
+test('keeps the deadline active while reading a stalled JSON body', async () => {
+  let capturedSignal;
+  const stalledBodyFetch = async (_url, { signal }) => {
+    capturedSignal = signal;
+    const body = new ReadableStream({
+      start(controller) {
+        signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+      }
+    });
+    return new Response(body, { headers: { 'Content-Type': 'application/json' } });
+  };
+
+  await assert.rejects(
+    requestJsonWithTimeout('/api/app-state', {}, 100, stalledBodyFetch),
+    (error) => error?.name === 'AbortError'
+  );
+  assert.equal(capturedSignal.aborted, true);
+});
+
 test('returns the HTTP response and parsed JSON before the deadline', async () => {
   const response = new Response(JSON.stringify({ cpu: 12 }), {
     status: 200,
