@@ -4,7 +4,7 @@
 
 - Cada tile admite un color de texto configurable desde «Diseño del tile». El ajuste se conserva en el perfil y se aplica a la vista previa y al render físico del SS-550; los valores de rendimiento, reloj y clima mantienen sus colores de acento mientras no se elija un color personalizado.
 
-- El clima ahora ofrece dos lecturas ampliadas inspiradas en Weather de Elgato: máximas/mínimas y probabilidad de lluvia, o sensación térmica e índice UV. Se consultan junto con el estado actual en una sola llamada al pronóstico y se dibujan tanto en el editor como en el SS-550; siguen disponibles los diseños compacto, humedad y símbolo.
+- El clima ahora ofrece dos lecturas ampliadas inspiradas en Weather de Elgato: máximas/mínimas y probabilidad de lluvia, o sensación térmica e índice UV. Se consultan junto con el estado actual en una sola llamada al pronóstico y se dibujan tanto en el editor como en el SS-550; siguen disponibles los diseños compacto, humedad y símbolo. En color Automático, el acento cambia según el estado (sol, nubes, lluvia, nieve o tormenta).
 
 - Se rediseñó la distribución con el perfil y conexión en el lateral izquierdo, la cuadrícula del SS-550 en el centro y un inspector lateral con pestañas para acciones y propiedades. El diagnóstico queda plegado para dar prioridad al deck. La interfaz adapta el inspector debajo del deck en ventanas estrechas.
 - Se añadieron cuatro paletas (Nebula, Cyber, Sakura y Matrix) y colores personalizados para fondo, panel y acento. La selección se conserva en las preferencias del host, el respaldo local y la exportación del perfil; se puede importar con el perfil.
