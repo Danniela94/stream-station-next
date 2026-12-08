@@ -2107,6 +2107,8 @@ async function executeConfiguredAction(button) {
 }
 
 async function chooseApplicationTarget(button, control) {
+  if (button.disabled) return;
+  button.disabled = true;
   try {
     const response = await fetch('/api/desktop/pick-target', { method: 'POST' });
     const result = await response.json();
@@ -2117,6 +2119,8 @@ async function chooseApplicationTarget(button, control) {
     }
   } catch {
     showToast(t('browseTargetFailed'));
+  } finally {
+    button.disabled = false;
   }
 }
 

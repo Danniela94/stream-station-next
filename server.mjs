@@ -890,7 +890,7 @@ async function requestDesktopTarget(request, response) {
   }
   const id = randomUUID();
   const result = await new Promise((resolve) => {
-    const entry = { id, offered: false, resolve, timeout: null };
+    const entry = { id, offered: false, offeredAt: 0, resolve, timeout: null };
     entry.timeout = setTimeout(() => {
       if (desktopPickerRequest !== entry) return;
       desktopPickerRequest = null;
@@ -906,11 +906,12 @@ async function pollDesktopTargetPicker(request, response) {
     sendJson(response, 403, { error: 'picker_not_authorized' });
     return;
   }
-  if (!desktopPickerRequest || desktopPickerRequest.offered) {
+  if (!desktopPickerRequest || (desktopPickerRequest.offered && Date.now() - desktopPickerRequest.offeredAt < 15_000)) {
     sendJson(response, 200, { pending: false });
     return;
   }
   desktopPickerRequest.offered = true;
+  desktopPickerRequest.offeredAt = Date.now();
   sendJson(response, 200, { pending: true, id: desktopPickerRequest.id });
 }
 
