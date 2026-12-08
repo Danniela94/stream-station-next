@@ -922,7 +922,7 @@ async function hydrateProfiles() {
       try {
         localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
       } catch { /* Host storage is authoritative. */ }
-      await queueStoredProfiles({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }).catch(() => {});
+      void queueStoredProfiles({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }).catch(() => {});
       if (recovered) showToast(t('stateRecovered'));
       return;
     }
