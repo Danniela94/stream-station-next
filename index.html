@@ -100,9 +100,31 @@
 
     <dialog id="builtInIconDialog" class="settings-dialog icon-picker-dialog">
       <div class="icon-picker-content">
-        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="keyImage">Imagen de la tecla</div><h2 data-i18n="builtInIconTitle">Elegir icono integrado</h2></div><button class="close-button" id="builtInIconCloseButton" type="button" data-i18n-aria-label="closeDialog">×</button></div>
-        <div class="icon-picker-toolbar"><label class="field-label" for="builtInIconColor" data-i18n="builtInIconColor">Color</label><select id="builtInIconColor" class="text-input"></select><small class="image-hint" data-i18n="builtInIconHint">Elige un color y selecciona un icono.</small></div>
-        <div id="builtInIconGrid" class="built-in-icon-grid" role="listbox" data-i18n-aria-label="builtInIconTitle"></div>
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="keyImage">Imagen de la tecla</div><h2 id="builtInIconDialogTitle" data-i18n="builtInIconTitle">Elegir icono integrado</h2></div><button class="close-button" id="builtInIconCloseButton" type="button" data-i18n-aria-label="closeDialog">×</button></div>
+        <div class="icon-picker-tabs" role="tablist" data-i18n-aria-label="tileAppearanceTabs" aria-label="Apariencia del tile">
+          <button id="builtInIconTab" class="icon-picker-tab active" type="button" role="tab" aria-selected="true" aria-controls="builtInIconPanel" data-i18n="iconTab">Iconos</button>
+          <button id="tileBackgroundTab" class="icon-picker-tab" type="button" role="tab" aria-selected="false" aria-controls="tileBackgroundPanel" data-i18n="tileBackgroundTab">Fondo del tile</button>
+        </div>
+        <section id="builtInIconPanel" class="icon-picker-panel" role="tabpanel" aria-labelledby="builtInIconTab">
+          <div class="icon-picker-toolbar"><label class="field-label" for="builtInIconColor" data-i18n="builtInIconColor">Color</label><select id="builtInIconColor" class="text-input"></select><small class="image-hint" data-i18n="builtInIconHint">Elige un color y selecciona un icono.</small></div>
+          <div id="builtInIconGrid" class="built-in-icon-grid" role="listbox" data-i18n-aria-label="builtInIconTitle"></div>
+        </section>
+        <section id="tileBackgroundPanel" class="icon-picker-panel tile-background-panel" role="tabpanel" aria-labelledby="tileBackgroundTab" hidden>
+          <div class="background-editor-grid">
+            <label class="field-label" for="tileBackgroundType" data-i18n="backgroundType">Tipo de fondo</label>
+            <select id="tileBackgroundType" class="text-input">
+              <option value="solid" data-i18n="backgroundSolid">Color sólido</option>
+              <option value="linear" data-i18n="backgroundLinear">Degradado lineal</option>
+              <option value="radial" data-i18n="backgroundRadial">Degradado radial</option>
+            </select>
+            <label id="tileBackgroundSolidRow" class="field-label background-solid-row" for="tileBackgroundSolidColor"><span data-i18n="backgroundColor">Color</span><input id="tileBackgroundSolidColor" type="color" value="#171b22"></label>
+            <label id="tileBackgroundAngleRow" class="field-label background-angle-row" for="tileBackgroundAngle"><span data-i18n="backgroundAngle">Ángulo</span><input id="tileBackgroundAngle" type="range" min="0" max="360" step="1" value="90"><output id="tileBackgroundAngleValue">90°</output></label>
+            <div id="tileBackgroundStops" class="background-stops" hidden></div>
+            <button id="addBackgroundStopButton" class="mini-button" type="button" data-i18n="addBackgroundStop" hidden>Añadir color</button>
+            <div class="background-preview-wrap"><span class="field-label" data-i18n="backgroundPreview">Vista previa</span><div id="tileBackgroundPreview" class="tile-background-preview"><span>Aa</span></div><code id="tileBackgroundCss" class="tile-background-css"></code></div>
+          </div>
+          <div class="background-editor-actions"><button id="removeTileBackgroundButton" class="quiet-button" type="button" data-i18n="removeTileBackground">Quitar fondo</button><button id="applyTileBackgroundButton" class="primary-button" type="button" data-i18n="applyTileBackground">Aplicar al tile</button></div>
+        </section>
         <div class="dialog-footer"><button class="quiet-button" id="builtInIconCancelButton" type="button" data-i18n="cancel">Cancelar</button></div>
       </div>
     </dialog>

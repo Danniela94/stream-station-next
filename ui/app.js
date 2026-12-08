@@ -1,5 +1,6 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
+import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
@@ -31,7 +32,7 @@ const words = {
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
-    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
@@ -61,7 +62,7 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
     closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
@@ -182,6 +183,7 @@ let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
 let deviceRuntimeSyncPending = false;
 let iconPickerTarget = null;
+let iconPickerBackgroundDraft = null;
 const automaticPageSyncDelayMs = 140;
 const deviceRuntimeSyncDelayMs = 50;
 const profilePersistenceDelayMs = 120;
@@ -1110,11 +1112,13 @@ function renderGrid() {
     el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}${resized ? ' resized-key' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
-    const draggableTile = Boolean(button && (button.actionId || (typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || resized));
+    const draggableTile = Boolean(button && (button.actionId || (typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || normalizeTileBackground(button.background) || resized));
     el.draggable = draggableTile;
     if (draggableTile) el.classList.add('draggable-key');
     el.style.gridColumn = `${(i % 5) + 1} / span ${size.width}`;
     el.style.gridRow = `${Math.floor(i / 5) + 1} / span ${size.height}`;
+    const tileBackground = tileBackgroundCss(button?.background);
+    if (tileBackground) el.style.background = tileBackground;
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
     const visualScale = Math.max(size.width, size.height);
@@ -1291,7 +1295,7 @@ function renderGrid() {
 function updateDeviceOutputButtons() {
   const connected = state.hidDevice?.native === true;
   const pageButton = document.querySelector('#sendPageImagesButton');
-  const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef).length;
+  const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef || normalizeTileBackground(button?.background)).length;
   const sendImageButton = document.querySelector('#sendKeyImageButton');
   const testButton = document.querySelector('#testPendingKeysButton');
   const brightnessInput = document.querySelector('#deviceBrightness');
@@ -1366,6 +1370,39 @@ async function clearDeviceKeys() {
   }
 }
 
+function paintTileBackground(context, button, tileWidth = 1, tileHeight = 1, tileX = 0, tileY = 0) {
+  const background = normalizeTileBackground(button?.background);
+  if (!background) return;
+  const width = tileWidth * 300;
+  const height = tileHeight * 300;
+  context.save();
+  context.translate(-tileX * 300, -tileY * 300);
+  if (background.type === 'solid') {
+    context.fillStyle = background.color;
+  } else if (background.type === 'radial') {
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const gradient = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.hypot(width, height) / 2);
+    background.stops.forEach((stop) => gradient.addColorStop(stop.position / 100, stop.color));
+    context.fillStyle = gradient;
+  } else {
+    const radians = (background.angle - 90) * Math.PI / 180;
+    const length = Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians));
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const gradient = context.createLinearGradient(
+      centerX - Math.cos(radians) * length / 2,
+      centerY - Math.sin(radians) * length / 2,
+      centerX + Math.cos(radians) * length / 2,
+      centerY + Math.sin(radians) * length / 2
+    );
+    background.stops.forEach((stop) => gradient.addColorStop(stop.position / 100, stop.color));
+    context.fillStyle = gradient;
+  }
+  context.fillRect(0, 0, width, height);
+  context.restore();
+}
+
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
@@ -1383,6 +1420,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillStyle = '#171b22';
   context.fillRect(0, 0, 300, 300);
   if (blank) return canvas;
+  paintTileBackground(context, button, tileWidth, tileHeight, tileX, tileY);
   if (asset?.mimeType?.startsWith('image/')) {
     const image = new Image();
     try {
@@ -1392,8 +1430,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         const compositeWidth = 300 * tileWidth;
         const compositeHeight = 300 * tileHeight;
         context.translate(-tileX * 300, -tileY * 300);
-        context.fillStyle = '#000000';
-        context.fillRect(0, 0, compositeWidth, compositeHeight);
+        if (!normalizeTileBackground(button?.background)) {
+          context.fillStyle = '#000000';
+          context.fillRect(0, 0, compositeWidth, compositeHeight);
+        }
         const scale = Math.max(compositeWidth / image.width, compositeHeight / image.height);
         const width = image.width * scale;
         const height = image.height * scale;
@@ -1405,7 +1445,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const width = image.width * scale;
       const height = image.height * scale;
       context.drawImage(image, (300 - width) / 2, (imageHeight - height) / 2, width, height);
-      if (imageHeight < 300) {
+      if (imageHeight < 300 && !normalizeTileBackground(button?.background)) {
         context.fillStyle = '#171b22';
         context.fillRect(0, imageHeight, 300, 300 - imageHeight);
       }
@@ -1618,6 +1658,7 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     blank,
     buttonDeckDisplayText(button),
     button?.icon || '',
+    JSON.stringify(normalizeTileBackground(button?.background)),
     button?.textSize || 22,
     buttonSize(button),
     assetId,
@@ -1982,7 +2023,7 @@ function persistButtonAppearance(button) {
   if (!page) return;
   const hasAction = Boolean(button.actionId);
   const size = buttonSize(button);
-  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || size.width > 1 || size.height > 1);
+  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || normalizeTileBackground(button.background) || size.width > 1 || size.height > 1);
   page.buttons[state.selectedKey] = hasAction || hasAppearance ? button : null;
   saveProfile();
   renderGrid();
@@ -2181,6 +2222,138 @@ function builtInIconDisplayName(name) {
     || name.split('-').map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`).join(' ');
 }
 
+function currentTileBackgroundDraft() {
+  return iconPickerBackgroundDraft || { type: 'solid', color: '#171b22' };
+}
+
+function renderTileBackgroundPreview() {
+  const background = normalizeTileBackground(currentTileBackgroundDraft()) || { type: 'solid', color: '#171b22' };
+  const preview = document.querySelector('#tileBackgroundPreview');
+  const css = tileBackgroundCss(background);
+  if (preview) preview.style.background = css || '#171b22';
+  const cssOutput = document.querySelector('#tileBackgroundCss');
+  if (cssOutput) cssOutput.textContent = `background: ${css || '#171b22'};`;
+}
+
+function renderTileBackgroundEditor() {
+  const draft = currentTileBackgroundDraft();
+  const type = document.querySelector('#tileBackgroundType');
+  const solidRow = document.querySelector('#tileBackgroundSolidRow');
+  const solidColor = document.querySelector('#tileBackgroundSolidColor');
+  const angleRow = document.querySelector('#tileBackgroundAngleRow');
+  const angle = document.querySelector('#tileBackgroundAngle');
+  const angleValue = document.querySelector('#tileBackgroundAngleValue');
+  const stopsContainer = document.querySelector('#tileBackgroundStops');
+  const addStop = document.querySelector('#addBackgroundStopButton');
+  if (!type || !solidRow || !solidColor || !angleRow || !angle || !stopsContainer || !addStop) return;
+  type.value = draft.type;
+  solidRow.hidden = draft.type !== 'solid';
+  solidColor.value = draft.type === 'solid' ? draft.color : '#171b22';
+  angleRow.hidden = draft.type !== 'linear';
+  angle.value = String(draft.type === 'linear' ? draft.angle : 90);
+  if (angleValue) angleValue.value = `${angle.value}°`;
+  stopsContainer.hidden = draft.type === 'solid';
+  addStop.hidden = draft.type === 'solid';
+  stopsContainer.replaceChildren();
+  if (draft.type !== 'solid') {
+    draft.stops.forEach((stop, index) => {
+      const row = document.createElement('div');
+      row.className = 'background-stop-row';
+      const colorLabel = document.createElement('label');
+      colorLabel.className = 'background-stop-color';
+      const colorName = document.createElement('span');
+      colorName.textContent = `${t('backgroundColor')} ${index + 1}`;
+      const color = document.createElement('input');
+      color.type = 'color';
+      color.value = stop.color;
+      color.setAttribute('aria-label', `${t('backgroundColor')} ${index + 1}`);
+      color.addEventListener('input', () => {
+        iconPickerBackgroundDraft.stops[index].color = color.value.toLowerCase();
+        renderTileBackgroundPreview();
+      });
+      colorLabel.append(colorName, color);
+      const positionLabel = document.createElement('label');
+      positionLabel.className = 'background-stop-position';
+      const positionName = document.createElement('span');
+      positionName.textContent = `${stop.position}%`;
+      const position = document.createElement('input');
+      position.type = 'range';
+      position.min = '0';
+      position.max = '100';
+      position.step = '1';
+      position.value = String(stop.position);
+      position.setAttribute('aria-label', `${t('backgroundStops')} ${index + 1}`);
+      position.addEventListener('input', () => {
+        iconPickerBackgroundDraft.stops[index].position = Number(position.value);
+        positionName.textContent = `${position.value}%`;
+        renderTileBackgroundPreview();
+      });
+      positionLabel.append(position, positionName);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'quiet-button background-stop-remove';
+      remove.textContent = t('removeBackgroundStop');
+      remove.disabled = draft.stops.length <= 2;
+      remove.setAttribute('aria-label', `${t('removeBackgroundStop')} ${index + 1}`);
+      remove.addEventListener('click', () => {
+        iconPickerBackgroundDraft.stops.splice(index, 1);
+        renderTileBackgroundEditor();
+      });
+      row.append(colorLabel, positionLabel, remove);
+      stopsContainer.append(row);
+    });
+    addStop.disabled = draft.stops.length >= 5;
+  }
+  renderTileBackgroundPreview();
+}
+
+function selectBuiltInIconTab(tabName) {
+  const showIcons = tabName === 'icons';
+  const title = document.querySelector('#builtInIconDialogTitle');
+  const iconTab = document.querySelector('#builtInIconTab');
+  const backgroundTab = document.querySelector('#tileBackgroundTab');
+  const iconPanel = document.querySelector('#builtInIconPanel');
+  const backgroundPanel = document.querySelector('#tileBackgroundPanel');
+  iconTab.classList.toggle('active', showIcons);
+  iconTab.setAttribute('aria-selected', String(showIcons));
+  backgroundTab.classList.toggle('active', !showIcons);
+  backgroundTab.setAttribute('aria-selected', String(!showIcons));
+  iconPanel.hidden = !showIcons;
+  backgroundPanel.hidden = showIcons;
+  if (title) title.textContent = t(showIcons ? 'builtInIconTitle' : 'tileBackgroundTitle');
+}
+
+function applyTileBackgroundDraft(remove = false) {
+  const button = iconPickerTarget;
+  if (!button) return;
+  if (remove) delete button.background;
+  else {
+    const background = normalizeTileBackground(iconPickerBackgroundDraft);
+    if (!background) return;
+    button.background = background;
+  }
+  persistButtonAppearance(button);
+  renderEditor();
+  if (remove) iconPickerBackgroundDraft = { type: 'solid', color: '#171b22' };
+  else iconPickerBackgroundDraft = normalizeTileBackground(button.background);
+  renderTileBackgroundEditor();
+  showToast(t(remove ? 'tileBackgroundRemoved' : 'tileBackgroundSaved'));
+}
+
+function updateBackgroundDraftType(type) {
+  const current = currentTileBackgroundDraft();
+  if (type === 'solid') {
+    iconPickerBackgroundDraft = { type: 'solid', color: current.color || current.stops?.[0]?.color || '#171b22' };
+  } else {
+    const previousStops = current.stops;
+    const stops = Array.isArray(previousStops) && previousStops.length >= 2
+      ? previousStops.map((stop) => ({ ...stop }))
+      : [{ color: '#172554', position: 0 }, { color: '#22d3ee', position: 100 }];
+    iconPickerBackgroundDraft = { type, ...(type === 'linear' ? { angle: 90 } : {}), stops };
+  }
+  renderTileBackgroundEditor();
+}
+
 async function loadBuiltInIconCatalog() {
   if (Array.isArray(state.builtInIconCatalog)) return state.builtInIconCatalog;
   const { response, data } = await requestJsonWithTimeout('/api/icons/catalog', { cache: 'no-store' }, 5000);
@@ -2281,7 +2454,10 @@ async function openBuiltInIconPicker(button) {
     select.value = colors.includes('white') ? 'white' : colors[0];
     select.onchange = () => renderBuiltInIconChoices(select.value);
     iconPickerTarget = button;
+    iconPickerBackgroundDraft = normalizeTileBackground(button.background) || { type: 'solid', color: '#171b22' };
+    selectBuiltInIconTab('icons');
     renderBuiltInIconChoices(select.value);
+    renderTileBackgroundEditor();
     if (!dialog.open) dialog.showModal();
   } catch {
     showToast(t('builtInIconsUnavailable'));
@@ -2951,7 +3127,28 @@ async function init() {
   const builtInIconDialog = document.querySelector('#builtInIconDialog');
   document.querySelector('#builtInIconCloseButton').addEventListener('click', () => builtInIconDialog.close());
   document.querySelector('#builtInIconCancelButton').addEventListener('click', () => builtInIconDialog.close());
-  builtInIconDialog.addEventListener('close', () => { iconPickerTarget = null; });
+  document.querySelector('#builtInIconTab').addEventListener('click', () => selectBuiltInIconTab('icons'));
+  document.querySelector('#tileBackgroundTab').addEventListener('click', () => selectBuiltInIconTab('background'));
+  document.querySelector('#tileBackgroundType').addEventListener('change', (event) => updateBackgroundDraftType(event.target.value));
+  document.querySelector('#tileBackgroundSolidColor').addEventListener('input', (event) => {
+    iconPickerBackgroundDraft = { type: 'solid', color: event.target.value.toLowerCase() };
+    renderTileBackgroundPreview();
+  });
+  document.querySelector('#tileBackgroundAngle').addEventListener('input', (event) => {
+    if (iconPickerBackgroundDraft?.type !== 'linear') return;
+    iconPickerBackgroundDraft.angle = Number(event.target.value);
+    document.querySelector('#tileBackgroundAngleValue').value = `${event.target.value}°`;
+    renderTileBackgroundPreview();
+  });
+  document.querySelector('#addBackgroundStopButton').addEventListener('click', () => {
+    if (!Array.isArray(iconPickerBackgroundDraft?.stops) || iconPickerBackgroundDraft.stops.length >= 5) return;
+    const last = iconPickerBackgroundDraft.stops.at(-1);
+    iconPickerBackgroundDraft.stops.push({ color: last?.color === '#22d3ee' ? '#f472b6' : '#22d3ee', position: 100 });
+    renderTileBackgroundEditor();
+  });
+  document.querySelector('#applyTileBackgroundButton').addEventListener('click', () => applyTileBackgroundDraft());
+  document.querySelector('#removeTileBackgroundButton').addEventListener('click', () => applyTileBackgroundDraft(true));
+  builtInIconDialog.addEventListener('close', () => { iconPickerTarget = null; iconPickerBackgroundDraft = null; });
   document.querySelector('#testPendingKeysButton').addEventListener('click', sendPendingKeyTests);
   document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
     document.querySelector('#deviceBrightnessValue').value = `${event.target.value} %`;
