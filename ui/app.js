@@ -331,15 +331,40 @@ function normalizeProfileButtonSizes(profile) {
   }
 }
 
-function formatMetricValue(metric) {
+function formatMetricValueFrom(metrics, metric) {
   if (metric === 'net') {
-    const down = Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—';
-    const up = Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—';
+    const down = Number.isFinite(metrics.down) ? formatRate(metrics.down) : '—';
+    const up = Number.isFinite(metrics.up) ? formatRate(metrics.up) : '—';
     return `↓ ${down}\n↑ ${up}`;
   }
-  const value = state.metrics[metric];
+  const value = metrics[metric];
   if (metric === 'ram') return value ? `${Math.round(value.percent)}%` : '—';
   return Number.isFinite(value) ? `${Math.round(value)}%` : '—';
+}
+
+function formatMetricValue(metric) {
+  return formatMetricValueFrom(state.metrics, metric);
+}
+
+function metricTileDisplaySignature(metrics) {
+  const buttons = currentPage()?.buttons || [];
+  return JSON.stringify(buttons.flatMap((button, anchor) => {
+    if (button?.actionId !== 'system.metric') return [];
+    const metric = button.config?.metric || 'cpu';
+    if (metric === 'net') {
+      const down = Number.isFinite(metrics.down) ? metrics.down : 0;
+      const up = Number.isFinite(metrics.up) ? metrics.up : 0;
+      const total = Math.max(down, up, 1);
+      return [[anchor, metric, formatMetricValueFrom(metrics, metric), Math.round(248 * down / total)]];
+    }
+    const value = metrics[metric];
+    const numeric = metric === 'ram' ? Number(metrics.ram?.percent) : Number(value);
+    const barPixels = Math.round(248 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100);
+    const detail = metric === 'ram' && metrics.ram
+      ? `${formatBytes(metrics.ram.used)} / ${formatBytes(metrics.ram.total)}`
+      : t('metricLive');
+    return [[anchor, metric, formatMetricValueFrom(metrics, metric), barPixels, detail]];
+  }));
 }
 
 function formatRate(bytesPerSecond) {
@@ -425,7 +450,9 @@ async function refreshSystemMetrics() {
       && previous.ram?.total === nextMetrics.ram?.total
       && previous.ram?.percent === nextMetrics.ram?.percent;
     if (unchanged) return;
+    const visibleChanged = metricTileDisplaySignature(previous) !== metricTileDisplaySignature(nextMetrics);
     state.metrics = nextMetrics;
+    if (!visibleChanged) return;
     updateDynamicTileDisplays();
     if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
   } catch { /* Keep the last available sample while the host is unavailable. */ }
