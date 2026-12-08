@@ -139,6 +139,7 @@ const state = {
   hidReports: [],
   physicalKeysDown: new Set(),
   deviceOutputBusy: false,
+  deviceStatusBusy: false,
   pageImagesPending: false,
   nativeEventSource: null,
   metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
@@ -502,6 +503,20 @@ function attachNativeEventStream() {
   source.onmessage = (message) => {
     try { handleNativeDeviceEvent(JSON.parse(message.data)); } catch { /* Ignore malformed host events. */ }
   };
+  source.onerror = () => {
+    if (state.nativeEventSource === source) void refreshNativeDeviceStatus();
+  };
+}
+
+async function refreshNativeDeviceStatus() {
+  if (state.deviceStatusBusy) return;
+  state.deviceStatusBusy = true;
+  try {
+    const response = await fetch('/api/device/status', { cache: 'no-store' });
+    if (!response.ok) return;
+    handleNativeDeviceEvent({ event: 'status', ...await response.json() });
+  } catch { /* EventSource will retry; keep the UI usable while the host is offline. */ }
+  finally { state.deviceStatusBusy = false; }
 }
 
 function handleNativeDeviceEvent(event) {
@@ -538,36 +553,45 @@ function handleNativeDeviceEvent(event) {
     renderHidReports();
     return;
   }
-  if (event.event === 'status' && event.state === 'connected') {
-    if (!state.hidDevice?.native && event.device) {
-      state.hidDevice = { native: true, opened: true };
-      state.deviceError = '';
-      state.deviceErrorCode = '';
-      state.deviceIdentity = nativeDeviceIdentity(event.device);
-      localizePage();
-      scheduleDeviceConnectSync();
-    }
-    if (state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
-      state.physicalKeysDown.clear();
-      for (const key of event.pressedKeys) {
-        const physicalKey = Number(key);
-        if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+  if (event.event === 'status') {
+    if (event.state === 'connected') {
+      if (!state.hidDevice?.native && event.device) {
+        state.hidDevice = { native: true, opened: true };
+        state.deviceError = '';
+        state.deviceErrorCode = '';
+        state.deviceIdentity = nativeDeviceIdentity(event.device);
+        localizePage();
+        scheduleDeviceConnectSync();
       }
-      renderHidReports();
+      if (state.hidDevice?.native && Array.isArray(event.pressedKeys)) {
+        state.physicalKeysDown.clear();
+        for (const key of event.pressedKeys) {
+          const physicalKey = Number(key);
+          if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
+        }
+        renderHidReports();
+      }
+      return;
     }
-    return;
-  }
-  if (event.event === 'status' && ['disconnected', 'reconnecting'].includes(event.state)) {
-    if (event.message) state.deviceError = String(event.message).slice(-1200);
-    if (event.errorCode) state.deviceErrorCode = String(event.errorCode);
-    if (state.hidDevice?.native) {
-      state.hidDevice = null;
-      state.deviceIdentity = null;
-      state.physicalKeysDown.clear();
-      state.hidReportCount = 0;
-      state.hidReports = [];
-      document.querySelector('#deviceCard').classList.remove('verified');
+    if (event.state === 'error') {
+      state.deviceError = String(event.error || event.message || t('deviceConnectionLost')).slice(-1200);
+      state.deviceErrorCode = String(event.errorCode || '');
       localizePage();
+    } else if (event.message) {
+      state.deviceError = String(event.message).slice(-1200);
+      state.deviceErrorCode = String(event.errorCode || '');
+    }
+    if (['disconnected', 'reconnecting', 'starting', 'stopping', 'error'].includes(event.state)) {
+      if (state.hidDevice?.native) {
+        state.hidDevice = null;
+        state.deviceIdentity = null;
+        state.physicalKeysDown.clear();
+        state.hidReportCount = 0;
+        state.hidReports = [];
+        document.querySelector('#deviceCard').classList.remove('verified');
+        renderHidReports();
+        localizePage();
+      }
     }
     return;
   }
@@ -2337,28 +2361,7 @@ async function init() {
   // Subscribe before reading status so a host that is still starting cannot
   // connect in the gap and leave the UI stuck in demo mode.
   attachNativeEventStream();
-  try {
-    const response = await fetch('/api/device/status', { cache: 'no-store' });
-    const status = await response.json();
-    if (status.state === 'connected') {
-      const wasConnected = state.hidDevice?.native === true;
-      state.hidDevice = { native: true, opened: true };
-      state.deviceIdentity = nativeDeviceIdentity(status.device);
-      if (Array.isArray(status.pressedKeys)) {
-        state.physicalKeysDown.clear();
-        for (const key of status.pressedKeys) {
-          const physicalKey = Number(key);
-          if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
-        }
-      }
-      localizePage();
-      if (!wasConnected) scheduleDeviceConnectSync();
-    } else if (status.error) {
-      state.deviceError = String(status.error).slice(-1200);
-      state.deviceErrorCode = String(status.errorCode || '');
-      localizePage();
-    }
-  } catch { /* The UI remains available if native status cannot be read. */ }
+  await refreshNativeDeviceStatus();
 
   document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#languageButton').addEventListener('click', () => {

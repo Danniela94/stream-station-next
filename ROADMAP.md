@@ -2,7 +2,7 @@
 
 ## Etapa actual: salida SS-550 experimental
 
-- Ventana de trabajo adaptable para 15 teclas y varias páginas; el lanzador impone una sola instancia de bandeja, busca y reutiliza hosts Next existentes en todo el rango de puertos antes de iniciar otro, enfoca la ventana actual y limpia ventanas antiguas al iniciar. La interfaz abre el canal SSE antes de consultar el estado HID para no perder una conexión que termine mientras el host arranca; los eventos repetidos no vuelven a iniciar la sincronización de conexión.
+- Ventana de trabajo adaptable para 15 teclas y varias páginas; el lanzador impone una sola instancia de bandeja, busca y reutiliza hosts Next existentes en todo el rango de puertos antes de iniciar otro, enfoca la ventana actual y limpia ventanas antiguas al iniciar. La interfaz abre el canal SSE antes de consultar el estado HID para no perder una conexión que termine mientras el host arranca; los eventos repetidos no vuelven a iniciar la sincronización de conexión. Si SSE falla o se reconecta, consulta el estado al host y vuelve a reflejar desconexión, error o conexión actual.
 - Estado principal en `%LOCALAPPDATA%\Stream Station Next\app-state.json`, con migración desde IndexedDB/localStorage, escritura atómica y respaldo del navegador; incluye perfiles, idioma ES/EN y preferencias.
 - Gestión de perfiles con selección explícita, renombrado y eliminación confirmada.
 - Cada perfil nuevo inicia con una página; se pueden agregar o quitar páginas dentro del rango 1–10. Cada tecla asignada admite texto e imagen/icono personalizados; la sincronización automática actualiza el SS-550 al guardar.
