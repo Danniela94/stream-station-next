@@ -571,6 +571,20 @@ function refreshClockTiles() {
   }
 }
 
+function scheduleClockRefresh() {
+  clearTimeout(state.clockPollTimer);
+  if (state.deckScreenSleeping || state.deckScreenSaverActive || !pageHasClockTiles()) {
+    state.clockPollTimer = null;
+    return;
+  }
+  const delay = 60_000 - (Date.now() % 60_000) + 40;
+  state.clockPollTimer = setTimeout(() => {
+    state.clockPollTimer = null;
+    refreshClockTiles();
+    scheduleClockRefresh();
+  }, delay);
+}
+
 async function refreshSystemMetrics() {
   if (!pageHasMetricTiles() || state.metricsFetchBusy) return;
   state.metricsFetchBusy = true;
@@ -639,7 +653,7 @@ async function sendMetricKeyImages() {
 
 function updateMetricPolling() {
   clearInterval(state.metricPollTimer);
-  clearInterval(state.clockPollTimer);
+  clearTimeout(state.clockPollTimer);
   clearInterval(state.weatherPollTimer);
   state.metricPollTimer = null;
   state.clockPollTimer = null;
@@ -652,7 +666,7 @@ function updateMetricPolling() {
   if (pageHasClockTiles()) {
     state.lastClockImageMinute = '';
     refreshClockTiles();
-    state.clockPollTimer = setInterval(refreshClockTiles, 1000);
+    scheduleClockRefresh();
   }
   if (pageWeatherTiles().length) {
     void refreshWeatherTiles();
