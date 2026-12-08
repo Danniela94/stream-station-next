@@ -1309,7 +1309,18 @@ const server = http.createServer(async (request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     response.write(`data: ${JSON.stringify({ event: 'status', ...getDeviceStatus() })}\n\n`);
     deviceEventClients.add(response);
-    response.on('close', () => deviceEventClients.delete(response));
+    const heartbeat = setInterval(() => {
+      if (response.destroyed || !response.write(': keep-alive\n\n')) {
+        clearInterval(heartbeat);
+        deviceEventClients.delete(response);
+        if (!response.destroyed) response.destroy();
+      }
+    }, 15_000);
+    heartbeat.unref?.();
+    response.on('close', () => {
+      clearInterval(heartbeat);
+      deviceEventClients.delete(response);
+    });
     return;
   }
   if (request.method === 'POST' && pathname === '/api/device/connect') {
