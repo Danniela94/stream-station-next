@@ -105,6 +105,40 @@ if (-not $ownsTrayMutex) {
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$startupDirectory = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
+$startupShortcutPath = Join-Path $startupDirectory 'Stream Station Next.lnk'
+
+function Set-NextStartupShortcut([bool]$Enabled) {
+  if (-not $Enabled) {
+    if (Test-Path -LiteralPath $startupShortcutPath) {
+      Remove-Item -LiteralPath $startupShortcutPath -Force
+    }
+    return
+  }
+
+  $startupScriptPath = Join-Path $PSScriptRoot 'launch-tray.vbs'
+  if (-not (Test-Path -LiteralPath $startupScriptPath -PathType Leaf)) {
+    throw "No se encontró el lanzador de inicio: $startupScriptPath"
+  }
+
+  $shortcutShell = New-Object -ComObject WScript.Shell
+  $shortcut = $null
+  try {
+    $shortcut = $shortcutShell.CreateShortcut($startupShortcutPath)
+    $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
+    $shortcut.Arguments = '"' + $startupScriptPath + '"'
+    $shortcut.WorkingDirectory = $PSScriptRoot
+    $shortcut.Description = 'Inicia Stream Station Next al iniciar sesión en Windows.'
+    if ($appIconPath -and (Test-Path -LiteralPath $appIconPath -PathType Leaf)) {
+      $shortcut.IconLocation = "$appIconPath,0"
+    }
+    $shortcut.Save()
+  } finally {
+    if ($shortcut) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut) }
+    if ($shortcutShell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcutShell) }
+  }
+}
+
 $serverScript = Join-Path $projectRoot 'server.mjs'
 $nodePath = $null
 $systemNode = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -313,10 +347,14 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $statusItem = New-Object System.Windows.Forms.ToolStripMenuItem('SS-550: comprobando…')
 $statusItem.Enabled = $false
 $openItem = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Stream Station Next')
+$startupItem = New-Object System.Windows.Forms.ToolStripMenuItem('Iniciar con Windows')
+$startupItem.CheckOnClick = $true
+$startupItem.Checked = Test-Path -LiteralPath $startupShortcutPath -PathType Leaf
 $exitItem = New-Object System.Windows.Forms.ToolStripMenuItem($(if ($ownsServer) { 'Salir y detener el host' } else { 'Cerrar bandeja' }))
 $null = $menu.Items.Add($statusItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($openItem)
+$null = $menu.Items.Add($startupItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($exitItem)
 $appIconPath = Join-Path $projectRoot 'icons\app\app-icon.ico'
@@ -428,6 +466,17 @@ $statusTimer.add_Tick(({
 $statusTimer.Start()
 
 $openItem.add_Click($openAppWindow)
+$startupItem.add_Click(({
+  try {
+    Set-NextStartupShortcut -Enabled $startupItem.Checked
+    $startupItem.Checked = Test-Path -LiteralPath $startupShortcutPath -PathType Leaf
+    Write-LauncherLog "Inicio con Windows cambiado a $($startupItem.Checked)."
+  } catch {
+    $startupItem.Checked = Test-Path -LiteralPath $startupShortcutPath -PathType Leaf
+    Write-LauncherLog "No se pudo actualizar el inicio de Windows: $($_.Exception.Message)"
+    try { [System.Windows.Forms.MessageBox]::Show("No se pudo cambiar el inicio automático de Stream Station Next.`r`n`r`n$($_.Exception.Message)", 'Stream Station Next') | Out-Null } catch { }
+  }
+}).GetNewClosure())
 $tray.add_DoubleClick($openAppWindow)
 $exitItem.add_Click({ [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
