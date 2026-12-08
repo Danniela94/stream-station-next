@@ -2624,10 +2624,10 @@ function renderEditor() {
       } else if (field.type === 'select') {
         control = document.createElement('select');
         for (const option of field.options) {
+          if (button.actionId === 'system.metric' && field.key === 'presentation' && option.value === 'ring' && button.config?.metric === 'net') continue;
           const choice = document.createElement('option');
           choice.value = option.value;
           choice.textContent = option.label[state.lang];
-          if (button.actionId === 'system.metric' && field.key === 'presentation' && option.value === 'ring' && button.config?.metric === 'net') choice.disabled = true;
           control.append(choice);
         }
       } else if (field.type === 'profile-page') {
