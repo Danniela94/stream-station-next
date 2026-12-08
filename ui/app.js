@@ -1298,10 +1298,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (!context) throw new Error('canvas_unavailable');
   context.fillStyle = '#171b22';
   context.fillRect(0, 0, 300, 300);
-  if (blank) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  if (blank) return canvas;
   if (asset?.mimeType?.startsWith('image/')) {
+    const image = new Image();
     try {
-      const image = new Image();
       image.src = `data:${asset.mimeType};base64,${asset.data}`;
       await image.decode();
       if (resized) {
@@ -1314,7 +1314,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         const width = image.width * scale;
         const height = image.height * scale;
         context.drawImage(image, (compositeWidth - width) / 2, (compositeHeight - height) / 2, width, height);
-        return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+        return canvas;
       }
       const imageHeight = faceTitle ? 228 : 300;
       const scale = Math.max(300 / image.width, imageHeight / image.height);
@@ -1326,6 +1326,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         context.fillRect(0, imageHeight, 300, 300 - imageHeight);
       }
     } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
+    finally { image.src = ''; }
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -1379,7 +1380,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
-    return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+    return canvas;
   }
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
@@ -1402,7 +1403,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
-    return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+    return canvas;
   }
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
@@ -1411,7 +1412,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (!asset?.mimeType?.startsWith('image/')) {
     context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
   }
-  if (resized) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  if (resized) return canvas;
   const lines = [];
   let line = '';
   for (const word of faceTitle.split(/\s+/)) {
@@ -1429,7 +1430,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const firstLine = 268 - (Math.min(3, lines.length) - 1) * lineHeight;
     lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, firstLine + index * lineHeight, 270));
   }
-  return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
+  return canvas;
 }
 
 function bytesToBase64(bytes) {
@@ -1460,8 +1461,13 @@ async function sendSelectedKeyImage() {
 
 async function prepareKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
   const face = await keyFaceAsset(button, physicalKey, profileAssets, blank, tileAnchor);
-  const jpeg = await encodeSs550KeyImage(face);
-  return { physicalKey, jpegBase64: bytesToBase64(jpeg) };
+  try {
+    const jpeg = await encodeSs550KeyImage(face);
+    return { physicalKey, jpegBase64: bytesToBase64(jpeg) };
+  } finally {
+    face.width = 0;
+    face.height = 0;
+  }
 }
 
 async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {

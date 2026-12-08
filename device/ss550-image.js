@@ -16,12 +16,17 @@ export async function encodeSs550KeyImage(asset, { quality = 0.9 } = {}) {
   if (!Number.isFinite(quality) || quality < 0.1 || quality > 1) {
     throw new RangeError('JPEG quality must be between 0.1 and 1.');
   }
-  const blob = assetToBlob(asset);
-  if (blob.size > 8 * 1024 * 1024) throw new RangeError('Profile image exceeds 8 MB.');
-
-  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const isCanvas = typeof HTMLCanvasElement !== 'undefined' && asset instanceof HTMLCanvasElement;
+  let bitmap = null;
+  let imageSource = asset;
+  if (!isCanvas) {
+    const blob = assetToBlob(asset);
+    if (blob.size > 8 * 1024 * 1024) throw new RangeError('Profile image exceeds 8 MB.');
+    bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    imageSource = bitmap;
+  }
   try {
-    if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 32_000_000) {
+    if (!imageSource.width || !imageSource.height || imageSource.width * imageSource.height > 32_000_000) {
       throw new RangeError('Profile image dimensions are unsupported.');
     }
 
@@ -31,20 +36,20 @@ export async function encodeSs550KeyImage(asset, { quality = 0.9 } = {}) {
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D is unavailable.');
 
-    const scale = Math.max(100 / bitmap.width, 100 / bitmap.height);
-    const width = bitmap.width * scale;
-    const height = bitmap.height * scale;
+    const scale = Math.max(100 / imageSource.width, 100 / imageSource.height);
+    const width = imageSource.width * scale;
+    const height = imageSource.height * scale;
     context.fillStyle = '#000000';
     context.fillRect(0, 0, 100, 100);
     context.translate(100, 100);
     context.rotate(Math.PI);
-    context.drawImage(bitmap, (100 - width) / 2, (100 - height) / 2, width, height);
+    context.drawImage(imageSource, (100 - width) / 2, (100 - height) / 2, width, height);
 
     const jpeg = await new Promise((resolve, reject) => {
       canvas.toBlob((output) => output ? resolve(output) : reject(new Error('JPEG encoding failed.')), 'image/jpeg', quality);
     });
     return new Uint8Array(await jpeg.arrayBuffer());
   } finally {
-    bitmap.close();
+    bitmap?.close();
   }
 }
