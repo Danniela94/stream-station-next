@@ -21,7 +21,7 @@ const words = {
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
-    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
+    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
@@ -54,7 +54,7 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. On connection, Next clears retained key art and applies the active page. “Sync 15 keys” sends the page manually. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
@@ -1369,6 +1369,31 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 
+function setStartupProgress(messageKey, percent, step) {
+  const heading = document.querySelector('.startup-card h1');
+  const status = document.querySelector('#startupStatus');
+  const progress = document.querySelector('#startupProgressBar');
+  const fill = document.querySelector('#startupProgressFill');
+  const stepLabel = document.querySelector('#startupStep');
+  if (!status || !progress || !fill || !stepLabel) return;
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  if (heading) heading.textContent = t('startupHeading');
+  status.textContent = t(messageKey);
+  progress.setAttribute('aria-label', t('startupProgressLabel'));
+  document.querySelector('#startupOverlay')?.setAttribute('aria-label', t('startupHeading'));
+  fill.style.width = `${value}%`;
+  progress.setAttribute('aria-valuenow', String(value));
+  const stepText = t('startupStep', { step: String(step) });
+  progress.setAttribute('aria-valuetext', stepText);
+  stepLabel.textContent = stepText;
+}
+
+async function finishStartupProgress() {
+  setStartupProgress('startupReady', 100, 4);
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  document.querySelector('#startupOverlay')?.classList.add('startup-complete');
+}
+
 function localizedDeviceError() {
   if (state.deviceErrorCode === 'hid_access_denied') return t('deviceAccessDenied');
   return state.deviceError ? t('deviceHostIssue', { message: state.deviceError }) : '';
@@ -1856,6 +1881,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       }
     } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
     finally { image.src = ''; }
+  }
+  if (resized) {
+    // Paint the tile's content in one logical 300×300 coordinate space, scaled
+    // across the whole tile. Each key image then contains only its own crop.
+    context.translate(-tileX * 300, -tileY * 300);
+    context.scale(tileWidth, tileHeight);
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -4208,7 +4239,9 @@ async function importStreamDockDirectory(fileList) {
 }
 
 async function init() {
+  setStartupProgress('startupProfileLoading', 8, 1);
   await hydrateProfiles();
+  setStartupProgress('startupActionsLoading', 36, 2);
   try {
     const indexResponse = await fetch('/plugins/index.json', { cache: 'no-store' });
     if (!indexResponse.ok) throw new Error('Plugin index unavailable');
@@ -4236,8 +4269,11 @@ async function init() {
   } catch {
     state.actions = [];
   }
+  setStartupProgress('startupUiPreparing', 64, 3);
+  await new Promise((resolve) => requestAnimationFrame(resolve));
   renderAll();
   void syncDeviceRuntime();
+  setStartupProgress('startupDeviceConnecting', 82, 4);
   // Subscribe before reading status so a host that is still starting cannot
   // connect in the gap and leave the UI stuck in demo mode.
   attachNativeEventStream();
@@ -4457,6 +4493,7 @@ async function init() {
     state.nativeEventSource?.close();
     if (state.hidDevice?.opened && !state.hidDevice.native) state.hidDevice.close().catch(() => {});
   }, { once: true });
+  await finishStartupProgress();
 }
 
 function renderHidReports() {
@@ -4493,4 +4530,8 @@ function formatCollectionDetails(collections) {
   }).join('\n');
 }
 
-init();
+init().catch((error) => {
+  setStartupProgress('startupFailed', 100, 4);
+  setTimeout(() => document.querySelector('#startupOverlay')?.classList.add('startup-complete'), 1800);
+  console.error('Stream Station Next failed to initialize', error);
+});
