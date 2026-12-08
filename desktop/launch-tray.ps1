@@ -203,6 +203,7 @@ if (-not $nodePath) {
 }
 
 $shutdownToken = [Guid]::NewGuid().ToString('N')
+$stopHostOnExit = $false
 $serverUrl = "http://127.0.0.1:$Port"
 $validDeviceStates = @('connected', 'starting', 'reconnecting', 'error', 'disconnected')
 $serverProcess = $null
@@ -225,31 +226,89 @@ function Test-LocalPortAvailable([int]$CandidatePort) {
     $listener.Stop()
   }
 }
+function Stop-VerifiedNextHost([string]$Url, [int]$CandidatePort) {
+  Write-LauncherLog "Se encontró un host Next sin propietario de bandeja; reiniciando para cargar esta versión. URL=$Url"
+  try {
+    $headers = @{ Origin = $Url }
+    $null = Invoke-RestMethod -Uri "$Url/api/device/disconnect" -Method Post -Headers $headers -TimeoutSec 5
+  } catch { Write-LauncherLog "No se pudo soltar el lector HID antes del reinicio: $($_.Exception.Message)" }
+  try {
+    $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+    $null = Invoke-RestMethod -Uri "$Url/api/shutdown" -Method Post -Headers $headers -TimeoutSec 5
+  } catch { }
+
+  $deadline = [DateTime]::UtcNow.AddSeconds(5)
+  while (-not (Test-LocalPortAvailable $CandidatePort) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  if (-not (Test-LocalPortAvailable $CandidatePort)) {
+    # An earlier launcher may have an unknown shutdown token. The API status
+    # verified this listener as Next, so stop only its port-owning process.
+    try {
+      $listener = Get-NetTCPConnection -State Listen -LocalPort $CandidatePort -ErrorAction Stop | Select-Object -First 1
+      if ($listener -and $listener.OwningProcess -ne $PID) {
+        Stop-Process -Id $listener.OwningProcess -Force -ErrorAction Stop
+        Write-LauncherLog "Se detuvo el host Next obsoleto; PID=$($listener.OwningProcess)."
+      }
+    } catch { Write-LauncherLog "No se pudo detener el host Next anterior: $($_.Exception.Message)" }
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    while (-not (Test-LocalPortAvailable $CandidatePort) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  }
+  if (-not (Test-LocalPortAvailable $CandidatePort)) {
+    $stillRunning = $false
+    try {
+      $remainingStatus = Invoke-RestMethod -Uri "$Url/api/device/status" -TimeoutSec 1
+      $stillRunning = Test-NextServerStatus $remainingStatus
+    } catch { }
+    if ($stillRunning) { throw "El host anterior sigue ocupando el puerto $CandidatePort; no se inició una segunda instancia." }
+    Write-LauncherLog "El puerto $CandidatePort aún no se puede enlazar, pero el host anterior ya no responde; se buscará el siguiente puerto libre."
+  }
+}
 
 try {
   $existingStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
   $ready = Test-NextServerStatus $existingStatus
 } catch { }
 
+if ($ready) {
+  Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port
+  $ready = $false
+  $existingStatus = $null
+}
+
 if (-not $ready) {
   $firstPort = $Port
   $lastStartupError = ''
   $startedServer = $false
 
+  # Search the whole application port range before binding the first free one;
+  # stale hosts can have moved to a higher port during an earlier restart.
+  for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
+    $candidateUrl = "http://127.0.0.1:$candidatePort"
+    $candidateIsNext = $false
+    try {
+      $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
+      $candidateIsNext = Test-NextServerStatus $candidateStatus
+    } catch { }
+    if ($candidateIsNext) {
+      $serverUrl = $candidateUrl
+      $Port = $candidatePort
+      Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port
+    }
+  }
+
   # Recheck for a Next host before each launch attempt. If another process wins
   # the bind between the free-port check and Node's listen(), try the next port.
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
     $candidateUrl = "http://127.0.0.1:$candidatePort"
+    $candidateIsNext = $false
     try {
       $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
-      if (Test-NextServerStatus $candidateStatus) {
-        $existingStatus = $candidateStatus
-        $serverUrl = $candidateUrl
-        $Port = $candidatePort
-        $ready = $true
-        break
-      }
+      $candidateIsNext = Test-NextServerStatus $candidateStatus
     } catch { }
+    if ($candidateIsNext) {
+      $serverUrl = $candidateUrl
+      $Port = $candidatePort
+      Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port
+    }
     if (-not (Test-LocalPortAvailable $candidatePort)) { continue }
 
     $Port = $candidatePort
@@ -355,7 +414,7 @@ $openItem = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Stream Stat
 $startupItem = New-Object System.Windows.Forms.ToolStripMenuItem('Iniciar con Windows')
 $startupItem.CheckOnClick = $true
 $startupItem.Checked = Test-Path -LiteralPath $startupShortcutPath -PathType Leaf
-$exitItem = New-Object System.Windows.Forms.ToolStripMenuItem($(if ($ownsServer) { 'Salir y detener el host' } else { 'Cerrar bandeja' }))
+$exitItem = New-Object System.Windows.Forms.ToolStripMenuItem('Salir y detener el host')
 $null = $menu.Items.Add($statusItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($openItem)
@@ -375,6 +434,10 @@ $tray.Visible = $true
 Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
 $lastStatsUpdate = [DateTime]::MinValue
+$lastStatsDiagnosticAt = [DateTime]::MinValue
+$lastNetworkTotals = $null
+$lastNetworkSampleAt = [DateTime]::UtcNow
+$applicationsPublished = $false
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
@@ -474,6 +537,12 @@ $statusTimer.add_Tick(({
         if ($null -ne $gpuSum) { $gpu = [math]::Min(100, [math]::Max(0, [double]$gpuSum)) }
       }
     } catch { }
+    if ($null -eq $gpu) {
+      try {
+        $gpuCounters = @(Get-Counter -Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction Stop | ForEach-Object { $_.CounterSamples } | Where-Object { $_.CookedValue -ge 0 })
+        if ($gpuCounters.Count -gt 0) { $gpu = [math]::Min(100, [math]::Max(0, [double](($gpuCounters | Measure-Object -Property CookedValue -Sum).Sum))) }
+      } catch { }
+    }
     try {
       $adapters = @(Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' })
       if ($adapters.Count -gt 0) {
@@ -481,11 +550,46 @@ $statusTimer.add_Tick(({
         $up = [double](($adapters | Measure-Object -Property BytesSentPersec -Sum).Sum)
       }
     } catch { }
+    if ($null -eq $down -or $null -eq $up) {
+      try {
+        $adapterStats = @(Get-NetAdapterStatistics -ErrorAction Stop)
+        if ($adapterStats.Count -gt 0) {
+          $totals = [ordered]@{
+            down = [double](($adapterStats | Measure-Object -Property ReceivedBytes -Sum).Sum)
+            up = [double](($adapterStats | Measure-Object -Property SentBytes -Sum).Sum)
+          }
+          $sampleAt = [DateTime]::UtcNow
+          if ($lastNetworkTotals) {
+            $elapsed = [math]::Max(0.1, ($sampleAt - $lastNetworkSampleAt).TotalSeconds)
+            if ($null -eq $down) { $down = [math]::Max(0, ($totals.down - $lastNetworkTotals.down) / $elapsed) }
+            if ($null -eq $up) { $up = [math]::Max(0, ($totals.up - $lastNetworkTotals.up) / $elapsed) }
+          }
+          $lastNetworkTotals = $totals
+          $lastNetworkSampleAt = $sampleAt
+        }
+      } catch { }
+    }
     try {
       $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
       $body = [ordered]@{ gpu = $gpu; down = $down; up = $up } | ConvertTo-Json -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
     } catch { Write-LauncherLog "No se pudieron publicar las métricas del host: $($_.Exception.Message)" }
+    if (($null -eq $gpu -or $null -eq $down -or $null -eq $up) -and ([DateTime]::Now - $lastStatsDiagnosticAt).TotalSeconds -ge 30) {
+      $lastStatsDiagnosticAt = [DateTime]::Now
+      Write-LauncherLog "Métrica no disponible: GPU=$($null -ne $gpu); descarga=$($null -ne $down); subida=$($null -ne $up)."
+    }
+  }
+  if ($ownsServer -and -not $applicationsPublished) {
+    try {
+      $applicationEntries = @(Get-StartApps -ErrorAction Stop | Where-Object { $_.Name -and $_.AppID } | Select-Object -First 500 | ForEach-Object {
+        [ordered]@{ name = [string]$_.Name; appId = [string]$_.AppID }
+      })
+      $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+      $body = [ordered]@{ applications = $applicationEntries } | ConvertTo-Json -Depth 4 -Compress
+      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/applications/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 5
+      $applicationsPublished = $true
+      Write-LauncherLog "Catálogo de aplicaciones de Windows publicado: $($applicationEntries.Count)."
+    } catch { Write-LauncherLog "No se pudo publicar el catálogo de aplicaciones: $($_.Exception.Message)" }
   }
 }).GetNewClosure())
 $statusTimer.Start()
@@ -503,7 +607,7 @@ $startupItem.add_Click(({
   }
 }).GetNewClosure())
 $tray.add_DoubleClick($openAppWindow)
-$exitItem.add_Click({ [System.Windows.Forms.Application]::Exit() })
+$exitItem.add_Click({ $script:stopHostOnExit = $true; [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
@@ -515,6 +619,12 @@ try {
 } finally {
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
+  if ($stopHostOnExit) {
+    try {
+      $currentStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 2
+      if (Test-NextServerStatus $currentStatus) { Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port }
+    } catch { Write-LauncherLog "No se pudo detener el host Next desde la opción de bandeja: $($_.Exception.Message)" }
+  }
   try {
     $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
     if ($ownsServer) { $null = Invoke-RestMethod -Uri "$serverUrl/api/shutdown" -Method Post -Headers $headers -TimeoutSec 4 }

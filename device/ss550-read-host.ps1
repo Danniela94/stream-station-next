@@ -83,6 +83,54 @@ namespace StreamStationNext.Device {
         [DllImport("user32.dll", SetLastError = true)]
         private static extern void keybd_event(byte virtualKey, byte scan, uint flags, UIntPtr extraInfo);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct KeyboardInput {
+            public ushort VirtualKey;
+            public ushort ScanCode;
+            public uint Flags;
+            public uint Time;
+            public UIntPtr ExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MouseInput {
+            public int X;
+            public int Y;
+            public uint Data;
+            public uint Flags;
+            public uint Time;
+            public UIntPtr ExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Explicit)]
+        private struct InputUnion {
+            [FieldOffset(0)] public KeyboardInput Keyboard;
+            [FieldOffset(0)] public MouseInput Mouse;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Input {
+            public uint Type;
+            public InputUnion Data;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+        private static void SendVirtualKey(byte key, bool keyUp) {
+            uint flags = keyUp ? 0x0002u : 0u;
+            if (key == 0x5b || key == 0x5c || key == 0x2d || key == 0x2e || key == 0x23 || key == 0x24
+                || key == 0x21 || key == 0x22 || key == 0x25 || key == 0x26 || key == 0x27 || key == 0x28
+                || key == 0x6f || key == 0x90) flags |= 0x0001u;
+            Input input = new Input();
+            input.Type = 1;
+            input.Data.Keyboard.VirtualKey = key;
+            input.Data.Keyboard.Flags = flags;
+            input.Data.Keyboard.ExtraInfo = UIntPtr.Zero;
+            Input[] inputs = new Input[] { input };
+            if (SendInput(1, inputs, Marshal.SizeOf(typeof(Input))) != 1) throw new Win32Exception(Marshal.GetLastWin32Error(), "SendInput no pudo enviar una tecla.");
+        }
+
         [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Auto)]
         private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr parent, uint flags);
         [DllImport("setupapi.dll", SetLastError = true)]
@@ -229,6 +277,33 @@ namespace StreamStationNext.Device {
             Emit("{\"event\":\"writeResult\",\"id\":\"" + id + "\",\"ok\":true}");
         }
 
+        private static void SendShortcut(string value) {
+            string[] parts = value.Split(',');
+            if (parts.Length < 1 || parts.Length > 5) throw new FormatException("Atajo no válido.");
+            byte[] keys = new byte[parts.Length];
+            for (int index = 0; index < parts.Length; index++) keys[index] = byte.Parse(parts[index]);
+            // Keep modifiers held, but tap the final key. Alt+numpad codes need each
+            // digit to be pressed and released separately while Alt remains down.
+            int modifierCount = keys.Length - 1;
+            int pressedModifiers = 0;
+            try {
+                for (; pressedModifiers < modifierCount; pressedModifiers++) SendVirtualKey(keys[pressedModifiers], false);
+                if (keys[0] == 0x12 && modifierCount == 1 && keys[modifierCount] >= 0x60 && keys[modifierCount] <= 0x69) {
+                    for (int index = modifierCount; index < keys.Length; index++) {
+                        SendVirtualKey(keys[index], false);
+                        Thread.Sleep(35);
+                        SendVirtualKey(keys[index], true);
+                    }
+                } else {
+                    SendVirtualKey(keys[keys.Length - 1], false);
+                    Thread.Sleep(45);
+                    SendVirtualKey(keys[keys.Length - 1], true);
+                }
+            } finally {
+                for (int index = pressedModifiers - 1; index >= 0; index--) SendVirtualKey(keys[index], true);
+            }
+        }
+
         private static void WriteAction(string request) {
             int first = request.IndexOf(':', 7);
             int second = first < 0 ? -1 : request.IndexOf(':', first + 1);
@@ -238,6 +313,7 @@ namespace StreamStationNext.Device {
             string value = Encoding.UTF8.GetString(Convert.FromBase64String(request.Substring(second + 1)));
             try {
                 if (kind == "keys") SendKeys.SendWait(value);
+                else if (kind == "shortcut") SendShortcut(value);
                 else if (kind == "media") {
                     byte key = byte.Parse(value);
                     keybd_event(key, 0, 0, UIntPtr.Zero);

@@ -10,7 +10,7 @@ import {
   createSs550WindowsHidBrightnessSequenceCandidate,
   createSs550WindowsHidClearAllSequenceCandidate,
   createSs550WindowsHidImageSequenceCandidate,
-  createSs550WindowsHidWakeDisplayCandidate,
+  createSs550WindowsHidScreenOffSequenceCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
@@ -89,6 +89,12 @@ let nextDeviceActionId = 0;
 const deviceOutputQueue = createSerialQueue();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 let desktopPickerRequest = null;
+let hostProvidedApplications = [];
+let deviceScreenSleeping = false;
+let deviceScreenSleepGuard = null;
+let deviceScreenSaverActive = false;
+let deviceScreenSaverTimer = null;
+let lastDeviceBrightnessPercent = 70;
 const types = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
@@ -397,6 +403,20 @@ function broadcastDeviceEvent(event) {
   }
 }
 
+function resetDeviceScreenSaverTimer() {
+  if (deviceScreenSaverTimer) clearTimeout(deviceScreenSaverTimer);
+  deviceScreenSaverTimer = null;
+  if (deviceScreenSaverActive || deviceHostState !== 'connected') return;
+  const saver = deviceProfileSnapshot.buttons.find((button) => button?.actionId === 'system.screensaver');
+  const idleSeconds = Number(saver?.config?.idleSeconds);
+  if (!Number.isFinite(idleSeconds) || idleSeconds < 5 || idleSeconds > 3600) return;
+  deviceScreenSaverTimer = setTimeout(() => {
+    if (deviceScreenSaverActive || deviceHostState !== 'connected') return;
+    deviceScreenSaverActive = true;
+    broadcastDeviceEvent({ event: 'screensaver-start', source: 'idle' });
+  }, idleSeconds * 1000);
+}
+
 function getDeviceStatus() {
   return {
     state: deviceHostState,
@@ -443,6 +463,11 @@ function publishHostLine(line) {
   }
   if (event.event === 'connected') {
     deviceHostState = 'connected';
+    if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
+    deviceScreenSleepGuard = null;
+    deviceScreenSleeping = false;
+    deviceScreenSaverActive = false;
+    resetDeviceScreenSaverTimer();
     deviceHostLastError = '';
     deviceHostErrorCode = '';
     deviceReconnectDelayMs = 1000;
@@ -460,6 +485,19 @@ function publishHostLine(line) {
     if (event.pressed) {
       if (physicalKeysDown.has(event.physicalKey)) return;
       physicalKeysDown.add(event.physicalKey);
+      if (deviceScreenSaverActive) {
+        deviceScreenSaverActive = false;
+        broadcastDeviceEvent({ event: 'screensaver-exit' });
+        resetDeviceScreenSaverTimer();
+        broadcastDeviceEvent(event);
+        return;
+      }
+      resetDeviceScreenSaverTimer();
+      if (deviceScreenSleeping) {
+        void wakeDeviceAfterKeyPress();
+        broadcastDeviceEvent(event);
+        return;
+      }
       void executePhysicalAction(event.physicalKey);
     } else physicalKeysDown.delete(event.physicalKey);
   }
@@ -661,12 +699,13 @@ async function executePhysicalAction(physicalKey) {
     }
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
       const executionKey = `key-${physicalKey}`;
-      if (actionId !== 'system.switch' && containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey));
-      else await runConfiguredAction(actionId, config, 0, executionKey);
-      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
+      const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
+        ? await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey))
+        : await runConfiguredAction(actionId, config, 0, executionKey);
+      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true, ...(Number.isInteger(result?.taskIndex) ? { taskIndex: result.taskIndex } : {}) });
     } catch (error) {
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
     }
@@ -678,16 +717,44 @@ async function executePhysicalAction(physicalKey) {
 async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {
   if (actionId === 'system.screenOff') {
     if (process.platform !== 'win32') throw new Error('unsupported_platform');
-    await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidBrightnessSequenceCandidate(0)));
+    deviceScreenSaverActive = false;
+    if (deviceScreenSaverTimer) clearTimeout(deviceScreenSaverTimer);
+    deviceScreenSaverTimer = null;
+    deviceScreenSleeping = true;
+    try {
+      await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidScreenOffSequenceCandidate()));
+    } catch (error) {
+      deviceScreenSleeping = false;
+      throw error;
+    }
+    if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
+    deviceScreenSleepGuard = setInterval(() => {
+      if (!deviceScreenSleeping || deviceHostState !== 'connected') return;
+      const reports = [
+        ...createSs550WindowsHidBrightnessSequenceCandidate(0),
+        ...createSs550WindowsHidClearAllSequenceCandidate(),
+      ];
+      void deviceOutputQueue.enqueue(() => {
+        if (deviceScreenSleeping) return writeDeviceReports(reports);
+      }).catch(() => {});
+    }, 1500);
+    broadcastDeviceEvent({ event: 'screen-sleep' });
+    return;
+  }
+  if (actionId === 'system.screensaver') {
+    deviceScreenSaverActive = true;
+    if (deviceScreenSaverTimer) clearTimeout(deviceScreenSaverTimer);
+    deviceScreenSaverTimer = null;
+    broadcastDeviceEvent({ event: 'screensaver-start', source: 'action' });
     return;
   }
   if (actionId === 'system.switch') {
     const tasks = config?.tasks;
     if (depth > 0 || !Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !task?.actionId || task.actionId === 'system.switch' || task.actionId === 'multi.action')) throw new Error('invalid_switch_action');
-    const nextIndex = switchActionState.get(executionKey) === 0 ? 1 : 0;
-    switchActionState.set(executionKey, nextIndex);
+    const nextIndex = ((switchActionState.get(executionKey) ?? -1) + 1) % 2;
     await runConfiguredAction(tasks[nextIndex].actionId, tasks[nextIndex].config || {}, depth + 1, executionKey);
-    return;
+    switchActionState.set(executionKey, nextIndex);
+    return { taskIndex: nextIndex };
   }
   if (actionId === 'multi.action') {
     const steps = config?.steps;
@@ -708,10 +775,7 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
         if (Array.isArray(branch) && branch.length) await runConfiguredAction('multi.action', { steps: branch }, depth + 1, executionKey);
         continue;
       }
-      const delayAfterMs = step?.delayAfterMs ?? 0;
-      if (!Number.isInteger(delayAfterMs) || delayAfterMs < 0 || delayAfterMs > 10000) throw new Error('invalid_multi_action');
       await runConfiguredAction(step?.actionId, step?.config, depth + 1, executionKey);
-      if (delayAfterMs) await new Promise((resolve) => setTimeout(resolve, delayAfterMs));
     }
     return;
   }
@@ -726,8 +790,9 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
   if (actionId === 'system.hotkey') {
     const shortcut = parseShortcut(config?.shortcut);
     if (!shortcut) throw new Error('invalid_shortcut');
-    if (deviceHostProcess && deviceHostState === 'connected') await runDeviceHostAction('keys', shortcut);
-    else await runPowerShellSendKeys(shortcut);
+    const payload = shortcut.join(',');
+    if (deviceHostProcess && deviceHostState === 'connected') await runDeviceHostAction('shortcut', payload);
+    else await runPowerShellShortcut(payload);
     return;
   }
   if (actionId === 'system.text') {
@@ -754,11 +819,35 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
   } else await launchWindowsOpenTarget(target);
 }
 
+function minimizeNextWindowAfterOpen() {
+  if (process.platform !== 'win32') return Promise.resolve();
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = "$ErrorActionPreference='Stop'; try { Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class SSNextMinimize{[DllImport(\"user32.dll\")]public static extern IntPtr GetForegroundWindow();[DllImport(\"user32.dll\",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr window,System.Text.StringBuilder text,int maxCount);[DllImport(\"user32.dll\")]public static extern bool ShowWindowAsync(IntPtr window,int command);public static void Run(){var window=GetForegroundWindow();var title=new System.Text.StringBuilder(256);GetWindowText(window,title,title.Capacity);if(title.ToString().IndexOf(\"Stream Station Next\",StringComparison.OrdinalIgnoreCase)>=0)ShowWindowAsync(window,6);}}'; Start-Sleep -Milliseconds 1500; [SSNextMinimize]::Run(); exit 0 } catch { exit 1 }";
+  return new Promise((resolve) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
+      stdio: 'ignore', windowsHide: true, shell: false
+    });
+    child.once('error', () => resolve());
+    child.once('close', () => resolve());
+  });
+}
+
 function launchWindowsOpenTarget(target) {
   if (process.platform !== 'win32') return launchDetached(target);
+  let appId = '';
+  if (target.startsWith('ssnext-appx:')) {
+    appId = target.slice('ssnext-appx:'.length);
+    if (!/^[A-Za-z0-9._!+-]{1,240}$/.test(appId)) return Promise.reject(new Error('target_required'));
+    const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+    const explorer = path.join(windowsRoot, 'explorer.exe');
+    return launchDetached(explorer, [`shell:AppsFolder\\${appId}`]).then(() => minimizeNextWindowAfterOpen());
+  }
   const extension = path.extname(target).toLowerCase();
   if (['.cmd', '.bat'].includes(extension)) return launchWindowsScript(target);
   if (extension === '.ps1') return launchWindowsPowerShellScript(target);
+  return launchDetached(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [target]);
+
   // Start-Process attaches GUI applications to the interactive desktop. A
   // detached child_process spawn can leave GUI apps alive but invisible.
 
@@ -767,11 +856,11 @@ function launchWindowsOpenTarget(target) {
   // interpolating it into a PowerShell command line.
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = '$ErrorActionPreference=\'Stop\'; try { Start-Process -FilePath $env:SSNEXT_TARGET -WorkingDirectory $env:SSNEXT_WORKING_DIRECTORY -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }';
+  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextForeground{[DllImport("user32.dll")]public static extern bool ShowWindowAsync(IntPtr window,int command);[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr window);[DllImport("user32.dll")]public static extern bool BringWindowToTop(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr SetActiveWindow(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr window,IntPtr process);[DllImport("kernel32.dll")]public static extern uint GetCurrentThreadId();[DllImport("user32.dll")]public static extern bool AttachThreadInput(uint attach,uint attachTo,bool value);[DllImport("user32.dll")]public static extern bool AllowSetForegroundWindow(int processId);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr window,IntPtr insertAfter,int x,int y,int width,int height,uint flags);[DllImport("user32.dll")]public static extern void SwitchToThisWindow(IntPtr window,bool altTab);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr window,System.Text.StringBuilder text,int maxCount);public static void MinimizeNextIfForeground(){var window=GetForegroundWindow();var title=new System.Text.StringBuilder(256);GetWindowText(window,title,title.Capacity);if(title.ToString().IndexOf("Stream Station Next",StringComparison.OrdinalIgnoreCase)>=0)ShowWindowAsync(window,6);}\'; $frameIdsBefore=@(Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|ForEach-Object{$_.Id});if($env:SSNEXT_APP_ID){Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;[ComImport,Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]public interface ISSNextActivationManager{[PreserveSig]int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)]string appUserModelId,[MarshalAs(UnmanagedType.LPWStr)]string arguments,int options,out uint processId);}public static class SSNextPackagedApp{public static uint Activate(string appId){var manager=(ISSNextActivationManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")));uint processId;int hr=manager.ActivateApplication(appId,null,0,out processId);Marshal.ThrowExceptionForHR(hr);return processId;}}\';$newId=[SSNextPackagedApp]::Activate($env:SSNEXT_APP_ID);$started=Get-Process -Id ([int]$newId) -ErrorAction Stop}else{$started=Start-Process -FilePath $env:SSNEXT_TARGET -WorkingDirectory $env:SSNEXT_WORKING_DIRECTORY -PassThru -ErrorAction Stop}; try{$started.WaitForInputIdle(1500)|Out-Null}catch{}; $activated=$false;$hadWindow=$false; for($i=0;$i -lt 60;$i++){try{$started.Refresh();$window=$started.MainWindowHandle;if($window -eq [IntPtr]::Zero -and $env:SSNEXT_APP_ID){$frame=Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|Where-Object{$frameIdsBefore -notcontains $_.Id -and $_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1;if($frame){$started=$frame;$window=$started.MainWindowHandle}};if($window -ne [IntPtr]::Zero){$hadWindow=$true;$foreground=[SSNextForeground]::GetForegroundWindow();$foregroundThread=[SSNextForeground]::GetWindowThreadProcessId($foreground,[IntPtr]::Zero);$targetThread=[SSNextForeground]::GetWindowThreadProcessId($window,[IntPtr]::Zero);$currentThread=[SSNextForeground]::GetCurrentThreadId();$attachedForeground=$false;$attachedTarget=$false;try{if($foregroundThread -ne 0 -and $foregroundThread -ne $currentThread){$attachedForeground=[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$true)};if($targetThread -ne 0 -and $targetThread -ne $currentThread){$attachedTarget=[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$true)};[SSNextForeground]::AllowSetForegroundWindow($started.Id)|Out-Null;[SSNextForeground]::ShowWindowAsync($window,9)|Out-Null;[SSNextForeground]::BringWindowToTop($window)|Out-Null;[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-1),0,0,0,0,0x43);[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-2),0,0,0,0,0x43);[SSNextForeground]::SwitchToThisWindow($window,$true);[void][SSNextForeground]::SetForegroundWindow($window);$activated=[SSNextForeground]::SetForegroundWindow($window)}finally{if($attachedTarget){[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$false)|Out-Null};if($attachedForeground){[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$false)|Out-Null}};if($activated -or [SSNextForeground]::GetForegroundWindow() -eq $window){$activated=$true;break}}}catch{};Start-Sleep -Milliseconds 100}; if(-not $activated){try{$shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($started.Id)}catch{}};if($hadWindow){[SSNextForeground]::MinimizeNextIfForeground()}; exit 0 } catch { exit 1 }';
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
       cwd: process.cwd(),
-      env: { ...process.env, SSNEXT_TARGET: target, SSNEXT_WORKING_DIRECTORY: path.dirname(path.resolve(target)) },
+      env: { ...process.env, SSNEXT_TARGET: target, SSNEXT_WORKING_DIRECTORY: path.dirname(path.resolve(target)), SSNEXT_APP_ID: target.startsWith('ssnext-appx:') ? target.slice('ssnext-appx:'.length) : '' },
       stdio: 'ignore',
       windowsHide: true,
       shell: false
@@ -805,7 +894,30 @@ async function listInstalledApplications() {
     }
   }
   for (const rootPath of roots) await walk(rootPath);
-  return results.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  const commonApps = [
+    { name: 'Bloc de notas', target: 'notepad.exe' },
+    { name: 'Calculadora', target: 'calc.exe' },
+    { name: 'Cámara', target: 'ssnext-appx:Microsoft.WindowsCamera_8wekyb3d8bbwe!App' },
+  ];
+  const byName = new Map();
+  for (const app of [...hostProvidedApplications, ...commonApps, ...results]) {
+    const key = app.name.toLocaleLowerCase();
+    if (!byName.has(key)) byName.set(key, app);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
+async function wakeDeviceAfterKeyPress() {
+  deviceScreenSleeping = false;
+  if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
+  deviceScreenSleepGuard = null;
+  try {
+    await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidBrightnessSequenceCandidate(lastDeviceBrightnessPercent)));
+    broadcastDeviceEvent({ event: 'screen-wake' });
+  } catch (error) {
+    deviceScreenSleeping = true;
+    broadcastDeviceEvent({ event: 'screen-wake-error', message: error.message || 'device_not_connected' });
+  }
 }
 
 function launchDetached(file, args = []) {
@@ -886,11 +998,29 @@ function runPowerShellSendKeys(payload) {
   });
 }
 
+function runPowerShellShortcut(payload) {
+  if (process.platform !== 'win32') return Promise.reject(new Error('unsupported_platform'));
+  const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
+  const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextShortcutKey{}\'; $keys=@($env:SSNEXT_SHORTCUT_VKS.Split(\',\') | ForEach-Object { [byte]::Parse($_) }); if($keys.Count -lt 1 -or $keys.Count -gt 5){throw "invalid shortcut"}; $modifierCount=$keys.Count-1; $pressed=0; try { for(;$pressed -lt $modifierCount;$pressed++){[SSNextShortcutKey]::keybd_event($keys[$pressed],0,0,[UIntPtr]::Zero)}; if($keys[0] -eq 18 -and $modifierCount -eq 1 -and $keys[$modifierCount] -ge 96 -and $keys[$modifierCount] -le 105){for($i=$modifierCount;$i -lt $keys.Count;$i++){[SSNextShortcutKey]::keybd_event($keys[$i],0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 35;[SSNextShortcutKey]::keybd_event($keys[$i],0,2,[UIntPtr]::Zero)}}else{[SSNextShortcutKey]::keybd_event($keys[$keys.Count-1],0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 45;[SSNextShortcutKey]::keybd_event($keys[$keys.Count-1],0,2,[UIntPtr]::Zero)}} finally {for($i=$pressed-1;$i -ge 0;$i--){[SSNextShortcutKey]::keybd_event($keys[$i],0,2,[UIntPtr]::Zero)}}; exit 0 } catch { exit 1 }';
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
+      detached: false,
+      env: { ...process.env, SSNEXT_SHORTCUT_VKS: payload },
+      stdio: 'ignore',
+      windowsHide: true,
+      shell: false
+    });
+    child.once('error', reject);
+    child.once('close', (code) => code === 0 ? resolve() : reject(new Error('shortcut_send_failed')));
+  });
+}
+
 function runPowerShellMediaKey(virtualKey) {
   if (process.platform !== 'win32') return Promise.reject(new Error('unsupported_platform'));
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextMediaKey{[DllImport("user32.dll")]public static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extraInfo);}\'; $key=[byte][int]$env:SSNEXT_MEDIA_VK; [SSNextMediaKey]::keybd_event($key,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 35; [SSNextMediaKey]::keybd_event($key,0,2,[UIntPtr]::Zero); exit 0 } catch { exit 1 }';
+  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextMediaKey{}\'; $key=[byte][int]$env:SSNEXT_MEDIA_VK; [SSNextMediaKey]::keybd_event($key,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 35; [SSNextMediaKey]::keybd_event($key,0,2,[UIntPtr]::Zero); exit 0 } catch { exit 1 }';
   return new Promise((resolve, reject) => {
     const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
       detached: false,
@@ -908,24 +1038,27 @@ function parseShortcut(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 80 || /[\0\r\n]/.test(value)) return null;
   const parts = value.split('+').map((part) => part.trim().toUpperCase());
   if (parts.some((part) => !part) || parts.length > 5) return null;
-  const modifiers = new Map([['CTRL', '^'], ['CONTROL', '^'], ['SHIFT', '+'], ['ALT', '%']]);
-  let prefix = '';
+  const modifiers = new Map([['CTRL', 0x11], ['CONTROL', 0x11], ['SHIFT', 0x10], ['ALT', 0x12], ['WIN', 0x5b], ['META', 0x5b]]);
+  const virtualKeys = [];
   const seen = new Set();
   for (const modifier of parts.slice(0, -1)) {
-    const token = modifiers.get(modifier);
-    if (!token || seen.has(token)) return null;
-    seen.add(token);
-    prefix += token;
+    const virtualKey = modifiers.get(modifier);
+    if (!virtualKey || seen.has(virtualKey)) return null;
+    seen.add(virtualKey);
+    virtualKeys.push(virtualKey);
   }
   const key = parts.at(-1);
   const named = {
-    ENTER: '{ENTER}', RETURN: '{ENTER}', TAB: '{TAB}', SPACE: ' ', ESC: '{ESC}', ESCAPE: '{ESC}',
-    BACKSPACE: '{BACKSPACE}', DELETE: '{DELETE}', INSERT: '{INSERT}', HOME: '{HOME}', END: '{END}',
-    PAGEUP: '{PGUP}', PAGEDOWN: '{PGDN}', LEFT: '{LEFT}', RIGHT: '{RIGHT}', UP: '{UP}', DOWN: '{DOWN}',
-    PLUS: '{+}', MINUS: '{-}', COMMA: '{,}', PERIOD: '{.}'
+    ENTER: 0x0d, RETURN: 0x0d, TAB: 0x09, SPACE: 0x20, ESC: 0x1b, ESCAPE: 0x1b,
+    BACKSPACE: 0x08, DELETE: 0x2e, INSERT: 0x2d, HOME: 0x24, END: 0x23,
+    PAGEUP: 0x21, PAGEDOWN: 0x22, LEFT: 0x25, RIGHT: 0x27, UP: 0x26, DOWN: 0x28,
+    PLUS: 0xbb, EQUALS: 0xbb, MINUS: 0xbd, COMMA: 0xbc, PERIOD: 0xbe, SLASH: 0xbf,
+    BACKSLASH: 0xdc, INTLBACKSLASH: 0xe2, SEMICOLON: 0xba, QUOTE: 0xde, BRACKETLEFT: 0xdb, BRACKETRIGHT: 0xdd, BACKQUOTE: 0xc0
   };
-  const keySequence = named[key] || (/^[A-Z0-9]$/.test(key) ? key : /^F(?:[1-9]|1[0-9]|2[0-4])$/.test(key) ? `{${key}}` : null);
-  return keySequence ? prefix + keySequence : null;
+  const keyCode = named[key] || (/^NUMPAD[0-9]$/.test(key) ? 0x60 + Number(key.slice(-1)) : key === 'NUMPADADD' ? 0x6b : key === 'NUMPADSUBTRACT' ? 0x6d : key === 'NUMPADMULTIPLY' ? 0x6a : key === 'NUMPADDIVIDE' ? 0x6f : key === 'NUMPADDECIMAL' ? 0x6e : /^[A-Z0-9]$/.test(key) ? key.charCodeAt(0) : /^F(?:[1-9]|1[0-9]|2[0-4])$/.test(key) ? 0x70 + Number(key.slice(1)) - 1 : null);
+  if (!keyCode) return null;
+  virtualKeys.push(keyCode);
+  return virtualKeys;
 }
 
 function escapeSendKeysText(value) {
@@ -967,14 +1100,15 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
     const executionKey = Number.isInteger(payload?.physicalKey) && payload.physicalKey >= 1 && payload.physicalKey <= 15 ? `key-${payload.physicalKey}` : 'preview';
-    if (actionId !== 'system.switch' && containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey));
-    else await runConfiguredAction(actionId, config, 0, executionKey);
-    sendJson(response, 200, { ok: true });
+    const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
+      ? await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey))
+      : await runConfiguredAction(actionId, config, 0, executionKey);
+    sendJson(response, 200, { ok: true, ...(Number.isInteger(result?.taskIndex) ? { taskIndex: result.taskIndex } : {}) });
   } catch (error) {
     const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
@@ -1194,7 +1328,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'profile.gotoPage', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
@@ -1215,7 +1349,7 @@ async function updateDeviceProfile(request, response) {
           if (step?.type === 'condition') {
             const conditionPath = step?.condition?.path;
             if (step?.condition?.kind !== 'fileExists' || typeof conditionPath !== 'string' || !conditionPath.trim() || conditionPath.length > 2048 || /[\0\r\n]/.test(conditionPath)) return { invalid: true };
-            const sanitizeBranch = (branch) => Array.isArray(branch) && branch.length <= 12 ? branch.map((item) => ({ actionId: supportedStepActions.has(item?.actionId) ? item.actionId : null, config: item?.config && typeof item.config === 'object' && !Array.isArray(item.config) ? item.config : {}, delayAfterMs: Number.isInteger(item?.delayAfterMs) ? Math.max(0, Math.min(10000, item.delayAfterMs)) : 0 })) : [];
+            const sanitizeBranch = (branch) => Array.isArray(branch) && branch.length <= 12 ? branch.map((item) => ({ actionId: supportedStepActions.has(item?.actionId) ? item.actionId : null, config: item?.config && typeof item.config === 'object' && !Array.isArray(item.config) ? item.config : {} })) : [];
             const thenSteps = sanitizeBranch(step.thenSteps);
             const elseSteps = sanitizeBranch(step.elseSteps);
             if (thenSteps.some((item) => !item.actionId) || elseSteps.some((item) => !item.actionId)) return { invalid: true };
@@ -1224,7 +1358,6 @@ async function updateDeviceProfile(request, response) {
           return {
             actionId: supportedStepActions.has(step?.actionId) ? step.actionId : null,
             config: step?.config && typeof step.config === 'object' && !Array.isArray(step.config) ? step.config : {},
-            delayAfterMs: Number.isInteger(step?.delayAfterMs) ? Math.max(0, Math.min(10000, step.delayAfterMs)) : 0,
           };
         });
         if (safeSteps.some((step) => step.invalid || (!step.type && !step.actionId))) return null;
@@ -1234,6 +1367,7 @@ async function updateDeviceProfile(request, response) {
     });
     deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
     switchActionState.clear();
+    resetDeviceScreenSaverTimer();
     sendJson(response, 200, { ok: true });
   } catch (error) {
     sendJson(response, error.message === 'request_too_large' ? 413 : 400, { error: error.message || 'invalid_json' });
@@ -1260,6 +1394,10 @@ async function sendDeviceImage(request, response) {
     sendJson(response, 409, { error: 'device_not_connected' });
     return;
   }
+  if (deviceScreenSleeping) {
+    sendJson(response, 409, { error: 'device_display_sleeping' });
+    return;
+  }
   if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
     sendJson(response, 415, { error: 'json_required' });
     return;
@@ -1272,13 +1410,17 @@ async function sendDeviceImage(request, response) {
     if (!slot) throw new Error('invalid_image_slot');
     const jpeg = decodeSs550Jpeg(payload?.jpegBase64);
     const reports = createSs550WindowsHidImageSequenceCandidate(slot, jpeg);
-    const queuedSequence = deviceOutputQueue.enqueue(() => writeDeviceReports(reports));
+    const queuedSequence = deviceOutputQueue.enqueue(() => {
+      if (deviceScreenSleeping) throw new Error('device_display_sleeping');
+      return writeDeviceReports(reports);
+    });
     await queuedSequence;
     sendJson(response, 200, { ok: true, physicalKey, imageSlot: slot, reports: reports.length });
   } catch (error) {
     const clientErrors = new Set(['invalid_physical_key', 'invalid_image_slot', 'invalid_jpeg']);
     const status = error.message === 'request_too_large' ? 413
       : error.message === 'device_not_connected' ? 409
+        : error.message === 'device_display_sleeping' ? 409
         : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
           : 502;
     sendJson(response, status, { error: error.message || 'image_send_failed' });
@@ -1292,6 +1434,10 @@ async function sendDeviceImages(request, response) {
   }
   if (deviceHostState !== 'connected') {
     sendJson(response, 409, { error: 'device_not_connected' });
+    return;
+  }
+  if (deviceScreenSleeping) {
+    sendJson(response, 409, { error: 'device_display_sleeping' });
     return;
   }
   if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
@@ -1319,6 +1465,7 @@ async function sendDeviceImages(request, response) {
     });
 
     const queuedSequence = deviceOutputQueue.enqueue(async () => {
+      if (deviceScreenSleeping) throw new Error('device_display_sleeping');
       if (payload.clearBeforeSync) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
         await writeDeviceReports(reports);
@@ -1335,6 +1482,7 @@ async function sendDeviceImages(request, response) {
     const clientErrors = new Set(['invalid_image_batch', 'invalid_physical_key', 'invalid_image_slot', 'invalid_jpeg']);
     const status = error.message === 'request_too_large' ? 413
       : error.message === 'device_not_connected' ? 409
+        : error.message === 'device_display_sleeping' ? 409
         : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
           : 502;
     sendJson(response, status, { error: error.message || 'image_send_failed', sent, failedKey });
@@ -1372,17 +1520,34 @@ async function sendDeviceCommand(request, response, createReports, successPayloa
 }
 
 async function setDeviceBrightness(request, response) {
+  let brightnessValue = null;
+  const wasSleeping = deviceScreenSleeping;
   await sendDeviceCommand(request, response, (payload) => {
     const brightness = payload?.brightness;
     if (!Number.isInteger(brightness) || brightness < 0 || brightness > 100) {
       throw new RangeError('invalid_brightness');
     }
+    brightnessValue = brightness;
     return createSs550WindowsHidBrightnessSequenceCandidate(brightness);
   }, (payload) => ({ brightness: payload.brightness }));
+  if (response.statusCode === 200 && Number.isInteger(brightnessValue)) {
+    if (brightnessValue > 0) lastDeviceBrightnessPercent = brightnessValue;
+    deviceScreenSleeping = false;
+    if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
+    deviceScreenSleepGuard = null;
+    if (wasSleeping) broadcastDeviceEvent({ event: 'screen-wake' });
+  }
 }
 
 async function wakeDeviceDisplay(request, response) {
-  await sendDeviceCommand(request, response, () => createSs550WindowsHidWakeDisplayCandidate(), () => ({ awake: true }));
+  const wasSleeping = deviceScreenSleeping;
+  await sendDeviceCommand(request, response, () => createSs550WindowsHidBrightnessSequenceCandidate(lastDeviceBrightnessPercent), () => ({ awake: true, brightness: lastDeviceBrightnessPercent }));
+  if (response.statusCode === 200) {
+    deviceScreenSleeping = false;
+    if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
+    deviceScreenSleepGuard = null;
+    if (wasSleeping) broadcastDeviceEvent({ event: 'screen-wake' });
+  }
 }
 
 async function clearDeviceKeys(request, response) {
@@ -1577,6 +1742,27 @@ const server = http.createServer(async (request, response) => {
     }
     return;
   }
+  if (request.method === 'POST' && pathname === '/api/system/applications/provider') {
+    const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
+      sendJson(response, 403, { error: 'applications_provider_not_authorized' });
+      return;
+    }
+    try {
+      const payload = await readJsonRequest(request, 128 * 1024);
+      const applications = Array.isArray(payload.applications) ? payload.applications : [];
+      hostProvidedApplications = applications.slice(0, 500).flatMap((app) => {
+        const name = typeof app?.name === 'string' ? app.name.trim().slice(0, 120) : '';
+        const appId = typeof app?.appId === 'string' ? app.appId.trim() : '';
+        if (!name || !/^[A-Za-z0-9._!+-]{1,240}$/.test(appId)) return [];
+        return [{ name, target: `ssnext-appx:${appId}` }];
+      });
+      sendJson(response, 200, { ok: true, count: hostProvidedApplications.length });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message || 'invalid_applications_payload' });
+    }
+    return;
+  }
   if (request.method === 'GET' && pathname === '/api/system/stats') {
     if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
       sendJson(response, 403, { error: 'origin_rejected' });
@@ -1644,7 +1830,10 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/shutdown') {
     const shutdownToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
-    if (!shutdownToken || request.headers['x-stream-station-shutdown'] !== shutdownToken) {
+    const tokenAuthorized = Boolean(shutdownToken && request.headers['x-stream-station-shutdown'] === shutdownToken);
+    const loopbackAuthorized = isLoopbackRequest(request)
+      && (!request.headers.origin || allowedOrigins.has(request.headers.origin));
+    if (!tokenAuthorized && !loopbackAuthorized) {
       sendJson(response, 403, { error: 'shutdown_not_authorized' });
       return;
     }

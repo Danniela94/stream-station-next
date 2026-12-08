@@ -12,6 +12,7 @@ const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state
 
 const words = {
   es: {
+    switchTaskRan: 'Ejecutada la tarea {n} de 2',
     brightness: 'Brillo del SS-550', brightnessDesc: 'Ajusta el brillo de la pantalla del deck.', applications: 'APLICACIONES', chooseApplication: 'Elegir aplicación', searchApplications: 'Buscar aplicaciones', loadingApplications: 'Cargando aplicaciones instaladas…', noInstalledApplications: 'No encontré aplicaciones en el menú Inicio.', applicationListFailed: 'No se pudo cargar la lista de aplicaciones.', captureHotkey: 'Capturar tecla', hotkeyCaptureHint: 'Pulsa «Capturar» y luego la combinación deseada.', pressShortcutNow: 'Pulsa la combinación…', workflow: 'FLUJO DE ACCIONES',
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
@@ -28,7 +29,7 @@ const words = {
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 borra el arte retenido y aplica la página activa. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextSize: 'Tamaño del texto', tileTextSizeHint: 'Se muestra en tiles de 1×1.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
@@ -42,6 +43,7 @@ const words = {
     closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
+    switchTaskRan: 'Ran task {n} of 2',
     brightness: 'SS-550 brightness', brightnessDesc: 'Adjust the deck display brightness.', applications: 'APPLICATIONS', chooseApplication: 'Choose application', searchApplications: 'Search applications', loadingApplications: 'Loading installed applications…', noInstalledApplications: 'No applications were found in the Start Menu.', applicationListFailed: 'Could not load the application list.', captureHotkey: 'Capture key', hotkeyCaptureHint: 'Choose Capture, then press the desired combination.', pressShortcutNow: 'Press the combination…', workflow: 'ACTION FLOW',
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
@@ -59,7 +61,7 @@ const words = {
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 clears retained key art and applies the active page. When enabled, edits and page changes also sync automatically.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextSize: 'Text size', tileTextSizeHint: 'Shown on 1×1 tiles.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
@@ -197,6 +199,9 @@ const state = {
   physicalImageCache: new Map(),
   keyImageRenderCache: new WeakMap(),
   deviceOutputBusy: false,
+  deckScreenSleeping: false,
+  deckScreenSaverActive: false,
+  screenSaverTimer: null,
   deviceStatusBusy: false,
   pageImagesPending: false,
   nativeEventSource: null,
@@ -262,6 +267,7 @@ function buttonDeckText(button) {
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
   if (button.actionId === 'system.open') {
+    if (typeof button.config?.applicationName === 'string' && button.config.applicationName.trim()) return button.config.applicationName.trim().slice(0, 40);
     const target = String(button.config?.target || '').trim();
     const selectedName = target.split(/[\\/]/).filter(Boolean).at(-1)?.replace(/\.[^.]+$/, '');
     if (selectedName) return selectedName.slice(0, 40);
@@ -272,6 +278,23 @@ function buttonDeckText(button) {
 
 function buttonDeckDisplayText(button) {
   return button?.showTitle === false ? '' : buttonDeckText(button);
+}
+
+function tileAccentColor(button) {
+  const palette = {
+    auto: null,
+    cyan: '#55d6e8',
+    violet: '#a987ff',
+    green: '#59d895',
+    amber: '#ffb454',
+    rose: '#ff6f91'
+  };
+  const chosen = palette[button?.config?.accentColor];
+  if (chosen) return chosen;
+  if (button?.actionId === 'system.metric') {
+    return ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[button.config?.metric || 'cpu'] || '#59d895';
+  }
+  return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
 }
 
 function buttonHasAssignedContent(button) {
@@ -465,6 +488,7 @@ function weatherCodeLabel(code) {
 }
 
 async function refreshWeatherTiles() {
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   const tiles = pageWeatherTiles();
   await Promise.all(tiles.map(async ({ button, index }) => {
     const city = String(button.config?.city || '').trim();
@@ -531,7 +555,7 @@ function timeZoneLabel(timeZone) {
 }
 
 function refreshClockTiles() {
-  if (!pageHasClockTiles()) return;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive || !pageHasClockTiles()) return;
   updateDynamicTileDisplays();
   const minute = (currentPage()?.buttons || []).filter((button) => button?.actionId === 'system.clock').map((button) => clockParts(button).minute).join('|');
   if (minute && minute !== state.lastClockImageMinute && state.autoApplyPageImages && state.hidDevice?.native) {
@@ -566,6 +590,7 @@ async function refreshSystemMetrics() {
 }
 
 function scheduleMetricImages() {
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (state.metricImageTimer) return;
   const wait = Math.max(250, 1000 - (Date.now() - state.lastMetricImageAt));
   state.metricImageTimer = setTimeout(() => {
@@ -576,7 +601,7 @@ function scheduleMetricImages() {
 
 async function sendMetricKeyImages() {
   const page = currentPage();
-  if (!state.autoApplyPageImages || !state.hidDevice?.native) return;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.autoApplyPageImages || !state.hidDevice?.native) return;
   if (state.deviceOutputBusy || state.metricImagesBusy) {
     state.metricImagesPending = true;
     return;
@@ -609,6 +634,10 @@ function updateMetricPolling() {
   clearInterval(state.metricPollTimer);
   clearInterval(state.clockPollTimer);
   clearInterval(state.weatherPollTimer);
+  state.metricPollTimer = null;
+  state.clockPollTimer = null;
+  state.weatherPollTimer = null;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (pageHasMetricTiles()) {
     void refreshSystemMetrics();
     state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1000);
@@ -813,14 +842,63 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'connected') {
     const wasConnected = state.hidDevice?.native === true;
+    state.deckScreenSaverActive = false;
+    if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
+    state.screenSaverTimer = null;
     if (!wasConnected) state.physicalImageCache.clear();
     state.hidDevice = { native: true, opened: true };
+    state.deckScreenSleeping = false;
     state.deviceError = '';
     state.deviceErrorCode = '';
     state.deviceIdentity = nativeDeviceIdentity(event);
     localizePage();
     renderHidReports();
     if (!wasConnected) scheduleDeviceConnectSync();
+    return;
+  }
+  if (event.event === 'screen-sleep') {
+    state.deckScreenSleeping = true;
+    if (state.metricImageTimer) clearTimeout(state.metricImageTimer);
+    state.metricImageTimer = null;
+    state.metricImagesPending = false;
+    updateMetricPolling();
+    return;
+  }
+  if (event.event === 'screen-wake') {
+    state.deckScreenSleeping = false;
+    state.physicalImageCache.clear();
+    updateMetricPolling();
+    if (state.hidDevice?.native) void sendCurrentPageImages(false, false, true);
+    return;
+  }
+  if (event.event === 'screensaver-start') {
+    state.deckScreenSaverActive = true;
+    if (state.metricImageTimer) clearTimeout(state.metricImageTimer);
+    state.metricImageTimer = null; state.metricImagesPending = false;
+    if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
+    state.screenSaverTimer = null;
+    state.physicalImageCache.clear();
+    updateMetricPolling();
+    void showScreensaverFrame(0, true);
+    const saver = currentPage()?.buttons?.find((button) => button?.actionId === 'system.screensaver');
+    const delay = Math.max(1, Math.min(3600, Number(saver?.config?.slideSeconds) || 10)) * 1000;
+    if ((saver?.config?.imageRefs || []).length > 1) {
+      let frame = 1;
+      state.screenSaverTimer = setInterval(() => { void showScreensaverFrame(frame++, false); }, delay);
+    }
+    return;
+  }
+  if (event.event === 'screensaver-exit') {
+    state.deckScreenSaverActive = false;
+    if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
+    state.screenSaverTimer = null;
+    state.physicalImageCache.clear();
+    updateMetricPolling();
+    if (state.hidDevice?.native) void sendCurrentPageImages(false, false, true);
+    return;
+  }
+  if (event.event === 'screen-wake-error') {
+    showToast(t('deviceCommandFailed'));
     return;
   }
   if (event.event === 'key' && state.hidDevice?.native) {
@@ -837,6 +915,7 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'status') {
     if (event.state === 'connected') {
+      state.deckScreenSleeping = false;
       if (!state.hidDevice?.native && event.device) {
         state.physicalImageCache.clear();
         state.hidDevice = { native: true, opened: true };
@@ -865,6 +944,9 @@ function handleNativeDeviceEvent(event) {
       state.deviceErrorCode = String(event.errorCode || '');
     }
     if (['disconnected', 'reconnecting', 'starting', 'stopping', 'error'].includes(event.state)) {
+      state.deckScreenSaverActive = false;
+      if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
+      state.screenSaverTimer = null;
       state.physicalImageCache.clear();
       if (state.hidDevice?.native) {
         state.hidDevice = null;
@@ -880,6 +962,7 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'action' && event.ok === false) showToast(t('actionLaunchFailed'));
+  if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) showToast(t('switchTaskRan', { n: String(event.taskIndex + 1) }));
   if (event.event === 'error') {
     state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
     state.deviceErrorCode = String(event.errorCode || '');
@@ -991,6 +1074,7 @@ async function flushProfilePersistence() {
 function scheduleAutomaticPageImages() {
   clearTimeout(automaticPageSyncTimer);
   automaticPageSyncTimer = null;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (!state.autoApplyPageImages && !deviceConnectSyncPending) {
     state.pageImagesPending = false;
     return;
@@ -998,7 +1082,7 @@ function scheduleAutomaticPageImages() {
   if (!state.hidDevice?.native) return;
   automaticPageSyncTimer = setTimeout(() => {
     automaticPageSyncTimer = null;
-    if (!state.hidDevice?.native) return;
+    if (!state.hidDevice?.native || state.deckScreenSleeping || state.deckScreenSaverActive) return;
     if (state.deviceOutputBusy) {
       scheduleAutomaticPageImages();
       return;
@@ -1307,6 +1391,7 @@ function renderGrid() {
     if (draggableTile) el.classList.add('draggable-key');
     const tileBackground = tileBackgroundCss(button?.background);
     if (tileBackground) el.style.background = tileBackground;
+    if (metricTile || clockTile || weatherTile) el.style.setProperty('--tile-accent', tileAccentColor(button));
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
     const visualScale = Math.max(size.width, size.height);
@@ -1342,7 +1427,6 @@ function renderGrid() {
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
-        el.style.setProperty('--tile-accent', ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895');
         icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
@@ -1367,7 +1451,6 @@ function renderGrid() {
       } else if (clockTile) {
         el.classList.add('clock-key');
         const parts = clockParts(button);
-        el.style.setProperty('--tile-accent', '#74b6ff');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
         tileLabel.textContent = buttonDeckDisplayText(button);
@@ -1531,7 +1614,7 @@ function updateDeviceOutputButtons() {
 
 function flushPendingMetricImages() {
   if (!state.metricImagesPending || state.deviceOutputBusy || state.metricImagesBusy
-    || !state.autoApplyPageImages || !state.hidDevice?.native) return;
+    || state.deckScreenSleeping || state.deckScreenSaverActive || !state.autoApplyPageImages || !state.hidDevice?.native) return;
   state.metricImagesPending = false;
   scheduleMetricImages();
 }
@@ -1610,7 +1693,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   canvas.height = 300;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('canvas_unavailable');
-  context.fillStyle = '#171b22';
+  context.fillStyle = '#000000';
   context.fillRect(0, 0, 300, 300);
   if (blank) return canvas;
   paintTileBackground(context, button, tileWidth, tileHeight, tileX, tileY);
@@ -1639,7 +1722,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const height = image.height * scale;
       context.drawImage(image, (300 - width) / 2, (imageHeight - height) / 2, width, height);
       if (imageHeight < 300 && !normalizeTileBackground(button?.background)) {
-        context.fillStyle = '#171b22';
+        context.fillStyle = '#000000';
         context.fillRect(0, imageHeight, 300, 300 - imageHeight);
       }
     } catch { /* Keep the standard key background if the saved image cannot be decoded. */ }
@@ -1651,7 +1734,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
-    const accent = ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895';
+    const accent = tileAccentColor(button);
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
@@ -1711,7 +1794,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.fillStyle = '#f1f4f8';
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 22), 150, 82, 270);
-    context.fillStyle = '#ffffff';
+    context.fillStyle = tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
     context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 178, 280);
@@ -1728,10 +1811,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#d8e9ff';
+    context.fillStyle = tileAccentColor(button);
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, 54, 270);
-    context.fillStyle = '#ffffff';
+    context.fillStyle = tileAccentColor(button);
     context.font = 'bold 76px "Segoe UI", sans-serif';
     context.fillText(Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°', 150, 150, 260);
     context.fillStyle = '#c5d2e2';
@@ -1822,6 +1905,47 @@ async function sendKeyImage(physicalKey, button, profileAssets, blank = false, t
   }
   state.physicalImageCache.set(physicalKey, image.jpegBase64);
   return result;
+}
+
+async function showScreensaverFrame(frameIndex, clearFirst) {
+  if (!state.deckScreenSaverActive || !state.hidDevice?.native || state.deckScreenSleeping) return;
+  const saver = currentPage()?.buttons?.find((button) => button?.actionId === 'system.screensaver');
+  const refs = saver?.config?.imageRefs || [];
+  const assets = state.profile.legacy?.assets || {};
+  const asset = refs.length ? assets[String(refs[frameIndex % refs.length] || '').toLowerCase()] : null;
+  let image = null;
+  if (asset?.mimeType?.startsWith('image/')) {
+    image = new Image();
+    image.src = `data:${asset.mimeType};base64,${asset.data}`;
+    try { await image.decode(); } catch { image = null; }
+  }
+  const wide = document.createElement('canvas'); wide.width = 500; wide.height = 300;
+  const wideContext = wide.getContext('2d');
+  wideContext.fillStyle = '#000'; wideContext.fillRect(0, 0, 500, 300);
+  if (image?.naturalWidth) {
+    const scale = Math.max(500 / image.naturalWidth, 300 / image.naturalHeight);
+    const width = image.naturalWidth * scale; const height = image.naturalHeight * scale;
+    wideContext.drawImage(image, (500 - width) / 2, (300 - height) / 2, width, height);
+  }
+  const entries = [];
+  for (let physicalKey = 1; physicalKey <= 15; physicalKey += 1) {
+    const tile = document.createElement('canvas'); tile.width = 100; tile.height = 100;
+    const context = tile.getContext('2d');
+    const column = (physicalKey - 1) % 5; const row = Math.floor((physicalKey - 1) / 5);
+    context.drawImage(wide, column * 100, row * 100, 100, 100, 0, 0, 100, 100);
+    const jpeg = await encodeSs550KeyImage(tile);
+    entries.push({ physicalKey, jpegBase64: bytesToBase64(jpeg) });
+  }
+  image?.removeAttribute('src');
+  if (!state.deckScreenSaverActive) return;
+  try {
+    const { response, data } = await requestJsonWithTimeout('/api/device/images', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images: entries, ...(clearFirst ? { clearBeforeSync: true } : {}) })
+    }, localRequestTimeouts.imageBatch);
+    if (!response.ok) throw new Error(data?.error || 'screensaver_send_failed');
+    entries.forEach((entry) => state.physicalImageCache.set(entry.physicalKey, entry.jpegBase64));
+  } catch { /* On wake, the normal active page is restored by the next HID event. */ }
 }
 
 async function prepareKeyImageBatch(entries) {
@@ -1939,10 +2063,11 @@ async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly
   return { ...result, sent: changedImages.length, total: changedImages.length, skipped: images.length - changedImages.length };
 }
 
-async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync = false) {
+async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync = false, forceRestore = false) {
   if (!state.hidDevice?.native) return;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (state.deviceOutputBusy) {
-    if (!confirmBeforeSend && state.autoApplyPageImages) state.pageImagesPending = true;
+    if (forceRestore || (!confirmBeforeSend && state.autoApplyPageImages)) state.pageImagesPending = true;
     return;
   }
   const assets = state.profile.legacy?.assets ?? null;
@@ -1976,8 +2101,9 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   } finally {
     state.deviceOutputBusy = false;
     updateDeviceOutputButtons();
-    if (state.pageImagesPending && state.autoApplyPageImages) {
+    if (state.pageImagesPending) {
       state.pageImagesPending = false;
+      state.physicalImageCache.clear();
       queueMicrotask(() => void sendCurrentPageImages(false));
     }
   }
@@ -2087,7 +2213,7 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = action.name[state.lang] || action.name.es;
-  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -2118,6 +2244,7 @@ function renderEditor() {
   appendKeyImageEditor(editor, button);
   appendTextSizeEditor(editor, button);
   appendButtonSizeEditor(editor, button);
+  if (button.actionId === 'system.screensaver') appendScreensaverEditor(editor, button);
   if (action.configSchema.length) {
     const section = document.createElement('div');
     section.className = 'config-section';
@@ -2196,6 +2323,7 @@ function renderEditor() {
       if (field.placeholder) control.placeholder = field.placeholder[state.lang];
       fieldLabel.append(control);
       if (field.key === 'target' && button.actionId === 'system.open') {
+        if (button.config?.applicationName) control.value = button.config.applicationName;
         const browse = document.createElement('button');
         browse.type = 'button';
         browse.className = 'mini-button browse-target-button';
@@ -2222,6 +2350,7 @@ function renderEditor() {
       if (field.key === 'dateFormat') fieldLabel.hidden = !(button.config?.showDate === true || button.config?.displayMode === 'date');
       const update = () => {
         button.config ||= {};
+        if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
         if (field.type === 'checkbox') {
           button.config[field.key] = control.checked;
         } else if (field.type === 'number') {
@@ -2293,9 +2422,13 @@ function appendSwitchActionEditor(container, button) {
       field.textContent = ({ target: state.lang === 'es' ? 'Aplicación, archivo o script' : 'Application, file or script', url: state.lang === 'es' ? 'Dirección web' : 'Website address', shortcut: state.lang === 'es' ? 'Atajo capturado' : 'Captured shortcut', text: state.lang === 'es' ? 'Texto' : 'Text' })[configKey];
       const input = configKey === 'text' ? document.createElement('textarea') : document.createElement('input');
       input.className = 'text-input';
-      input.value = task.config[configKey] || '';
+      input.value = configKey === 'target' && task.config.applicationName ? task.config.applicationName : task.config[configKey] || '';
       if (configKey === 'shortcut') input.readOnly = true;
-      input.addEventListener(configKey === 'text' ? 'input' : 'change', () => { task.config[configKey] = input.value; saveProfile(); });
+      input.addEventListener(configKey === 'text' || configKey === 'target' ? 'input' : 'change', () => {
+        if (configKey === 'target') delete task.config.applicationName;
+        task.config[configKey] = input.value;
+        saveProfile();
+      });
       field.append(input);
       if (configKey === 'target') {
         const pick = document.createElement('button');
@@ -2310,11 +2443,7 @@ function appendSwitchActionEditor(container, button) {
           const onKey = (event) => {
             event.preventDefault(); event.stopImmediatePropagation();
             if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
-            const parts = []; if (event.ctrlKey) parts.push('Ctrl'); if (event.altKey) parts.push('Alt');
-            if (event.shiftKey && event.key.length > 1) parts.push('Shift');
-            const name = ({ ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' })[event.key] || event.key.toUpperCase();
-            if (event.shiftKey && /^[A-Z]$/.test(name)) parts.push('Shift');
-            task.config.shortcut = [...parts, name].join('+'); input.value = task.config.shortcut; saveProfile();
+            task.config.shortcut = shortcutFromKeyEvent(event); input.value = task.config.shortcut; saveProfile();
             capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
           };
           window.addEventListener('keydown', onKey, true);
@@ -2418,9 +2547,115 @@ function appendMultiActionEditor(container, button) {
   container.append(open);
 }
 
+function attachWorkflowDragHandle(node, row, index, container, button, step) {
+  step.position ||= { x: 30 + (index % 3) * 340, y: 28 + Math.floor(index / 3) * 320 };
+  row.dataset.stepIndex = String(index);
+  row.style.left = `${Math.max(10, Number(step.position.x) || 0)}px`;
+  row.style.top = `${Math.max(10, Number(step.position.y) || 0)}px`;
+  const handle = document.createElement('button');
+  handle.type = 'button';
+  handle.className = 'workflow-drag-handle';
+  handle.textContent = '⠿';
+  handle.title = state.lang === 'es' ? 'Arrastrar para posicionar el bloque' : 'Drag to position block';
+  handle.setAttribute('aria-label', handle.title);
+  handle.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    const canvas = row.parentElement;
+    const bounds = canvas.getBoundingClientRect();
+    const originX = event.clientX;
+    const originY = event.clientY;
+    const startX = Number.parseFloat(row.style.left) || 0;
+    const startY = Number.parseFloat(row.style.top) || 0;
+    handle.setPointerCapture(event.pointerId);
+    row.classList.add('is-dragging');
+    const move = (pointerEvent) => {
+      const x = Math.max(10, Math.min(1900, startX + pointerEvent.clientX - originX));
+      const y = Math.max(10, Math.min(1900, startY + pointerEvent.clientY - originY));
+      row.style.left = `${x}px`; row.style.top = `${y}px`;
+      canvas.style.width = `${Math.max(bounds.width, x + row.offsetWidth + 30)}px`;
+      canvas.style.height = `${Math.max(bounds.height, y + row.offsetHeight + 40)}px`;
+      drawWorkflowConnections(canvas);
+    };
+    const finish = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', finish);
+      handle.removeEventListener('pointercancel', finish);
+      row.classList.remove('is-dragging');
+      step.position = { x: Math.round(Number.parseFloat(row.style.left) || 0), y: Math.round(Number.parseFloat(row.style.top) || 0) };
+      saveProfile(); drawWorkflowConnections(canvas);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', finish, { once: true });
+    handle.addEventListener('pointercancel', finish, { once: true });
+  });
+  node.append(handle);
+}
+
+function drawWorkflowConnections(canvas) {
+  if (!canvas?.isConnected) return;
+  canvas.querySelector('.workflow-connections')?.remove();
+  const rows = [...canvas.querySelectorAll('.multi-step[data-step-index]')].sort((a, b) => Number(a.dataset.stepIndex) - Number(b.dataset.stepIndex));
+  const width = Math.max(1080, ...rows.map((row) => (Number.parseFloat(row.style.left) || 0) + row.offsetWidth + 30));
+  const height = Math.max(420, ...rows.map((row) => (Number.parseFloat(row.style.top) || 0) + row.offsetHeight + 40));
+  canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
+  if (rows.length < 2) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('workflow-connections');
+  svg.setAttribute('width', String(canvas.scrollWidth)); svg.setAttribute('height', String(canvas.scrollHeight));
+  svg.setAttribute('viewBox', `0 0 ${canvas.scrollWidth} ${canvas.scrollHeight}`);
+  rows.slice(0, -1).forEach((row, index) => {
+    const next = rows[index + 1];
+    const fromX = (Number.parseFloat(row.style.left) || 0) + row.offsetWidth / 2;
+    const fromY = (Number.parseFloat(row.style.top) || 0) + row.offsetHeight;
+    const toX = (Number.parseFloat(next.style.left) || 0) + next.offsetWidth / 2;
+    const toY = Number.parseFloat(next.style.top) || 0;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const bend = Math.max(30, Math.abs(toY - fromY) * 0.45);
+    line.setAttribute('d', `M ${fromX} ${fromY} C ${fromX} ${fromY + bend}, ${toX} ${toY - bend}, ${toX} ${toY}`);
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#48cdb8'); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('marker-end', 'url(#workflow-arrow)'); svg.append(line);
+  });
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+  marker.id = 'workflow-arrow'; marker.setAttribute('viewBox', '0 0 10 10'); marker.setAttribute('refX', '8'); marker.setAttribute('refY', '5'); marker.setAttribute('markerWidth', '6'); marker.setAttribute('markerHeight', '6'); marker.setAttribute('orient', 'auto-start-reverse');
+  const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path'); arrow.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z'); arrow.setAttribute('fill', '#48cdb8'); marker.append(arrow); defs.append(marker); svg.prepend(defs);
+  canvas.prepend(svg);
+}
+
+function migrateWorkflowPausesToWaitBlocks(steps) {
+  if (!Array.isArray(steps)) return false;
+  let changed = false;
+  const migrated = [];
+  for (const step of steps) {
+    if (!step || typeof step !== 'object') {
+      migrated.push(step);
+      continue;
+    }
+    if (step.type === 'condition') {
+      changed = migrateWorkflowPausesToWaitBlocks(step.thenSteps) || changed;
+      changed = migrateWorkflowPausesToWaitBlocks(step.elseSteps) || changed;
+      if (Object.hasOwn(step, 'delayAfterMs')) {
+        delete step.delayAfterMs;
+        changed = true;
+      }
+      migrated.push(step);
+      continue;
+    }
+    migrated.push(step);
+    const pause = Number.isInteger(step.delayAfterMs) ? Math.max(0, Math.min(60000, step.delayAfterMs)) : 0;
+    if (Object.hasOwn(step, 'delayAfterMs')) {
+      delete step.delayAfterMs;
+      changed = true;
+      if (pause > 0) migrated.push({ type: 'wait', durationMs: pause });
+    }
+  }
+  if (changed) steps.splice(0, steps.length, ...migrated);
+  return changed;
+}
+
 function renderMultiActionEditorContents(container, button) {
   button.config ||= {};
   if (!Array.isArray(button.config.steps)) button.config.steps = [];
+  if (migrateWorkflowPausesToWaitBlocks(button.config.steps)) saveProfile();
   const section = document.createElement('section');
   section.className = 'multi-action-editor';
   const title = document.createElement('div');
@@ -2430,15 +2665,16 @@ function renderMultiActionEditorContents(container, button) {
   hint.className = 'editor-empty';
   hint.textContent = t('multiStepsHint');
   const list = document.createElement('div');
-  list.className = 'multi-step-list';
+  list.className = 'multi-step-list workflow-node-canvas';
   const allowedActions = ['system.open', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
 
   button.config.steps.forEach((step, index) => {
-    if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 };
+    if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' } };
     if (step.type === 'wait' || step.type === 'condition') {
       const row = document.createElement('div'); row.className = 'multi-step';
       const rail = document.createElement('div'); rail.className = 'flow-rail'; rail.setAttribute('aria-hidden', 'true');
       const node = document.createElement('div'); node.className = `flow-node workflow-node workflow-${step.type}`;
+      attachWorkflowDragHandle(node, row, index, container, button, step);
       const heading = document.createElement('div'); heading.className = 'field-label config-heading';
       heading.textContent = step.type === 'wait' ? (state.lang === 'es' ? 'ESPERA' : 'WAIT') : (state.lang === 'es' ? 'CONDICIÓN · SI EXISTE ARCHIVO' : 'CONDITION · FILE EXISTS');
       node.append(heading);
@@ -2494,7 +2730,8 @@ function renderMultiActionEditorContents(container, button) {
     rail.className = 'flow-rail';
     rail.setAttribute('aria-hidden', 'true');
     const node = document.createElement('div');
-    node.className = 'flow-node';
+    node.className = `flow-node workflow-node workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
+    attachWorkflowDragHandle(node, row, index, container, button, step);
     const stepTitle = document.createElement('div');
     stepTitle.className = 'field-label config-heading';
     stepTitle.textContent = t('multiStepAction', { n: index + 1 });
@@ -2563,11 +2800,7 @@ function renderMultiActionEditorContents(container, button) {
           const onKey = (event) => {
             event.preventDefault(); event.stopImmediatePropagation();
             if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
-            const parts = []; if (event.ctrlKey) parts.push('Ctrl'); if (event.altKey) parts.push('Alt');
-            if (event.shiftKey && event.key.length > 1) parts.push('Shift');
-            const name = ({ ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' })[event.key] || event.key.toUpperCase();
-            if (event.shiftKey && /^[A-Z]$/.test(name)) parts.push('Shift');
-            step.config.shortcut = [...parts, name].join('+'); control.value = step.config.shortcut; saveProfile();
+            step.config.shortcut = shortcutFromKeyEvent(event); control.value = step.config.shortcut; saveProfile();
             capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
           };
           window.addEventListener('keydown', onKey, true);
@@ -2577,34 +2810,16 @@ function renderMultiActionEditorContents(container, button) {
       node.append(fieldLabel);
     }
 
-    const timing = document.createElement('div');
-    timing.className = 'multi-step-controls';
-    const delayLabel = document.createElement('label');
-    delayLabel.className = 'field-label';
-    delayLabel.textContent = t('multiDelay');
-    const delay = document.createElement('input');
-    delay.className = 'text-input';
-    delay.type = 'number';
-    delay.min = '0';
-    delay.max = '10000';
-    delay.step = '50';
-    delay.value = String(Number.isInteger(step.delayAfterMs) ? step.delayAfterMs : 0);
-    delay.addEventListener('input', () => {
-      step.delayAfterMs = Math.max(0, Math.min(10000, Number(delay.value) || 0));
-      saveProfile();
-    });
-    delayLabel.append(delay);
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'mini-button danger';
+    remove.className = 'mini-button danger workflow-remove-step';
     remove.textContent = t('removeStep');
     remove.addEventListener('click', () => {
       button.config.steps.splice(index, 1);
       saveProfile();
       renderMultiActionEditorContents(container, button);
     });
-    timing.append(delayLabel, remove);
-    node.append(timing);
+    node.append(remove);
     row.append(rail, node);
     list.append(row);
   });
@@ -2615,7 +2830,7 @@ function renderMultiActionEditorContents(container, button) {
   add.textContent = t('addStep');
   add.disabled = button.config.steps.length >= 12;
   add.addEventListener('click', () => {
-    button.config.steps.push({ actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 });
+    button.config.steps.push({ actionId: 'system.hotkey', config: { shortcut: '' } });
     saveProfile();
     renderMultiActionEditorContents(container, button);
   });
@@ -2627,8 +2842,12 @@ function renderMultiActionEditorContents(container, button) {
   addCondition.type = 'button'; addCondition.className = 'mini-button'; addCondition.textContent = state.lang === 'es' ? '＋ Condición' : '＋ Condition';
   addCondition.disabled = button.config.steps.length >= 12;
   addCondition.addEventListener('click', () => { button.config.steps.push({ type: 'condition', condition: { kind: 'fileExists', path: '' }, thenSteps: [], elseSteps: [] }); saveProfile(); renderMultiActionEditorContents(container, button); });
-  section.append(title, hint, list, add, addWait, addCondition);
-  container.append(section);
+  const controls = document.createElement('div');
+  controls.className = 'workflow-controls';
+  controls.append(add, addWait, addCondition);
+  section.append(title, hint, list, controls);
+  container.replaceChildren(section);
+  requestAnimationFrame(() => drawWorkflowConnections(list));
 }
 
 function builtInIconDisplayName(name) {
@@ -2637,16 +2856,16 @@ function builtInIconDisplayName(name) {
 }
 
 function currentTileBackgroundDraft() {
-  return iconPickerBackgroundDraft || { type: 'solid', color: '#171b22' };
+  return iconPickerBackgroundDraft || { type: 'solid', color: '#000000' };
 }
 
 function renderTileBackgroundPreview() {
-  const background = normalizeTileBackground(currentTileBackgroundDraft()) || { type: 'solid', color: '#171b22' };
+  const background = normalizeTileBackground(currentTileBackgroundDraft()) || { type: 'solid', color: '#000000' };
   const preview = document.querySelector('#tileBackgroundPreview');
   const css = tileBackgroundCss(background);
-  if (preview) preview.style.background = css || '#171b22';
+  if (preview) preview.style.background = css || '#000000';
   const cssOutput = document.querySelector('#tileBackgroundCss');
-  if (cssOutput) cssOutput.textContent = `background: ${css || '#171b22'};`;
+  if (cssOutput) cssOutput.textContent = `background: ${css || '#000000'};`;
 }
 
 function renderTileBackgroundEditor() {
@@ -2662,7 +2881,7 @@ function renderTileBackgroundEditor() {
   if (!type || !solidRow || !solidColor || !angleRow || !angle || !stopsContainer || !addStop) return;
   type.value = draft.type;
   solidRow.hidden = draft.type !== 'solid';
-  solidColor.value = draft.type === 'solid' ? draft.color : '#171b22';
+  solidColor.value = draft.type === 'solid' ? draft.color : '#000000';
   angleRow.hidden = draft.type !== 'linear';
   angle.value = String(draft.type === 'linear' ? draft.angle : 90);
   if (angleValue) angleValue.value = `${angle.value}°`;
@@ -2748,7 +2967,7 @@ function applyTileBackgroundDraft(remove = false) {
   }
   persistButtonAppearance(button);
   renderEditor();
-  if (remove) iconPickerBackgroundDraft = { type: 'solid', color: '#171b22' };
+  if (remove) iconPickerBackgroundDraft = { type: 'solid', color: '#000000' };
   else iconPickerBackgroundDraft = normalizeTileBackground(button.background);
   renderTileBackgroundEditor();
   showToast(t(remove ? 'tileBackgroundRemoved' : 'tileBackgroundSaved'));
@@ -2757,7 +2976,7 @@ function applyTileBackgroundDraft(remove = false) {
 function updateBackgroundDraftType(type) {
   const current = currentTileBackgroundDraft();
   if (type === 'solid') {
-    iconPickerBackgroundDraft = { type: 'solid', color: current.color || current.stops?.[0]?.color || '#171b22' };
+    iconPickerBackgroundDraft = { type: 'solid', color: current.color || current.stops?.[0]?.color || '#000000' };
   } else {
     const previousStops = current.stops;
     const stops = Array.isArray(previousStops) && previousStops.length >= 2
@@ -2868,7 +3087,7 @@ async function openBuiltInIconPicker(button) {
     select.value = colors.includes('white') ? 'white' : colors[0];
     select.onchange = () => renderBuiltInIconChoices(select.value);
     iconPickerTarget = button;
-    iconPickerBackgroundDraft = normalizeTileBackground(button.background) || { type: 'solid', color: '#171b22' };
+    iconPickerBackgroundDraft = normalizeTileBackground(button.background) || { type: 'solid', color: '#000000' };
     selectBuiltInIconTab('icons');
     renderBuiltInIconChoices(select.value);
     renderTileBackgroundEditor();
@@ -2876,6 +3095,13 @@ async function openBuiltInIconPicker(button) {
   } catch {
     showToast(t('builtInIconsUnavailable'));
   }
+}
+
+function keyImageMimeType(file) {
+  const allowed = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+  if (allowed.has(file?.type)) return file.type;
+  const extension = String(file?.name || '').split('.').at(-1)?.toLowerCase();
+  return ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' })[extension] || '';
 }
 
 function appendKeyImageEditor(container, button) {
@@ -2929,8 +3155,8 @@ function appendKeyImageEditor(container, button) {
   file.addEventListener('change', async () => {
     const selected = file.files?.[0];
     if (!selected) return;
-    const allowed = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-    if (!allowed.includes(selected.type) || selected.size > 8 * 1024 * 1024) {
+    const mimeType = keyImageMimeType(selected);
+    if (!mimeType || selected.size > 8 * 1024 * 1024) {
       showToast(t('keyImageInvalid'));
       file.value = '';
       return;
@@ -2947,8 +3173,9 @@ function appendKeyImageEditor(container, button) {
       const ref = `custom-${crypto.randomUUID()}`;
       state.profile.legacy ||= {};
       state.profile.legacy.assets ||= {};
-      state.profile.legacy.assets[ref] = { mimeType: selected.type, data, size: selected.size };
+      state.profile.legacy.assets[ref] = { mimeType, data, size: selected.size };
       button.imageRef = ref;
+      if (button.actionId === 'system.screensaver') replaceScreensaverImages(button, [ref]);
       persistButtonAppearance(button);
       renderEditor();
       showToast(t('keyImageSaved'));
@@ -2956,6 +3183,138 @@ function appendKeyImageEditor(container, button) {
       showToast(t('keyImageInvalid'));
     }
   });
+  container.append(section);
+}
+
+function replaceScreensaverImages(button, refs) {
+  const config = button.config ||= {};
+  const previousRefs = new Set([
+    ...(Array.isArray(config.imageRefs) ? config.imageRefs : []),
+    ...(button.imageRef ? [button.imageRef] : [])
+  ].map((ref) => String(ref).toLowerCase()));
+  config.imageRefs = [...new Set(refs.map((ref) => String(ref).toLowerCase()))];
+  if (config.imageRefs.length) button.imageRef = config.imageRefs[0];
+  else delete button.imageRef;
+
+  const stillUsed = new Set();
+  for (const page of state.profile.pages || []) {
+    for (const other of page.buttons || []) {
+      if (other === button || !other?.imageRef) continue;
+      stillUsed.add(String(other.imageRef).toLowerCase());
+    }
+  }
+  for (const ref of previousRefs) {
+    if (!stillUsed.has(ref) && !config.imageRefs.includes(ref)) delete state.profile.legacy?.assets?.[ref];
+  }
+}
+
+async function encodeScreensaverImage(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 500;
+    canvas.height = 300;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('canvas_unavailable');
+    context.fillStyle = '#000000';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
+    const width = bitmap.width * scale;
+    const height = bitmap.height * scale;
+    context.drawImage(bitmap, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+    const toJpeg = (quality) => new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('image_encode_failed')), 'image/jpeg', quality));
+    let blob = await toJpeg(0.82);
+    if (blob.size > 192 * 1024) blob = await toJpeg(0.68);
+    if (blob.size > 384 * 1024) throw new Error('screensaver_image_too_large');
+    return { data: arrayBufferToBase64(await blob.arrayBuffer()), size: blob.size };
+  } finally { bitmap.close(); }
+}
+
+function appendScreensaverEditor(container, button) {
+  const config = button.config ||= { imageRefs: [], slideSeconds: 10, idleSeconds: 60 };
+  if (!Array.isArray(config.imageRefs)) config.imageRefs = [];
+  const section = document.createElement('section');
+  section.className = 'screensaver-editor config-section';
+  const heading = document.createElement('div');
+  heading.className = 'field-label config-heading';
+  heading.textContent = state.lang === 'es' ? 'Salvapantallas del deck' : 'Deck screensaver';
+  const hint = document.createElement('p');
+  hint.className = 'editor-empty';
+  hint.textContent = state.lang === 'es'
+    ? 'Las imágenes cubrirán los 15 botones. Cualquier tecla física volverá a la página normal.'
+    : 'Images will cover all 15 keys. Press any physical key to return to the page.';
+  section.append(heading, hint);
+  const count = document.createElement('p'); count.className = 'editor-empty';
+  const updateCount = (progress = '') => {
+    count.textContent = progress || (state.lang === 'es' ? `Imágenes seleccionadas: ${config.imageRefs.length}` : `Images selected: ${config.imageRefs.length}`);
+  };
+  updateCount();
+
+  const makePicker = (label, directory) => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/png,image/jpeg,image/gif,image/webp'; input.multiple = true;
+    if (directory) input.setAttribute('webkitdirectory', '');
+    input.className = 'key-image-input';
+    const buttonLabel = document.createElement('label'); buttonLabel.className = 'mini-button image-picker'; buttonLabel.textContent = label; buttonLabel.append(input);
+    input.addEventListener('change', async () => {
+      const allFiles = [...(input.files || [])].filter((file) => keyImageMimeType(file));
+      const maxImages = 2000;
+      const files = allFiles.slice(0, maxImages);
+      if (!files.length) { if (input.files?.length) showToast(t('keyImageInvalid')); return; }
+      const pickers = [...section.querySelectorAll('input[type="file"]')];
+      pickers.forEach((picker) => { picker.disabled = true; });
+      const nextImages = [];
+      let totalBytes = 0;
+      let failedCount = 0;
+      try {
+        state.profile.legacy ||= {}; state.profile.legacy.assets ||= {};
+        for (let index = 0; index < files.length; index += 1) {
+          if (totalBytes >= 64 * 1024 * 1024) break;
+          try {
+            if (files[index].size > 64 * 1024 * 1024) { failedCount += 1; continue; }
+            const image = await encodeScreensaverImage(files[index]);
+            if (totalBytes + image.size > 64 * 1024 * 1024) break;
+            nextImages.push({ ref: `screensaver-${crypto.randomUUID()}`, ...image });
+            totalBytes += image.size;
+          } catch { failedCount += 1; }
+          if ((index + 1) % 20 === 0) {
+            updateCount(state.lang === 'es' ? `Procesando imágenes: ${index + 1}/${files.length}…` : `Processing images: ${index + 1}/${files.length}…`);
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          }
+        }
+        if (!nextImages.length) { showToast(t('keyImageInvalid')); return; }
+        for (const image of nextImages) state.profile.legacy.assets[image.ref] = { mimeType: 'image/jpeg', data: image.data, size: image.size };
+        replaceScreensaverImages(button, nextImages.map((image) => image.ref));
+        saveProfile(); renderEditor();
+        if (allFiles.length > maxImages || failedCount > 0 || totalBytes >= 64 * 1024 * 1024) {
+          showToast(state.lang === 'es'
+            ? `Se cargaron ${nextImages.length} imágenes; algunas se omitieron por límite o formato.`
+            : `${nextImages.length} images loaded; some were skipped due to limits or format.`);
+        }
+      } catch { showToast(t('keyImageInvalid')); }
+      finally { pickers.forEach((picker) => { picker.disabled = false; }); input.value = ''; updateCount(); }
+    });
+    return buttonLabel;
+  };
+  section.append(makePicker(state.lang === 'es' ? 'Elegir imágenes…' : 'Choose images…', false));
+  section.append(makePicker(state.lang === 'es' ? 'Elegir carpeta…' : 'Choose folder…', true));
+  section.append(count);
+  const controls = [
+    { key: 'slideSeconds', min: 1, max: 3600, label: state.lang === 'es' ? 'Cambiar imagen cada (segundos)' : 'Change image every (seconds)' },
+    { key: 'idleSeconds', min: 5, max: 3600, label: state.lang === 'es' ? 'Inactividad antes de iniciar (segundos)' : 'Idle time before starting (seconds)' },
+  ];
+  for (const item of controls) {
+    const label = document.createElement('label'); label.className = 'field-label'; label.textContent = item.label;
+    const input = document.createElement('input'); input.type = 'number'; input.className = 'text-input'; input.min = String(item.min); input.max = String(item.max); input.step = '1'; input.value = String(config[item.key] || (item.key === 'slideSeconds' ? 10 : 60));
+    input.addEventListener('change', () => { config[item.key] = Math.max(item.min, Math.min(item.max, Math.trunc(Number(input.value) || item.min))); input.value = String(config[item.key]); saveProfile(); });
+    label.append(input); section.append(label);
+  }
+  if (config.imageRefs.length) {
+    const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'mini-button danger'; clear.textContent = state.lang === 'es' ? 'Quitar imágenes del salvapantallas' : 'Remove screensaver images';
+    clear.addEventListener('click', () => {
+      replaceScreensaverImages(button, []); saveProfile(); renderEditor();
+    }); section.append(clear);
+  }
   container.append(section);
 }
 
@@ -2992,7 +3351,7 @@ async function executeConfiguredAction(button) {
       showToast(t(messages[result.error] || 'actionLaunchFailed'));
       return;
     }
-    showToast(t('actionStarted'));
+    showToast(Number.isInteger(result.taskIndex) ? t('switchTaskRan', { n: String(result.taskIndex + 1) }) : t('actionStarted'));
   } catch {
     showToast(t('actionLaunchFailed'));
   }
@@ -3011,11 +3370,9 @@ async function openInstalledApplications(button, control, targetConfig = null) {
   list.append(loading);
   dialog.showModal();
   try {
-    if (!installedApplicationCache) {
-      const { response, data } = await requestJsonWithTimeout('/api/system/applications', { cache: 'no-store' }, localRequestTimeouts.action);
-      if (!response.ok) throw new Error('application_catalog_unavailable');
-      installedApplicationCache = Array.isArray(data.applications) ? data.applications : [];
-    }
+    const { response, data } = await requestJsonWithTimeout('/api/system/applications', { cache: 'no-store' }, localRequestTimeouts.action);
+    if (!response.ok) throw new Error('application_catalog_unavailable');
+    installedApplicationCache = Array.isArray(data.applications) ? data.applications : [];
     const render = () => {
       const query = search.value.trim().toLocaleLowerCase(state.lang);
       const matches = installedApplicationCache.filter((app) => app.name.toLocaleLowerCase(state.lang).includes(query));
@@ -3029,7 +3386,8 @@ async function openInstalledApplications(button, control, targetConfig = null) {
         pick.addEventListener('click', () => {
           const config = targetConfig || (button.config ||= {});
           config.target = app.target;
-          control.value = app.target;
+          config.applicationName = app.name;
+          control.value = app.name;
           saveProfile();
           renderGrid();
           renderEditor();
@@ -3055,6 +3413,38 @@ async function openInstalledApplications(button, control, targetConfig = null) {
   }
 }
 
+function shortcutFromKeyEvent(event) {
+  const modifiers = [];
+  if (event.ctrlKey) modifiers.push('Ctrl');
+  if (event.altKey) modifiers.push('Alt');
+  if (event.metaKey) modifiers.push('Win');
+  if (event.shiftKey) modifiers.push('Shift');
+  const names = {
+    ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+    PageUp: 'PageUp', PageDown: 'PageDown', Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert',
+    Home: 'Home', End: 'End', Enter: 'Enter', Tab: 'Tab', '+': 'Plus', '=': 'Equals', '-': 'Minus',
+    '_': 'Minus', ',': 'Comma', '<': 'Comma', '.': 'Period', '>': 'Period', '/': 'Slash', '?': 'Slash',
+    '\\': 'Backslash', '|': 'Backslash', ';': 'Semicolon', ':': 'Semicolon', "'": 'Quote', '"': 'Quote',
+    '[': 'BracketLeft', '{': 'BracketLeft', ']': 'BracketRight', '}': 'BracketRight', '`': 'Backquote', '~': 'Backquote',
+    '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0'
+  };
+  let key = names[event.key] || event.key.toUpperCase();
+  const codeNames = {
+    BracketLeft: 'BracketLeft', BracketRight: 'BracketRight', Backslash: 'Backslash', IntlBackslash: 'IntlBackslash',
+    Semicolon: 'Semicolon', Quote: 'Quote', Backquote: 'Backquote', Comma: 'Comma', Period: 'Period', Slash: 'Slash',
+    Equal: 'Equals', Minus: 'Minus', NumpadAdd: 'NumpadAdd', NumpadSubtract: 'NumpadSubtract',
+    NumpadMultiply: 'NumpadMultiply', NumpadDivide: 'NumpadDivide', NumpadDecimal: 'NumpadDecimal',
+    NumpadEnter: 'Enter', Escape: 'Esc', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace',
+    Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+    ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right'
+  };
+  if (/^Key[A-Z]$/.test(event.code || '')) key = event.code.slice(3);
+  else if (/^Digit[0-9]$/.test(event.code || '')) key = event.code.slice(5);
+  else if (/^Numpad[0-9]$/.test(event.code || '')) key = `Numpad${event.code.slice(-1)}`;
+  else if (codeNames[event.code]) key = codeNames[event.code];
+  return [...modifiers, key].join('+');
+}
+
 function captureShortcut(control, button) {
   const captureButton = control.parentElement.querySelector('button');
   const original = captureButton.textContent;
@@ -3074,14 +3464,7 @@ function captureShortcut(control, button) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
-    const modifiers = [];
-    if (event.ctrlKey) modifiers.push('Ctrl');
-    if (event.altKey) modifiers.push('Alt');
-    if (event.shiftKey && event.key.length > 1) modifiers.push('Shift');
-    const keyNames = { ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', PageUp: 'PageUp', PageDown: 'PageDown', Backspace: 'Backspace', Delete: 'Delete', Enter: 'Enter' };
-    const key = keyNames[event.key] || (event.key.length === 1 ? event.key.toUpperCase() : event.key.toUpperCase());
-    if (event.shiftKey && /^[A-Z]$/.test(key)) modifiers.push('Shift');
-    finish([...modifiers, key].join('+'));
+    finish(shortcutFromKeyEvent(event));
   };
   window.addEventListener('keydown', onKey, true);
 }
