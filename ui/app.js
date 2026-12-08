@@ -268,6 +268,19 @@ function buttonDeckDisplayText(button) {
   return button?.showTitle === false ? '' : buttonDeckText(button);
 }
 
+function buttonHasAssignedContent(button) {
+  if (!button || typeof button !== 'object') return false;
+  const size = buttonSize(button);
+  return Boolean(button.actionId
+    || (typeof button.title === 'string' && button.title.trim())
+    || (typeof button.icon === 'string' && button.icon.trim())
+    || (typeof button.imageRef === 'string' && button.imageRef.trim())
+    || normalizeTileBackground(button.background)
+    || size.width > 1
+    || size.height > 1
+    || (typeof button.legacy?.label === 'string' && button.legacy.label.trim()));
+}
+
 function buttonSize(button) {
   return {
     width: Math.min(5, Math.max(1, Number.isInteger(button?.size?.width) ? button.size.width : 1)),
@@ -1210,7 +1223,7 @@ function renderGrid() {
     el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}${resized ? ' resized-key' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
-    const draggableTile = Boolean(button && (button.actionId || (typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || normalizeTileBackground(button.background) || resized));
+    const draggableTile = buttonHasAssignedContent(button);
     el.draggable = draggableTile;
     if (draggableTile) el.classList.add('draggable-key');
     const tileBackground = tileBackgroundCss(button?.background);
@@ -1351,7 +1364,7 @@ function renderGrid() {
       if (actionId) assignAction(actionId, i);
     });
     slot.append(el);
-    if (i === state.selectedKey) {
+    if (i === state.selectedKey && buttonHasAssignedContent(button)) {
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'delete-tile-button';
@@ -2221,30 +2234,32 @@ function appendMultiActionEditor(container, button) {
       'system.hotkey': { key: 'shortcut', es: 'Combinación', en: 'Key combination', placeholder: 'Ctrl+Shift+S' },
       'system.text': { key: 'text', es: 'Texto para escribir', en: 'Text to type', placeholder: '' }
     }[step.actionId];
-    const fieldLabel = document.createElement('label');
-    fieldLabel.className = 'field-label';
-    fieldLabel.textContent = state.lang === 'es' ? fieldInfo.es : fieldInfo.en;
-    const control = step.actionId === 'system.text' ? document.createElement('textarea') : document.createElement('input');
-    control.className = 'text-input';
-    if (control instanceof HTMLTextAreaElement) control.rows = 3;
-    else control.type = step.actionId === 'system.website' ? 'url' : 'text';
-    control.maxLength = step.actionId === 'system.text' ? 4000 : step.actionId === 'system.open' ? 2048 : 3000;
-    control.placeholder = fieldInfo.placeholder;
-    control.value = String(step.config[fieldInfo.key] ?? '');
-    control.addEventListener('input', () => {
-      step.config[fieldInfo.key] = control.value;
-      saveProfile();
-    });
-    fieldLabel.append(control);
-    if (step.actionId === 'system.open') {
-      const browse = document.createElement('button');
-      browse.type = 'button';
-      browse.className = 'mini-button browse-target-button';
-      browse.textContent = t('browseTarget');
-      browse.addEventListener('click', () => chooseApplicationTarget(button, control));
-      fieldLabel.append(browse);
+    if (fieldInfo) {
+      const fieldLabel = document.createElement('label');
+      fieldLabel.className = 'field-label';
+      fieldLabel.textContent = state.lang === 'es' ? fieldInfo.es : fieldInfo.en;
+      const control = step.actionId === 'system.text' ? document.createElement('textarea') : document.createElement('input');
+      control.className = 'text-input';
+      if (control instanceof HTMLTextAreaElement) control.rows = 3;
+      else control.type = step.actionId === 'system.website' ? 'url' : 'text';
+      control.maxLength = step.actionId === 'system.text' ? 4000 : step.actionId === 'system.open' ? 2048 : 3000;
+      control.placeholder = fieldInfo.placeholder;
+      control.value = String(step.config[fieldInfo.key] ?? '');
+      control.addEventListener('input', () => {
+        step.config[fieldInfo.key] = control.value;
+        saveProfile();
+      });
+      fieldLabel.append(control);
+      if (step.actionId === 'system.open') {
+        const browse = document.createElement('button');
+        browse.type = 'button';
+        browse.className = 'mini-button browse-target-button';
+        browse.textContent = t('browseTarget');
+        browse.addEventListener('click', () => chooseApplicationTarget(button, control));
+        fieldLabel.append(browse);
+      }
+      node.append(fieldLabel);
     }
-    node.append(fieldLabel);
 
     const timing = document.createElement('div');
     timing.className = 'multi-step-controls';
