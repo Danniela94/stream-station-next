@@ -16,7 +16,7 @@ const words = {
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
-    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.',
+    settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
@@ -47,7 +47,7 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', import: 'Import JSON profile', export: 'Export JSON profile',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. On connection, Next clears retained key art and applies the active page. “Sync 15 keys” sends the page manually. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
@@ -87,6 +87,35 @@ const defaultProfile = () => ({
 });
 
 const startupProfiles = { profiles: [defaultProfile()], activeProfileIndex: 0 };
+const defaultTheme = { preset: 'nebula', background: '#090d16', panel: '#151b2b', accent: '#8b5cf6' };
+const themePresets = new Set(['nebula', 'cyber', 'sakura', 'matrix', 'custom']);
+
+function normalizeTheme(value) {
+  const hex = (candidate, fallback) => /^#[\da-f]{6}$/i.test(candidate || '') ? candidate.toLowerCase() : fallback;
+  return {
+    preset: themePresets.has(value?.preset) ? value.preset : defaultTheme.preset,
+    background: hex(value?.background, defaultTheme.background),
+    panel: hex(value?.panel, defaultTheme.panel),
+    accent: hex(value?.accent, defaultTheme.accent),
+  };
+}
+
+function readThemePreference() {
+  try { return normalizeTheme(JSON.parse(localStorage.getItem(PREF_KEY) || 'null')?.theme); }
+  catch { return { ...defaultTheme }; }
+}
+
+function applyTheme() {
+  document.body.dataset.theme = state.theme.preset;
+  if (state.theme.preset === 'custom') {
+    document.body.style.setProperty('--bg', state.theme.background);
+    document.body.style.setProperty('--panel2', state.theme.panel);
+    document.body.style.setProperty('--accent', state.theme.accent);
+    document.body.style.setProperty('--accent2', `color-mix(in srgb, ${state.theme.accent} 58%, white)`);
+  } else {
+    for (const property of ['--bg', '--panel2', '--accent', '--accent2']) document.body.style.removeProperty(property);
+  }
+}
 
 function readLanguagePreference() {
   try {
@@ -101,7 +130,7 @@ function readLanguagePreference() {
 function writeLanguagePreference(language) {
   if (language !== 'es' && language !== 'en') return false;
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
@@ -115,7 +144,7 @@ function readPhysicalActionsPreference() {
 
 function writePhysicalActionsPreference(enabled) {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, autoApplyPageImages: state.autoApplyPageImages }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
@@ -129,19 +158,29 @@ function readAutoApplyPageImagesPreference() {
 
 function writeAutoApplyPageImagesPreference(enabled) {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: enabled }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: enabled, theme: state.theme }));
+  } catch { /* The Windows host remains the primary preference store. */ }
+  return true;
+}
+
+function writeThemePreference(theme = state.theme) {
+  state.theme = normalizeTheme(theme);
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
 
 const state = {
   lang: readLanguagePreference(),
+  theme: readThemePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
   autoApplyPageImages: readAutoApplyPageImagesPreference(),
   profiles: startupProfiles.profiles,
   activeProfileIndex: startupProfiles.activeProfileIndex,
   profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
   selectedKey: 0,
+  inspectorTab: 'actions',
   category: 'all',
   query: '',
   actions: [],
@@ -939,7 +978,8 @@ async function persistProfiles(value) {
       preferences: {
         language: state.lang,
         physicalActionsEnabled: state.physicalActionsEnabled,
-        autoApplyPageImages: state.autoApplyPageImages
+        autoApplyPageImages: state.autoApplyPageImages,
+        theme: state.theme
       }
     };
     browserSnapshot = { ...value, preferences: appState.preferences };
@@ -991,6 +1031,7 @@ function applyProfileSnapshot(saved) {
   if (preferences?.language === 'es' || preferences?.language === 'en') state.lang = preferences.language;
   if (typeof preferences?.physicalActionsEnabled === 'boolean') state.physicalActionsEnabled = preferences.physicalActionsEnabled;
   if (typeof preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = preferences.autoApplyPageImages;
+  if (preferences?.theme && typeof preferences.theme === 'object') state.theme = normalizeTheme(preferences.theme);
 }
 
 async function hydrateProfiles() {
@@ -1022,7 +1063,7 @@ async function hydrateProfiles() {
     if (saved?.version === 1 && hasValidProfileCollection(saved)) {
       applyProfileSnapshot(saved);
       try {
-        localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
+        localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
       } catch { /* Host storage is authoritative. */ }
       void queueStoredProfiles({
         profiles: state.profiles,
@@ -1030,7 +1071,8 @@ async function hydrateProfiles() {
         preferences: saved.preferences || {
           language: state.lang,
           physicalActionsEnabled: state.physicalActionsEnabled,
-          autoApplyPageImages: state.autoApplyPageImages
+          autoApplyPageImages: state.autoApplyPageImages,
+          theme: state.theme
         },
         ...(typeof revision === 'string' ? { revision } : {})
       }).catch(() => {});
@@ -1083,6 +1125,12 @@ function localizePage() {
   document.querySelector('#languageSelect option[value="en"]').textContent = t('languageEnglish');
   document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
   document.querySelector('#autoApplyPageImages').checked = state.autoApplyPageImages;
+  document.querySelector('#themeSelect').value = state.theme.preset;
+  document.querySelector('#themeBackground').value = state.theme.background;
+  document.querySelector('#themePanel').value = state.theme.panel;
+  document.querySelector('#themeAccent').value = state.theme.accent;
+  document.querySelector('#customThemeControls').hidden = state.theme.preset !== 'custom';
+  applyTheme();
   document.querySelector('#profileTitle').textContent = state.profile.name;
   document.querySelector('#profileNameSide').textContent = state.profile.name;
   document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
@@ -1254,8 +1302,10 @@ function renderGrid() {
     }
     el.addEventListener('click', () => {
       state.selectedKey = i;
+      state.inspectorTab = 'properties';
       renderGrid();
       renderEditor();
+      setInspectorTab(state.inspectorTab);
     });
     el.addEventListener('dragstart', (event) => {
       if (!draggableTile) return;
@@ -2184,6 +2234,11 @@ function appendMultiActionEditor(container, button) {
     step.config = step.config && typeof step.config === 'object' ? step.config : {};
     const row = document.createElement('div');
     row.className = 'multi-step';
+    const rail = document.createElement('div');
+    rail.className = 'flow-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    const node = document.createElement('div');
+    node.className = 'flow-node';
     const stepTitle = document.createElement('div');
     stepTitle.className = 'field-label config-heading';
     stepTitle.textContent = t('multiStepAction', { n: index + 1 });
@@ -2208,7 +2263,7 @@ function appendMultiActionEditor(container, button) {
       saveProfile();
       renderEditor();
     });
-    row.append(stepTitle, select);
+    node.append(stepTitle, select);
 
     const fieldInfo = {
       'system.open': { key: 'target', es: 'Aplicación, archivo o script', en: 'Application, file or script', placeholder: 'C:\\Ruta\\programa.exe, documento.pdf o script.cmd/.ps1' },
@@ -2239,7 +2294,7 @@ function appendMultiActionEditor(container, button) {
       browse.addEventListener('click', () => chooseApplicationTarget(button, control));
       fieldLabel.append(browse);
     }
-    row.append(fieldLabel);
+    node.append(fieldLabel);
 
     const timing = document.createElement('div');
     timing.className = 'multi-step-controls';
@@ -2268,7 +2323,8 @@ function appendMultiActionEditor(container, button) {
       renderEditor();
     });
     timing.append(delayLabel, remove);
-    row.append(timing);
+    node.append(timing);
+    row.append(rail, node);
     list.append(row);
   });
 
@@ -2670,17 +2726,30 @@ async function chooseApplicationTarget(button, control) {
   }
 }
 
+function setInspectorTab(tabName) {
+  state.inspectorTab = tabName === 'properties' ? 'properties' : 'actions';
+  document.querySelectorAll('[data-inspector-tab]').forEach((tab) => {
+    const active = tab.dataset.inspectorTab === state.inspectorTab;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelector('#actionsPanel').hidden = state.inspectorTab !== 'actions';
+  document.querySelector('#propertiesPanel').hidden = state.inspectorTab !== 'properties';
+}
+
 function renderAll() {
   localizePage();
   renderGrid();
   renderActions();
   renderEditor();
+  setInspectorTab(state.inspectorTab);
   updateMetricPolling();
 }
 
 function renderActivePage() {
   renderGrid();
   renderEditor();
+  setInspectorTab(state.inspectorTab);
   updateMetricPolling();
 }
 
@@ -2688,6 +2757,7 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   const action = definition(actionId);
   if (!action) return;
   state.selectedKey = keyIndex;
+  state.inspectorTab = 'properties';
   const previous = currentPage().buttons[keyIndex];
   currentPage().buttons[keyIndex] = {
     actionId, title: previous?.title || '', icon: previous?.icon || '', config: structuredClone(action.config || {}),
@@ -2699,6 +2769,7 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   saveProfile();
   renderGrid();
   renderEditor();
+  setInspectorTab(state.inspectorTab);
   updateMetricPolling();
   showToast(t('assigned'));
 }
@@ -2898,7 +2969,7 @@ function exportProfilesBackup() {
     version: 1,
     exportedAt: new Date().toISOString(),
     activeProfileIndex: state.activeProfileIndex,
-    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages },
+    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme },
     profiles: structuredClone(state.profiles)
   };
   const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -2946,6 +3017,10 @@ async function importProfile(file) {
       state.profiles.push(...restored);
       const requestedIndex = Number(incoming.activeProfileIndex);
       state.activeProfileIndex = firstIndex + (Number.isInteger(requestedIndex) ? Math.min(Math.max(requestedIndex, 0), restored.length - 1) : 0);
+      if (incoming.preferences?.theme && typeof incoming.preferences.theme === 'object') {
+        state.theme = normalizeTheme(incoming.preferences.theme);
+        writeThemePreference();
+      }
       const language = incoming.preferences?.language;
       let languagePreferenceSaveFailed = false;
       if (language === 'es' || language === 'en') {
@@ -3093,6 +3168,34 @@ async function init() {
   await refreshNativeDeviceStatus();
 
   document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelectorAll('[data-inspector-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => setInspectorTab(tab.dataset.inspectorTab));
+  });
+  const updateCustomTheme = (persist) => {
+    state.theme = normalizeTheme({
+      preset: 'custom',
+      background: document.querySelector('#themeBackground').value,
+      panel: document.querySelector('#themePanel').value,
+      accent: document.querySelector('#themeAccent').value,
+    });
+    applyTheme();
+    if (persist) {
+      writeThemePreference();
+      void saveProfile();
+    }
+  };
+  document.querySelector('#themeSelect').addEventListener('change', (event) => {
+    state.theme = normalizeTheme({ ...state.theme, preset: event.target.value });
+    applyTheme();
+    localizePage();
+    writeThemePreference();
+    void saveProfile();
+  });
+  for (const selector of ['#themeBackground', '#themePanel', '#themeAccent']) {
+    const input = document.querySelector(selector);
+    input.addEventListener('input', () => updateCustomTheme(false));
+    input.addEventListener('change', () => updateCustomTheme(true));
+  }
   document.querySelector('#languageButton').addEventListener('click', () => {
     state.lang = state.lang === 'es' ? 'en' : 'es';
     const preferenceSaved = writeLanguagePreference(state.lang);

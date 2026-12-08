@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101318">
+    <meta name="theme-color" content="#090d16">
     <title>Stream Station Next</title>
     <link rel="icon" type="image/svg+xml" href="/icons/app/app-icon.svg">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/app/app-icon-512.png">
@@ -20,9 +20,12 @@
           <div class="device-name"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceBadge" data-i18n="demo">DEMO</span></div>
           <p id="deviceIdentity" data-i18n="devicePending">Controlador físico pendiente de verificar</p>
           <button class="identify-button" id="identifyDeviceButton" data-i18n="connectDevice">Conectar SS-550</button>
-          <p class="device-readout" id="deviceDescriptor"></p>
-          <pre class="device-readout" id="deviceReadout" aria-live="polite"></pre>
-          <button class="identify-button copy-diagnostics-button" id="copyDeviceDiagnosticsButton" data-i18n="copyDeviceDiagnostics" hidden>Copiar diagnóstico</button>
+          <details class="device-diagnostics">
+            <summary data-i18n="diagnostics">Diagnóstico</summary>
+            <p class="device-readout" id="deviceDescriptor"></p>
+            <pre class="device-readout" id="deviceReadout" aria-live="polite"></pre>
+            <button class="identify-button copy-diagnostics-button" id="copyDeviceDiagnosticsButton" data-i18n="copyDeviceDiagnostics" hidden>Copiar diagnóstico</button>
+          </details>
         </div>
         <div class="sidebar-heading" data-i18n="profiles">PERFILES</div>
         <button class="profile-row active" id="profileButton"><span class="profile-icon">▦</span><span id="profileNameSide">Funciones Windows</span><span class="chevron">⌄</span></button>
@@ -54,14 +57,21 @@
             <div class="key-grid" id="keyGrid" data-i18n-aria-label="keyGridLabel"></div>
             </div>
             <nav class="page-nav" id="pageNav" data-i18n-aria-label="pageNavLabel"></nav>
-            <div class="selection-editor" id="selectionEditor" data-i18n-aria-label="keyEditorLabel"></div>
             <div class="hardware-note"><span class="note-icon">i</span><span data-i18n="hardwareNote">Puedes enviar una tecla o aplicar las imágenes de las teclas configuradas de esta página. Las teclas vacías no se modifican.</span></div>
           </section>
 
           <aside class="inspector">
-            <div class="inspector-tabs"><button class="tab active" data-i18n="actions">Acciones</button></div>
-            <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar acciones" data-i18n-placeholder="searchActions"></div>
-            <div class="action-list" id="actionList"></div>
+            <div class="inspector-tabs" role="tablist" data-i18n-aria-label="inspectorTabs">
+              <button class="tab active" id="actionsTab" type="button" role="tab" aria-selected="true" aria-controls="actionsPanel" data-inspector-tab="actions" data-i18n="actions">Acciones</button>
+              <button class="tab" id="propertiesTab" type="button" role="tab" aria-selected="false" aria-controls="propertiesPanel" data-inspector-tab="properties" data-i18n="keyProperties">Tecla</button>
+            </div>
+            <section class="inspector-pane active" id="actionsPanel" role="tabpanel" aria-labelledby="actionsTab">
+              <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar acciones" data-i18n-placeholder="searchActions"></div>
+              <div class="action-list" id="actionList"></div>
+            </section>
+            <section class="inspector-pane" id="propertiesPanel" role="tabpanel" aria-labelledby="propertiesTab" hidden>
+              <div class="selection-editor" id="selectionEditor" data-i18n-aria-label="keyEditorLabel"></div>
+            </section>
           </aside>
         </section>
       </main>
@@ -71,6 +81,17 @@
       <form method="dialog">
         <div class="dialog-heading"><div><div class="eyebrow" data-i18n="preferences">PREFERENCIAS</div><h2 data-i18n="settings">Ajustes</h2></div><button class="close-button" data-i18n-aria-label="closeDialog">×</button></div>
         <label class="setting-row"><span><b data-i18n="language">Idioma</b><small data-i18n="languageDesc">Cambia los textos de la aplicación</small></span><select id="languageSelect"><option value="es">Español</option><option value="en">English</option></select></label>
+        <div class="theme-setting">
+          <div class="theme-setting-heading"><span><b data-i18n="themePalette">Paleta de colores</b><small data-i18n="themePaletteDesc">Elige un tema o ajusta tus colores.</small></span><select id="themeSelect" class="text-input" data-i18n-aria-label="themePalette">
+            <option value="nebula" data-i18n="themeNebula">Nebula</option><option value="cyber" data-i18n="themeCyber">Cyber</option><option value="sakura" data-i18n="themeSakura">Sakura</option><option value="matrix" data-i18n="themeMatrix">Matrix</option><option value="custom" data-i18n="themeCustom">Personalizado</option>
+          </select></div>
+          <div class="theme-swatches" aria-hidden="true"><span data-theme-swatch="nebula"></span><span data-theme-swatch="cyber"></span><span data-theme-swatch="sakura"></span><span data-theme-swatch="matrix"></span></div>
+          <div class="custom-theme-controls" id="customThemeControls" hidden>
+            <label class="theme-color-field"><span data-i18n="themeBackground">Fondo</span><input id="themeBackground" type="color" value="#090d16"></label>
+            <label class="theme-color-field"><span data-i18n="themePanel">Panel</span><input id="themePanel" type="color" value="#151b2b"></label>
+            <label class="theme-color-field"><span data-i18n="themeAccent">Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></label>
+          </div>
+        </div>
         <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
         <label class="setting-row"><span><b data-i18n="autoPageImages">Sincronizar el deck automáticamente</b><small data-i18n="autoPageImagesDesc">Tras editar una tecla o cambiar de página, actualiza las 15 teclas después de una pausa breve. Las vacías quedan oscuras.</small></span><input class="setting-toggle" id="autoApplyPageImages" type="checkbox"></label>
         <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida de imágenes y el cambio automático de página se verificaron; el control de brillo está disponible pero requiere comprobación física.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>

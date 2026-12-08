@@ -1,5 +1,12 @@
 # Hoja de ruta
 
+## Interfaz moderna
+
+- Se rediseñó la distribución con el perfil y conexión en el lateral izquierdo, la cuadrícula del SS-550 en el centro y un inspector lateral con pestañas para acciones y propiedades. El diagnóstico queda plegado para dar prioridad al deck. La interfaz adapta el inspector debajo del deck en ventanas estrechas.
+- Se añadieron cuatro paletas (Nebula, Cyber, Sakura y Matrix) y colores personalizados para fondo, panel y acento. La selección se conserva en las preferencias del host, el respaldo local y la exportación del perfil; se puede importar con el perfil.
+- Las acciones secuenciales ahora se representan como bloques numerados conectados en el editor. Conservan el esquema de configuración existente para mantener compatibles los perfiles.
+- **Revisión visual:** la interfaz cargó en Edge en modo aplicación, mantuvo el SS-550 conectado y mostró el deck, el inspector, las métricas y el reloj. Se abrió y revisó el diálogo de ajustes y su selector de paleta; no se cambió la preferencia ni se enviaron imágenes al hardware. Falta validar la selección de tema personalizado y observar el editor de bloques con una secuencia configurada.
+
 ## Etapa actual: salida SS-550 experimental
 
 - El cambio de página desde el deck o la navegación de pantalla ahora actualiza solo la cuadrícula, el editor y el sondeo de tiles dinámicos; evita reconstruir el catálogo de acciones y relocalizar todo el documento en cada salto. Además, conserva por página los JPEG preparados para teclas estáticas, con invalidación por idioma, texto, icono, tamaño e imagen; hora y métricas se regeneran para mantener sus valores actuales. **Validación en Edge y host real:** la primera recarga expuso un acceso a caché nula en tiles dinámicos, ya corregido; el detalle del error ahora se muestra en el aviso. La recarga corregida confirmó la conexión, el envío automático inicial de 15 teclas y cambios Página 1 → 2 → 1 con 14 escrituras HID reportadas en cada salto y sin error visible. El SS-550 no confirma el contenido de pantalla; falta verificar visualmente las teclas y medir latencia exacta. El guardado de perfil sigue activo.
