@@ -193,20 +193,26 @@ namespace StreamStationNext.Device {
             Console.Out.Flush();
         }
 
-        private static void WriteReport(string request) {
-            int separator = request.IndexOf(':', 6);
+        private static void WriteReportBatch(string request) {
+            const int prefixLength = 11;
+            int separator = request.IndexOf(':', prefixLength);
             if (separator < 0) throw new FormatException("Solicitud de escritura incompleta.");
-            string id = request.Substring(6, separator - 6);
-            byte[] report = Convert.FromBase64String(request.Substring(separator + 1));
-            if (report.Length != OutputReportBytes || report.Length < 2 || report[0] != 0)
-                throw new InvalidOperationException("El informe no coincide con el tamaño HID de salida o su ID no es 0.");
+            string id = request.Substring(prefixLength, separator - prefixLength);
+            byte[] reports = Convert.FromBase64String(request.Substring(separator + 1));
+            if (reports.Length == 0 || reports.Length % OutputReportBytes != 0)
+                throw new InvalidOperationException("El lote no coincide con el tamaño de informe HID de salida.");
             if (OutputDevice == null || OutputDevice.IsInvalid || OutputDevice.IsClosed) {
                 OutputDevice = CreateFile(DevicePath, GenericWrite, ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
                 if (OutputDevice.IsInvalid) throw LastError("No se pudo abrir la ruta de salida HID del SS-550.");
             }
-            uint written;
-            if (!WriteFile(OutputDevice, report, (uint)report.Length, out written, IntPtr.Zero)) throw LastError("Falló WriteFile al enviar el informe HID.");
-            if (written != (uint)report.Length) throw new IOException("WriteFile envió un informe HID incompleto.");
+            byte[] report = new byte[OutputReportBytes];
+            for (int offset = 0; offset < reports.Length; offset += OutputReportBytes) {
+                Buffer.BlockCopy(reports, offset, report, 0, OutputReportBytes);
+                if (report[0] != 0) throw new InvalidOperationException("El ID del informe HID de salida no es 0.");
+                uint written;
+                if (!WriteFile(OutputDevice, report, (uint)report.Length, out written, IntPtr.Zero)) throw LastError("Falló WriteFile al enviar el informe HID.");
+                if (written != (uint)report.Length) throw new IOException("WriteFile envió un informe HID incompleto.");
+            }
             Emit("{\"event\":\"writeResult\",\"id\":\"" + id + "\",\"ok\":true}");
         }
 
@@ -263,11 +269,11 @@ namespace StreamStationNext.Device {
             while ((command = Console.ReadLine()) != null) {
                 command = command.Trim();
                 if (String.Equals(command, "exit", StringComparison.OrdinalIgnoreCase)) break;
-                if (command.StartsWith("write:", StringComparison.Ordinal)) {
-                    try { WriteReport(command); }
+                if (command.StartsWith("writeBatch:", StringComparison.Ordinal)) {
+                    try { WriteReportBatch(command); }
                     catch (Exception error) {
-                        int separator = command.IndexOf(':', 6);
-                        string id = separator >= 0 ? command.Substring(6, separator - 6) : "";
+                        int separator = command.IndexOf(':', 11);
+                        string id = separator >= 0 ? command.Substring(11, separator - 11) : "";
                         Emit("{\"event\":\"writeResult\",\"id\":\"" + id.Replace("\\", "\\\\").Replace("\"", "\\\"")
                             + "\",\"ok\":false,\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
                     }

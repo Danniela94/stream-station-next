@@ -543,22 +543,29 @@ function scheduleDeviceReconnect() {
   deviceReconnectTimer.unref?.();
 }
 
-function writeDeviceReport(report) {
+function writeDeviceReports(reports) {
   if (!deviceHostProcess || deviceHostState !== 'connected') return Promise.reject(new Error('device_not_connected'));
+  if (!Array.isArray(reports) || reports.length === 0) return Promise.reject(new Error('empty_device_write'));
+  const packedReports = Buffer.concat(reports.map((report) => Buffer.from(report)));
+  if (packedReports.length % 513 !== 0) return Promise.reject(new Error('invalid_device_write_batch'));
   const id = String(++nextDeviceWriteId);
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       pendingDeviceWrites.delete(id);
       reject(new Error('hid_write_timeout'));
-    }, 15000);
+    }, Math.max(15000, Math.min(120000, reports.length * 10)));
     pendingDeviceWrites.set(id, { resolve, reject, timeout });
-    deviceHostProcess.stdin.write(`write:${id}:${report.toString('base64')}\r\n`, (error) => {
+    deviceHostProcess.stdin.write(`writeBatch:${id}:${packedReports.toString('base64')}\r\n`, (error) => {
       if (!error) return;
       clearTimeout(timeout);
       pendingDeviceWrites.delete(id);
       reject(error);
     });
   });
+}
+
+function writeDeviceReport(report) {
+  return writeDeviceReports([report]);
 }
 
 function runDeviceHostAction(kind, payload) {
@@ -1103,9 +1110,7 @@ async function sendDeviceImage(request, response) {
     if (!slot) throw new Error('invalid_image_slot');
     const jpeg = decodeSs550Jpeg(payload?.jpegBase64);
     const reports = createSs550WindowsHidImageSequenceCandidate(slot, jpeg);
-    const queuedSequence = deviceOutputQueue.then(async () => {
-      for (const report of reports) await writeDeviceReport(Buffer.from(report));
-    });
+    const queuedSequence = deviceOutputQueue.then(() => writeDeviceReports(reports));
     deviceOutputQueue = queuedSequence.catch(() => {});
     await queuedSequence;
     sendJson(response, 200, { ok: true, physicalKey, imageSlot: slot, reports: reports.length });
@@ -1155,11 +1160,11 @@ async function sendDeviceImages(request, response) {
     const queuedSequence = deviceOutputQueue.then(async () => {
       if (payload.clearBeforeSync) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
-        for (const report of reports) await writeDeviceReport(Buffer.from(report));
+        await writeDeviceReports(reports);
       }
       for (const sequence of sequences) {
         failedKey = sequence.physicalKey;
-        for (const report of sequence.reports) await writeDeviceReport(Buffer.from(report));
+        await writeDeviceReports(sequence.reports);
         sent += 1;
       }
     });
@@ -1193,9 +1198,7 @@ async function sendDeviceCommand(request, response, createReports, successPayloa
     const payload = await readJsonRequest(request, 4096);
     const reports = createReports(payload);
     if (!Array.isArray(reports) || reports.length === 0) throw new Error('empty_device_command');
-    const queuedSequence = deviceOutputQueue.then(async () => {
-      for (const report of reports) await writeDeviceReport(Buffer.from(report));
-    });
+    const queuedSequence = deviceOutputQueue.then(() => writeDeviceReports(reports));
     deviceOutputQueue = queuedSequence.catch(() => {});
     await queuedSequence;
     sendJson(response, 200, { ok: true, reports: reports.length, ...successPayload(payload) });
