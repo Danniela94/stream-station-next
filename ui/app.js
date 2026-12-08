@@ -494,6 +494,14 @@ function weatherTemperature(weather, button) {
   return `${value}°${fahrenheit ? 'F' : 'C'}`;
 }
 
+function weatherDetailLabel(weather, button) {
+  if (!weather) return state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…';
+  if (button?.config?.layout === 'humidity' && Number.isFinite(weather.humidity)) {
+    return `${state.lang === 'es' ? 'Humedad' : 'Humidity'} ${Math.round(weather.humidity)}%`;
+  }
+  return weatherCodeLabel(weather.code);
+}
+
 async function refreshWeatherTiles() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   const tiles = pageWeatherTiles();
@@ -701,7 +709,7 @@ function updateDynamicTileDisplays() {
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
       if (value) value.textContent = weatherTemperature(weather, button);
-      if (condition) condition.textContent = weather ? weatherCodeLabel(weather.code) : String(button.config?.city || 'Weather');
+      if (condition) condition.textContent = weatherDetailLabel(weather, button);
       const city = tile.querySelector('.weather-city');
       if (city) city.textContent = weather?.city || String(button.config?.city || '');
       tile.classList.toggle('weather-compact', button.config?.layout === 'compact');
@@ -1505,7 +1513,7 @@ function renderGrid() {
         value.textContent = weatherTemperature(weather, button);
         const condition = document.createElement('span');
         condition.className = 'weather-condition';
-        condition.textContent = weather ? weatherCodeLabel(weather.code) : '';
+        condition.textContent = weatherDetailLabel(weather, button);
         const weatherCity = document.createElement('span');
         weatherCity.className = 'weather-city';
         weatherCity.textContent = weather?.city || String(button.config?.city || '');
@@ -1895,7 +1903,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     if (!compact) {
       context.fillStyle = '#91a2b7';
       context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
-      context.fillText(weather ? weatherCodeLabel(weather.code) : (state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…'), 150, 246, 270);
+      context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
     }
     if (imageTitle) {
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
@@ -2076,7 +2084,7 @@ function dynamicKeyImageSignature(button) {
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
-    return [weather?.city, weatherTemperature(weather, button), weather?.code, button.config?.layout || 'summary', tileAccentColor(button)];
+    return [weather?.city, weatherTemperature(weather, button), weather?.code, weather?.humidity, button.config?.layout || 'summary', tileAccentColor(button)];
   }
   return null;
 }
