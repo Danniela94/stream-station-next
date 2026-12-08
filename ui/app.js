@@ -12,6 +12,7 @@ const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state
 
 const words = {
   es: {
+    brightness: 'Brillo del SS-550', brightnessDesc: 'Ajusta el brillo de la pantalla del deck.', applications: 'APLICACIONES', chooseApplication: 'Elegir aplicación', searchApplications: 'Buscar aplicaciones', loadingApplications: 'Cargando aplicaciones instaladas…', noInstalledApplications: 'No encontré aplicaciones en el menú Inicio.', applicationListFailed: 'No se pudo cargar la lista de aplicaciones.', captureHotkey: 'Capturar tecla', hotkeyCaptureHint: 'Pulsa «Capturar» y luego la combinación deseada.', pressShortcutNow: 'Pulsa la combinación…', workflow: 'FLUJO DE ACCIONES',
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
@@ -41,6 +42,7 @@ const words = {
     closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
+    brightness: 'SS-550 brightness', brightnessDesc: 'Adjust the deck display brightness.', applications: 'APPLICATIONS', chooseApplication: 'Choose application', searchApplications: 'Search applications', loadingApplications: 'Loading installed applications…', noInstalledApplications: 'No applications were found in the Start Menu.', applicationListFailed: 'Could not load the application list.', captureHotkey: 'Capture key', hotkeyCaptureHint: 'Choose Capture, then press the desired combination.', pressShortcutNow: 'Press the combination…', workflow: 'ACTION FLOW',
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
     deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', deviceHostIssue: 'HID host error: {message}', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
@@ -199,6 +201,9 @@ const state = {
   pageImagesPending: false,
   nativeEventSource: null,
   metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
+  weather: new Map(),
+  weatherBusy: new Set(),
+  weatherPollTimer: null,
   metricPollTimer: null,
   clockPollTimer: null,
   lastClockImageMinute: '',
@@ -444,6 +449,54 @@ function pageHasClockTiles() {
   return (currentPage()?.buttons || []).some((button) => button?.actionId === 'system.clock');
 }
 
+function pageWeatherTiles() {
+  return (currentPage()?.buttons || []).map((button, index) => ({ button, index })).filter(({ button }) => button?.actionId === 'system.weather');
+}
+
+function weatherCodeLabel(code) {
+  if ([0].includes(code)) return state.lang === 'es' ? 'Despejado' : 'Clear';
+  if ([1, 2, 3].includes(code)) return state.lang === 'es' ? 'Nublado' : 'Cloudy';
+  if ([45, 48].includes(code)) return state.lang === 'es' ? 'Niebla' : 'Fog';
+  if ([51, 53, 55, 56, 57].includes(code)) return state.lang === 'es' ? 'Llovizna' : 'Drizzle';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return state.lang === 'es' ? 'Lluvia' : 'Rain';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return state.lang === 'es' ? 'Nieve' : 'Snow';
+  if ([95, 96, 99].includes(code)) return state.lang === 'es' ? 'Tormenta' : 'Storm';
+  return state.lang === 'es' ? 'Clima' : 'Weather';
+}
+
+async function refreshWeatherTiles() {
+  const tiles = pageWeatherTiles();
+  await Promise.all(tiles.map(async ({ button, index }) => {
+    const city = String(button.config?.city || '').trim();
+    if (!city || state.weatherBusy.has(city)) return;
+    const cached = state.weather.get(city);
+    if (cached && Date.now() - cached.fetchedAt < 15 * 60_000) return;
+    state.weatherBusy.add(city);
+    try {
+      const geocodeUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      geocodeUrl.search = new URLSearchParams({ name: city, count: '1', language: state.lang, format: 'json' });
+      const geoResponse = await fetch(geocodeUrl, { cache: 'no-store' });
+      if (!geoResponse.ok) throw new Error('weather_unavailable');
+      const geo = (await geoResponse.json()).results?.[0];
+      if (!geo) throw new Error('weather_city_not_found');
+      const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
+      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code', temperature_unit: 'celsius', timezone: 'auto' });
+      const forecastResponse = await fetch(forecastUrl, { cache: 'no-store' });
+      if (!forecastResponse.ok) throw new Error('weather_unavailable');
+      const current = (await forecastResponse.json()).current;
+      if (!current || !Number.isFinite(current.temperature_2m)) throw new Error('weather_unavailable');
+      const previous = state.weather.get(city);
+      const next = { city: geo.name || city, temperature: Math.round(current.temperature_2m), humidity: current.relative_humidity_2m, code: current.weather_code, fetchedAt: Date.now() };
+      state.weather.set(city, next);
+      updateDynamicTileDisplays();
+      if (JSON.stringify(previous) !== JSON.stringify(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
+    } catch {
+      if (!cached) state.weather.set(city, { city, temperature: null, code: null, fetchedAt: Date.now() });
+      updateDynamicTileDisplays();
+    } finally { state.weatherBusy.delete(city); }
+  }));
+}
+
 function clockParts(button, now = new Date()) {
   const configured = button?.config?.timeZone || 'local';
   const timeZone = configured === 'local' ? undefined : configured;
@@ -531,7 +584,7 @@ async function sendMetricKeyImages() {
   const physical = [];
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
-    if (!['system.metric', 'system.clock'].includes(button?.actionId)) continue;
+    if (!['system.metric', 'system.clock', 'system.weather'].includes(button?.actionId)) continue;
     for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, anchor, button: { ...button } });
   }
   if (!physical.length) return;
@@ -555,6 +608,7 @@ async function sendMetricKeyImages() {
 function updateMetricPolling() {
   clearInterval(state.metricPollTimer);
   clearInterval(state.clockPollTimer);
+  clearInterval(state.weatherPollTimer);
   if (pageHasMetricTiles()) {
     void refreshSystemMetrics();
     state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1000);
@@ -563,6 +617,10 @@ function updateMetricPolling() {
     state.lastClockImageMinute = '';
     refreshClockTiles();
     state.clockPollTimer = setInterval(refreshClockTiles, 1000);
+  }
+  if (pageWeatherTiles().length) {
+    void refreshWeatherTiles();
+    state.weatherPollTimer = setInterval(() => { void refreshWeatherTiles(); }, 5 * 60_000);
   }
 }
 
@@ -586,6 +644,12 @@ function updateDynamicTileDisplays() {
       const parts = clockParts(button);
       const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
       value.textContent = isDate ? parts.date : parts.time;
+    } else if (button.actionId === 'system.weather') {
+      const weather = state.weather.get(String(button.config?.city || '').trim());
+      const value = tile.querySelector('.weather-value');
+      const condition = tile.querySelector('.weather-condition');
+      if (value) value.textContent = Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°';
+      if (condition) condition.textContent = weather ? weatherCodeLabel(weather.code) : String(button.config?.city || 'Weather');
     }
   });
 }
@@ -1234,6 +1298,7 @@ function renderGrid() {
     const resized = size.width > 1 || size.height > 1;
     const metricTile = button?.actionId === 'system.metric';
     const clockTile = button?.actionId === 'system.clock';
+    const weatherTile = button?.actionId === 'system.weather';
     el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}${resized ? ' resized-key' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
@@ -1313,6 +1378,21 @@ function renderGrid() {
         content.classList.add('tile-content', 'clock-content');
         if (tileLabel.textContent) content.append(tileLabel);
         content.append(value);
+      } else if (weatherTile) {
+        el.classList.add('weather-key');
+        const weather = state.weather.get(String(button.config?.city || '').trim());
+        const value = document.createElement('span');
+        value.className = 'weather-value';
+        value.textContent = Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°';
+        const condition = document.createElement('span');
+        condition.className = 'weather-condition';
+        condition.textContent = weather ? weatherCodeLabel(weather.code) : String(button.config?.city || 'Weather');
+        content.classList.add('tile-content', 'weather-content');
+        const cityLabel = document.createElement('span');
+        cityLabel.className = 'tile-label';
+        cityLabel.textContent = buttonDeckDisplayText(button);
+        if (cityLabel.textContent) content.append(cityLabel);
+        content.append(value, condition);
       } else {
         icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         if (!hasImage) content.append(icon);
@@ -1642,6 +1722,27 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     return canvas;
   }
+  if (button?.actionId === 'system.weather') {
+    const weather = state.weather.get(String(button.config?.city || '').trim());
+    const title = buttonDeckDisplayText(button);
+    const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#d8e9ff';
+    context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+    if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, 54, 270);
+    context.fillStyle = '#ffffff';
+    context.font = 'bold 76px "Segoe UI", sans-serif';
+    context.fillText(Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°', 150, 150, 260);
+    context.fillStyle = '#c5d2e2';
+    context.font = 'bold 26px "Segoe UI", sans-serif';
+    context.fillText(weather ? weatherCodeLabel(weather.code) : (button.config?.city || 'Weather'), 150, 220, 270);
+    if (imageTitle) {
+      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.fillText(title.slice(0, 24), 150, 270, 270);
+    }
+    return canvas;
+  }
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
@@ -1771,6 +1872,10 @@ function dynamicKeyImageSignature(button) {
     const parts = clockParts(button);
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
     return [displayMode, displayMode === 'date' ? parts.date : parts.time];
+  }
+  if (button?.actionId === 'system.weather') {
+    const weather = state.weather.get(String(button.config?.city || '').trim());
+    return [weather?.city, weather?.temperature, weather?.code];
   }
   return null;
 }
@@ -1982,7 +2087,7 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = action.name[state.lang] || action.name.es;
-  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -2097,6 +2202,22 @@ function renderEditor() {
         browse.textContent = t('browseTarget');
         browse.addEventListener('click', () => chooseApplicationTarget(button, control));
         fieldLabel.append(browse);
+        const installed = document.createElement('button');
+        installed.type = 'button';
+        installed.className = 'mini-button browse-target-button';
+        installed.textContent = t('chooseApplication');
+        installed.addEventListener('click', () => openInstalledApplications(button, control));
+        fieldLabel.append(installed);
+      }
+      if (field.key === 'shortcut' && button.actionId === 'system.hotkey') {
+        control.readOnly = true;
+        control.placeholder = t('hotkeyCaptureHint');
+        const capture = document.createElement('button');
+        capture.type = 'button';
+        capture.className = 'mini-button';
+        capture.textContent = t('captureHotkey');
+        capture.addEventListener('click', () => captureShortcut(control, button));
+        fieldLabel.append(capture);
       }
       if (field.key === 'dateFormat') fieldLabel.hidden = !(button.config?.showDate === true || button.config?.displayMode === 'date');
       const update = () => {
@@ -2111,6 +2232,7 @@ function renderEditor() {
         }
         saveProfile();
         if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
+        if (button.actionId === 'system.weather' && field.key === 'city') { renderGrid(); updateMetricPolling(); }
         if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
         else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
           renderGrid();
@@ -2118,13 +2240,92 @@ function renderEditor() {
         }
       };
       control.addEventListener(['select', 'timezone', 'checkbox', 'profile-page'].includes(field.type) ? 'change' : 'input', update);
+      if (button.actionId === 'system.weather' && field.key === 'city') control.addEventListener('change', () => { renderGrid(); updateMetricPolling(); });
       if (field.type === 'checkbox') fieldLabel.classList.add('field-checkbox');
       section.append(fieldLabel);
     });
     editor.append(section);
   }
   if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);
+  if (button.actionId === 'system.switch') appendSwitchActionEditor(editor, button);
   appendLegacyDetails(editor, button);
+}
+
+function appendSwitchActionEditor(container, button) {
+  button.config ||= {};
+  if (!Array.isArray(button.config.tasks) || button.config.tasks.length !== 2) {
+    button.config.tasks = structuredClone(definition('system.switch')?.config?.tasks || []);
+  }
+  const section = document.createElement('section');
+  section.className = 'multi-action-editor switch-action-editor';
+  const heading = document.createElement('div');
+  heading.className = 'field-label config-heading';
+  heading.textContent = state.lang === 'es' ? 'Alterna: tarea 1 → tarea 2 → tarea 1' : 'Alternates: task 1 → task 2 → task 1';
+  section.append(heading);
+  const supported = ['system.open', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
+  button.config.tasks.forEach((task, index) => {
+    task.config ||= {};
+    const card = document.createElement('div');
+    card.className = 'switch-task-card flow-node';
+    const title = document.createElement('div');
+    title.className = 'field-label config-heading';
+    title.textContent = state.lang === 'es' ? `Tarea ${index + 1}` : `Task ${index + 1}`;
+    const select = document.createElement('select');
+    select.className = 'text-input';
+    supported.forEach((id) => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id;
+      select.append(option);
+    });
+    select.value = supported.includes(task.actionId) ? task.actionId : 'system.open';
+    select.addEventListener('change', () => {
+      task.actionId = select.value;
+      task.config = structuredClone(definition(task.actionId)?.config || {});
+      saveProfile();
+      renderEditor();
+    });
+    card.append(title, select);
+    const configKey = task.actionId === 'system.open' ? 'target' : task.actionId === 'system.website' ? 'url' : task.actionId === 'system.hotkey' ? 'shortcut' : task.actionId === 'system.text' ? 'text' : '';
+    if (configKey) {
+      const field = document.createElement('label');
+      field.className = 'field-label';
+      field.textContent = ({ target: state.lang === 'es' ? 'Aplicación, archivo o script' : 'Application, file or script', url: state.lang === 'es' ? 'Dirección web' : 'Website address', shortcut: state.lang === 'es' ? 'Atajo capturado' : 'Captured shortcut', text: state.lang === 'es' ? 'Texto' : 'Text' })[configKey];
+      const input = configKey === 'text' ? document.createElement('textarea') : document.createElement('input');
+      input.className = 'text-input';
+      input.value = task.config[configKey] || '';
+      if (configKey === 'shortcut') input.readOnly = true;
+      input.addEventListener(configKey === 'text' ? 'input' : 'change', () => { task.config[configKey] = input.value; saveProfile(); });
+      field.append(input);
+      if (configKey === 'target') {
+        const pick = document.createElement('button');
+        pick.type = 'button'; pick.className = 'mini-button browse-target-button'; pick.textContent = t('browseTarget');
+        pick.addEventListener('click', () => openInstalledApplications(button, input, task.config)); field.append(pick);
+      }
+      if (configKey === 'shortcut') {
+        const capture = document.createElement('button');
+        capture.type = 'button'; capture.className = 'mini-button'; capture.textContent = t('captureHotkey');
+        capture.addEventListener('click', () => {
+          capture.textContent = t('pressShortcutNow');
+          const onKey = (event) => {
+            event.preventDefault(); event.stopImmediatePropagation();
+            if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+            const parts = []; if (event.ctrlKey) parts.push('Ctrl'); if (event.altKey) parts.push('Alt');
+            if (event.shiftKey && event.key.length > 1) parts.push('Shift');
+            const name = ({ ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' })[event.key] || event.key.toUpperCase();
+            if (event.shiftKey && /^[A-Z]$/.test(name)) parts.push('Shift');
+            task.config.shortcut = [...parts, name].join('+'); input.value = task.config.shortcut; saveProfile();
+            capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
+          };
+          window.addEventListener('keydown', onKey, true);
+        });
+        field.append(capture);
+      }
+      card.append(field);
+    }
+    section.append(card);
+  });
+  container.append(section);
 }
 
 function persistButtonAppearance(button) {
@@ -2206,6 +2407,18 @@ function appendTextSizeEditor(container, button) {
 }
 
 function appendMultiActionEditor(container, button) {
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'primary-button workflow-open-button';
+  open.textContent = state.lang === 'es' ? `Editar bloques (${button.config?.steps?.length || 0})` : `Edit blocks (${button.config?.steps?.length || 0})`;
+  open.addEventListener('click', () => {
+    document.querySelector('#multiActionDialog').showModal();
+    renderMultiActionEditorContents(document.querySelector('#multiActionDialogContent'), button);
+  });
+  container.append(open);
+}
+
+function renderMultiActionEditorContents(container, button) {
   button.config ||= {};
   if (!Array.isArray(button.config.steps)) button.config.steps = [];
   const section = document.createElement('section');
@@ -2222,6 +2435,58 @@ function appendMultiActionEditor(container, button) {
 
   button.config.steps.forEach((step, index) => {
     if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 };
+    if (step.type === 'wait' || step.type === 'condition') {
+      const row = document.createElement('div'); row.className = 'multi-step';
+      const rail = document.createElement('div'); rail.className = 'flow-rail'; rail.setAttribute('aria-hidden', 'true');
+      const node = document.createElement('div'); node.className = `flow-node workflow-node workflow-${step.type}`;
+      const heading = document.createElement('div'); heading.className = 'field-label config-heading';
+      heading.textContent = step.type === 'wait' ? (state.lang === 'es' ? 'ESPERA' : 'WAIT') : (state.lang === 'es' ? 'CONDICIÓN · SI EXISTE ARCHIVO' : 'CONDITION · FILE EXISTS');
+      node.append(heading);
+      if (step.type === 'wait') {
+        const duration = document.createElement('input'); duration.className = 'text-input'; duration.type = 'number'; duration.min = '0'; duration.max = '60000'; duration.step = '100'; duration.value = String(step.durationMs || 1000);
+        duration.setAttribute('aria-label', state.lang === 'es' ? 'Duración de la espera en milisegundos' : 'Wait duration in milliseconds');
+        duration.addEventListener('input', () => { step.durationMs = Math.max(0, Math.min(60000, Number(duration.value) || 0)); saveProfile(); });
+        node.append(duration);
+      } else {
+        step.condition ||= { kind: 'fileExists', path: '' };
+        const pathInput = document.createElement('input'); pathInput.className = 'text-input'; pathInput.type = 'text'; pathInput.placeholder = 'C:\\Ruta\\archivo'; pathInput.value = step.condition.path || '';
+        pathInput.setAttribute('aria-label', state.lang === 'es' ? 'Ruta que se comprobará' : 'Path to check');
+        pathInput.addEventListener('input', () => { step.condition.path = pathInput.value; saveProfile(); });
+        node.append(pathInput);
+        for (const branch of ['thenSteps', 'elseSteps']) {
+          const label = document.createElement('div'); label.className = 'field-label'; label.textContent = branch === 'thenSteps' ? (state.lang === 'es' ? 'Si existe' : 'If found') : (state.lang === 'es' ? 'Si no existe' : 'If missing');
+          const select = document.createElement('select'); select.className = 'text-input';
+          const emptyOption = document.createElement('option'); emptyOption.value = ''; emptyOption.textContent = state.lang === 'es' ? 'No hacer nada' : 'Do nothing'; select.append(emptyOption);
+          allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; select.append(option); });
+          step[branch] ||= [];
+          select.value = step[branch][0]?.actionId || '';
+          select.addEventListener('change', () => {
+            step[branch] = select.value ? [{ actionId: select.value, config: structuredClone(definition(select.value)?.config || {}) }] : [];
+            saveProfile(); renderMultiActionEditorContents(container, button);
+          });
+          node.append(label, select);
+          const branchAction = step[branch][0];
+          if (branchAction) {
+            const configKey = branchAction.actionId === 'system.open' ? 'target' : branchAction.actionId === 'system.website' ? 'url' : branchAction.actionId === 'system.hotkey' ? 'shortcut' : branchAction.actionId === 'system.text' ? 'text' : '';
+            if (configKey) {
+              const branchInput = document.createElement(configKey === 'text' ? 'textarea' : 'input');
+              branchInput.className = 'text-input'; branchInput.value = branchAction.config?.[configKey] || '';
+              if (configKey === 'shortcut') branchInput.readOnly = true;
+              branchInput.setAttribute('aria-label', `${label.textContent}: ${configKey}`);
+              branchInput.addEventListener('change', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
+              node.append(branchInput);
+              if (configKey === 'target') {
+                const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'mini-button'; choose.textContent = t('chooseApplication');
+                choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); node.append(choose);
+              }
+            }
+          }
+        }
+      }
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'mini-button danger'; remove.textContent = t('removeStep');
+      remove.addEventListener('click', () => { button.config.steps.splice(index, 1); saveProfile(); renderMultiActionEditorContents(container, button); });
+      node.append(remove); row.append(rail, node); list.append(row); return;
+    }
     step.config = step.config && typeof step.config === 'object' ? step.config : {};
     const row = document.createElement('div');
     row.className = 'multi-step';
@@ -2252,7 +2517,7 @@ function appendMultiActionEditor(container, button) {
       step.actionId = select.value;
       step.config = structuredClone(definition(step.actionId)?.config || {});
       saveProfile();
-      renderEditor();
+      renderMultiActionEditorContents(container, button);
     });
     node.append(stepTitle, select);
 
@@ -2285,6 +2550,29 @@ function appendMultiActionEditor(container, button) {
         browse.textContent = t('browseTarget');
         browse.addEventListener('click', () => chooseApplicationTarget(button, control));
         fieldLabel.append(browse);
+        const installed = document.createElement('button');
+        installed.type = 'button'; installed.className = 'mini-button browse-target-button'; installed.textContent = t('chooseApplication');
+        installed.addEventListener('click', () => openInstalledApplications(button, control, step.config));
+        fieldLabel.append(installed);
+      }
+      if (step.actionId === 'system.hotkey') {
+        control.readOnly = true;
+        const capture = document.createElement('button'); capture.type = 'button'; capture.className = 'mini-button'; capture.textContent = t('captureHotkey');
+        capture.addEventListener('click', () => {
+          capture.textContent = t('pressShortcutNow');
+          const onKey = (event) => {
+            event.preventDefault(); event.stopImmediatePropagation();
+            if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+            const parts = []; if (event.ctrlKey) parts.push('Ctrl'); if (event.altKey) parts.push('Alt');
+            if (event.shiftKey && event.key.length > 1) parts.push('Shift');
+            const name = ({ ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' })[event.key] || event.key.toUpperCase();
+            if (event.shiftKey && /^[A-Z]$/.test(name)) parts.push('Shift');
+            step.config.shortcut = [...parts, name].join('+'); control.value = step.config.shortcut; saveProfile();
+            capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
+          };
+          window.addEventListener('keydown', onKey, true);
+        });
+        fieldLabel.append(capture);
       }
       node.append(fieldLabel);
     }
@@ -2313,7 +2601,7 @@ function appendMultiActionEditor(container, button) {
     remove.addEventListener('click', () => {
       button.config.steps.splice(index, 1);
       saveProfile();
-      renderEditor();
+      renderMultiActionEditorContents(container, button);
     });
     timing.append(delayLabel, remove);
     node.append(timing);
@@ -2329,9 +2617,17 @@ function appendMultiActionEditor(container, button) {
   add.addEventListener('click', () => {
     button.config.steps.push({ actionId: 'system.hotkey', config: { shortcut: '' }, delayAfterMs: 0 });
     saveProfile();
-    renderEditor();
+    renderMultiActionEditorContents(container, button);
   });
-  section.append(title, hint, list, add);
+  const addWait = document.createElement('button');
+  addWait.type = 'button'; addWait.className = 'mini-button'; addWait.textContent = state.lang === 'es' ? '＋ Espera' : '＋ Wait';
+  addWait.disabled = button.config.steps.length >= 12;
+  addWait.addEventListener('click', () => { button.config.steps.push({ type: 'wait', durationMs: 1000 }); saveProfile(); renderMultiActionEditorContents(container, button); });
+  const addCondition = document.createElement('button');
+  addCondition.type = 'button'; addCondition.className = 'mini-button'; addCondition.textContent = state.lang === 'es' ? '＋ Condición' : '＋ Condition';
+  addCondition.disabled = button.config.steps.length >= 12;
+  addCondition.addEventListener('click', () => { button.config.steps.push({ type: 'condition', condition: { kind: 'fileExists', path: '' }, thenSteps: [], elseSteps: [] }); saveProfile(); renderMultiActionEditorContents(container, button); });
+  section.append(title, hint, list, add, addWait, addCondition);
   container.append(section);
 }
 
@@ -2680,7 +2976,7 @@ async function executeConfiguredAction(button) {
     const { response, data: result } = await requestJsonWithTimeout('/api/execute-action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actionId: button.actionId, config: button.config || {} })
+      body: JSON.stringify({ actionId: button.actionId, config: button.config || {}, physicalKey: state.selectedKey + 1 })
     }, localRequestTimeouts.action);
     if (!response.ok) {
       const messages = {
@@ -2700,6 +2996,94 @@ async function executeConfiguredAction(button) {
   } catch {
     showToast(t('actionLaunchFailed'));
   }
+}
+
+let installedApplicationCache = null;
+
+async function openInstalledApplications(button, control, targetConfig = null) {
+  const dialog = document.querySelector('#installedApplicationsDialog');
+  const list = document.querySelector('#installedApplicationsList');
+  const search = document.querySelector('#installedApplicationsSearch');
+  list.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'editor-empty';
+  loading.textContent = t('loadingApplications');
+  list.append(loading);
+  dialog.showModal();
+  try {
+    if (!installedApplicationCache) {
+      const { response, data } = await requestJsonWithTimeout('/api/system/applications', { cache: 'no-store' }, localRequestTimeouts.action);
+      if (!response.ok) throw new Error('application_catalog_unavailable');
+      installedApplicationCache = Array.isArray(data.applications) ? data.applications : [];
+    }
+    const render = () => {
+      const query = search.value.trim().toLocaleLowerCase(state.lang);
+      const matches = installedApplicationCache.filter((app) => app.name.toLocaleLowerCase(state.lang).includes(query));
+      list.replaceChildren();
+      for (const app of matches) {
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'installed-application-option';
+        pick.textContent = app.name;
+        pick.title = app.target;
+        pick.addEventListener('click', () => {
+          const config = targetConfig || (button.config ||= {});
+          config.target = app.target;
+          control.value = app.target;
+          saveProfile();
+          renderGrid();
+          renderEditor();
+          dialog.close();
+        });
+        list.append(pick);
+      }
+      if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'editor-empty';
+        empty.textContent = t(installedApplicationCache.length ? 'noInstalledApplications' : 'noInstalledApplications');
+        list.append(empty);
+      }
+    };
+    render();
+    search.oninput = render;
+  } catch {
+    list.replaceChildren();
+    const error = document.createElement('p');
+    error.className = 'editor-empty';
+    error.textContent = t('applicationListFailed');
+    list.append(error);
+  }
+}
+
+function captureShortcut(control, button) {
+  const captureButton = control.parentElement.querySelector('button');
+  const original = captureButton.textContent;
+  captureButton.textContent = t('pressShortcutNow');
+  captureButton.classList.add('capture-active');
+  const finish = (value) => {
+    window.removeEventListener('keydown', onKey, true);
+    captureButton.classList.remove('capture-active');
+    captureButton.textContent = original;
+    if (!value) return;
+    button.config ||= {};
+    button.config.shortcut = value;
+    control.value = value;
+    saveProfile();
+  };
+  const onKey = (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+    const modifiers = [];
+    if (event.ctrlKey) modifiers.push('Ctrl');
+    if (event.altKey) modifiers.push('Alt');
+    if (event.shiftKey && event.key.length > 1) modifiers.push('Shift');
+    const keyNames = { ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', PageUp: 'PageUp', PageDown: 'PageDown', Backspace: 'Backspace', Delete: 'Delete', Enter: 'Enter' };
+    const key = keyNames[event.key] || (event.key.length === 1 ? event.key.toUpperCase() : event.key.toUpperCase());
+    if (event.shiftKey && /^[A-Z]$/.test(key)) modifiers.push('Shift');
+    finish([...modifiers, key].join('+'));
+  };
+  window.addEventListener('keydown', onKey, true);
 }
 
 async function chooseApplicationTarget(button, control) {
@@ -3276,6 +3660,26 @@ async function init() {
   });
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
   document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
+  let brightnessTimer = null;
+  document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
+    const value = Math.trunc(Number(event.target.value));
+    document.querySelector('#deviceBrightnessValue').value = `${value} %`;
+    clearTimeout(brightnessTimer);
+    brightnessTimer = setTimeout(async () => {
+      try {
+        const { response } = await requestJsonWithTimeout('/api/device/brightness', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brightness: value })
+        }, localRequestTimeouts.command);
+        if (!response.ok) showToast(t('deviceCommandFailed'));
+      } catch { showToast(t('deviceCommandFailed')); }
+    }, 180);
+  });
+  const applicationsDialog = document.querySelector('#installedApplicationsDialog');
+  document.querySelector('#installedApplicationsClose').addEventListener('click', () => applicationsDialog.close());
+  document.querySelector('#installedApplicationsCancel').addEventListener('click', () => applicationsDialog.close());
+  const multiActionDialog = document.querySelector('#multiActionDialog');
+  document.querySelector('#multiActionClose').addEventListener('click', () => multiActionDialog.close());
+  document.querySelector('#multiActionDone').addEventListener('click', () => multiActionDialog.close());
   const builtInIconDialog = document.querySelector('#builtInIconDialog');
   document.querySelector('#builtInIconCloseButton').addEventListener('click', () => builtInIconDialog.close());
   document.querySelector('#builtInIconCancelButton').addEventListener('click', () => builtInIconDialog.close());

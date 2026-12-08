@@ -1,7 +1,10 @@
 export function containsOpenTarget(actionId, config) {
   return actionId === 'system.open'
     || (actionId === 'multi.action' && Array.isArray(config?.steps)
-      && config.steps.some((step) => step?.actionId === 'system.open'));
+      && config.steps.some((step) => containsOpenTarget(step?.actionId, step?.config)
+        || (step?.type === 'condition' && [step.thenSteps, step.elseSteps].some((branch) => Array.isArray(branch) && branch.some((item) => containsOpenTarget(item?.actionId, item?.config))))))
+    || (actionId === 'system.switch' && Array.isArray(config?.tasks)
+      && config.tasks.some((task) => containsOpenTarget(task?.actionId, task?.config)));
 }
 
 export function createOpenActionDeduplicator(guardMs = 1000) {

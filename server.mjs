@@ -72,6 +72,7 @@ const physicalKeysDown = new Set();
 const physicalActionsInFlight = new Set();
 const lastPhysicalActionAt = new Map();
 const physicalActionRepeatGuardMs = 300;
+const switchActionState = new Map();
 const openActionRepeatGuardMs = 1000;
 const runOpenActionOnce = createOpenActionDeduplicator(openActionRepeatGuardMs);
 const pendingDeviceWrites = new Map();
@@ -660,10 +661,11 @@ async function executePhysicalAction(physicalKey) {
     }
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
-      if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, runConfiguredAction);
-      else await runConfiguredAction(actionId, config);
+      const executionKey = `key-${physicalKey}`;
+      if (actionId !== 'system.switch' && containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey));
+      else await runConfiguredAction(actionId, config, 0, executionKey);
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
     } catch (error) {
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
@@ -673,14 +675,42 @@ async function executePhysicalAction(physicalKey) {
   }
 }
 
-async function runConfiguredAction(actionId, config = {}, depth = 0) {
+async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {
+  if (actionId === 'system.screenOff') {
+    if (process.platform !== 'win32') throw new Error('unsupported_platform');
+    await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidBrightnessSequenceCandidate(0)));
+    return;
+  }
+  if (actionId === 'system.switch') {
+    const tasks = config?.tasks;
+    if (depth > 0 || !Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !task?.actionId || task.actionId === 'system.switch' || task.actionId === 'multi.action')) throw new Error('invalid_switch_action');
+    const nextIndex = switchActionState.get(executionKey) === 0 ? 1 : 0;
+    switchActionState.set(executionKey, nextIndex);
+    await runConfiguredAction(tasks[nextIndex].actionId, tasks[nextIndex].config || {}, depth + 1, executionKey);
+    return;
+  }
   if (actionId === 'multi.action') {
     const steps = config?.steps;
-    if (depth > 0 || !Array.isArray(steps) || steps.length < 1 || steps.length > 12) throw new Error('invalid_multi_action');
+    if (depth > 4 || !Array.isArray(steps) || steps.length < 1 || steps.length > 12) throw new Error('invalid_multi_action');
     for (const step of steps) {
+      if (step?.type === 'wait') {
+        const durationMs = step.durationMs;
+        if (!Number.isInteger(durationMs) || durationMs < 0 || durationMs > 60000) throw new Error('invalid_multi_action');
+        if (durationMs) await new Promise((resolve) => setTimeout(resolve, durationMs));
+        continue;
+      }
+      if (step?.type === 'condition') {
+        const target = step?.condition?.path;
+        if (step?.condition?.kind !== 'fileExists' || typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) throw new Error('invalid_multi_action');
+        let exists = false;
+        try { await stat(target); exists = true; } catch { /* A missing path selects the false branch. */ }
+        const branch = exists ? step.thenSteps : step.elseSteps;
+        if (Array.isArray(branch) && branch.length) await runConfiguredAction('multi.action', { steps: branch }, depth + 1, executionKey);
+        continue;
+      }
       const delayAfterMs = step?.delayAfterMs ?? 0;
       if (!Number.isInteger(delayAfterMs) || delayAfterMs < 0 || delayAfterMs > 10000) throw new Error('invalid_multi_action');
-      await runConfiguredAction(step?.actionId, step?.config, depth + 1);
+      await runConfiguredAction(step?.actionId, step?.config, depth + 1, executionKey);
       if (delayAfterMs) await new Promise((resolve) => setTimeout(resolve, delayAfterMs));
     }
     return;
@@ -729,7 +759,8 @@ function launchWindowsOpenTarget(target) {
   const extension = path.extname(target).toLowerCase();
   if (['.cmd', '.bat'].includes(extension)) return launchWindowsScript(target);
   if (extension === '.ps1') return launchWindowsPowerShellScript(target);
-  if (['.exe', '.com'].includes(extension)) return launchDetached(target);
+  // Start-Process attaches GUI applications to the interactive desktop. A
+  // detached child_process spawn can leave GUI apps alive but invisible.
 
   // Start-Process uses Windows file associations for documents, shortcuts,
   // and folders. Pass the configured path through the environment instead of
@@ -748,6 +779,33 @@ function launchWindowsOpenTarget(target) {
     child.once('error', reject);
     child.once('close', (code) => code === 0 ? resolve() : reject(new Error('open_target_failed')));
   });
+}
+
+async function listInstalledApplications() {
+  const roots = [
+    path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+  ].filter(Boolean);
+  const results = [];
+  const visited = new Set();
+  async function walk(directory, depth = 0) {
+    if (depth > 6 || results.length >= 500) return;
+    let entries;
+    try { entries = await readdir(directory, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) await walk(fullPath, depth + 1);
+      else if (entry.isFile() && ['.lnk', '.url', '.exe'].includes(path.extname(entry.name).toLowerCase())) {
+        const key = fullPath.toLowerCase();
+        if (visited.has(key)) continue;
+        visited.add(key);
+        results.push({ name: path.basename(entry.name, path.extname(entry.name)).replace(/\s*\([^)]*\)$/, ''), target: fullPath });
+      }
+      if (results.length >= 500) break;
+    }
+  }
+  for (const rootPath of roots) await walk(rootPath);
+  return results.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
 function launchDetached(file, args = []) {
@@ -909,15 +967,16 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
-    if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, runConfiguredAction);
-    else await runConfiguredAction(actionId, config);
+    const executionKey = Number.isInteger(payload?.physicalKey) && payload.physicalKey >= 1 && payload.physicalKey <= 15 ? `key-${payload.physicalKey}` : 'preview';
+    if (actionId !== 'system.switch' && containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey));
+    else await runConfiguredAction(actionId, config, 0, executionKey);
     sendJson(response, 200, { ok: true });
   } catch (error) {
-    const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'action_not_supported']);
+    const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
     sendJson(response, status, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : status === 422 ? error.message : 'launch_failed', detail: error?.code || '' });
   }
@@ -1135,27 +1194,46 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'profile.gotoPage', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'profile.gotoPage', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
       const config = button?.config && typeof button.config === 'object' && !Array.isArray(button.config) ? button.config : {};
       if (!actionId) return null;
+      if (actionId === 'system.switch') {
+        const tasks = config.tasks;
+        const supportedTasks = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
+        if (!Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !supportedTasks.has(task?.actionId))) return null;
+        return { actionId, config: { tasks: tasks.map((task) => ({ actionId: task.actionId, config: task.config && typeof task.config === 'object' && !Array.isArray(task.config) ? task.config : {} })) } };
+      }
       if (actionId === 'multi.action') {
         const steps = config.steps;
         if (!Array.isArray(steps) || steps.length > 12) return null;
         const supportedStepActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
-        const safeSteps = steps.map((step) => ({
-          actionId: supportedStepActions.has(step?.actionId) ? step.actionId : null,
-          config: step?.config && typeof step.config === 'object' && !Array.isArray(step.config) ? step.config : {},
-          delayAfterMs: Number.isInteger(step?.delayAfterMs) ? Math.max(0, Math.min(10000, step.delayAfterMs)) : 0,
-        }));
-        if (safeSteps.some((step) => !step.actionId)) return null;
+        const safeSteps = steps.map((step) => {
+          if (step?.type === 'wait') return Number.isInteger(step.durationMs) && step.durationMs >= 0 && step.durationMs <= 60000 ? { type: 'wait', durationMs: step.durationMs } : { invalid: true };
+          if (step?.type === 'condition') {
+            const conditionPath = step?.condition?.path;
+            if (step?.condition?.kind !== 'fileExists' || typeof conditionPath !== 'string' || !conditionPath.trim() || conditionPath.length > 2048 || /[\0\r\n]/.test(conditionPath)) return { invalid: true };
+            const sanitizeBranch = (branch) => Array.isArray(branch) && branch.length <= 12 ? branch.map((item) => ({ actionId: supportedStepActions.has(item?.actionId) ? item.actionId : null, config: item?.config && typeof item.config === 'object' && !Array.isArray(item.config) ? item.config : {}, delayAfterMs: Number.isInteger(item?.delayAfterMs) ? Math.max(0, Math.min(10000, item.delayAfterMs)) : 0 })) : [];
+            const thenSteps = sanitizeBranch(step.thenSteps);
+            const elseSteps = sanitizeBranch(step.elseSteps);
+            if (thenSteps.some((item) => !item.actionId) || elseSteps.some((item) => !item.actionId)) return { invalid: true };
+            return { type: 'condition', condition: { kind: 'fileExists', path: conditionPath }, thenSteps, elseSteps };
+          }
+          return {
+            actionId: supportedStepActions.has(step?.actionId) ? step.actionId : null,
+            config: step?.config && typeof step.config === 'object' && !Array.isArray(step.config) ? step.config : {},
+            delayAfterMs: Number.isInteger(step?.delayAfterMs) ? Math.max(0, Math.min(10000, step.delayAfterMs)) : 0,
+          };
+        });
+        if (safeSteps.some((step) => step.invalid || (!step.type && !step.actionId))) return null;
         return { actionId, config: { steps: safeSteps } };
       }
       return { actionId, config };
     });
     deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
+    switchActionState.clear();
     sendJson(response, 200, { ok: true });
   } catch (error) {
     sendJson(response, error.message === 'request_too_large' ? 413 : 400, { error: error.message || 'invalid_json' });
@@ -1429,6 +1507,15 @@ const server = http.createServer(async (request, response) => {
     }
     try { sendJson(response, 200, { icons: await listBuiltinKeyIcons() }); }
     catch (error) { sendJson(response, 500, { error: error.message || 'icon_catalog_unavailable' }); }
+    return;
+  }
+  if (request.method === 'GET' && pathname === '/api/system/applications') {
+    if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    try { sendJson(response, 200, { applications: await listInstalledApplications() }); }
+    catch (error) { sendJson(response, 500, { error: error.message || 'application_catalog_unavailable' }); }
     return;
   }
   if (request.method === 'GET' && pathname === '/api/internal/desktop-picker') {
