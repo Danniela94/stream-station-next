@@ -2,7 +2,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1000,8 +1000,7 @@ async function writeAppState(state) {
   try {
     await writeFile(temporaryFile, serialized, { encoding: 'utf8', flag: 'wx' });
     try {
-      const previousState = await readAppStateFile(appStateFile);
-      await writeFile(backupTemporaryFile, JSON.stringify(previousState), { encoding: 'utf8', flag: 'wx' });
+      await copyFile(appStateFile, backupTemporaryFile);
       await rename(backupTemporaryFile, appStateBackupFile);
     } catch {
       await unlink(backupTemporaryFile).catch(() => {});
