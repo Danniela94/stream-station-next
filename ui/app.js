@@ -315,6 +315,10 @@ function tileAccentColor(button) {
   if (button?.actionId === 'system.metric') {
     return ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[button.config?.metric || 'cpu'] || '#59d895';
   }
+  if (button?.actionId === 'system.weather') {
+    const weather = state.weather.get(String(button.config?.city || '').trim());
+    return weatherCodeAccent(weather?.code);
+  }
   return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
 }
 
@@ -525,6 +529,16 @@ function weatherCodeSymbol(code) {
   return '🌡️';
 }
 
+function weatherCodeAccent(code) {
+  if (code === 0) return '#ffb454';
+  if ([1, 2].includes(code)) return '#64cfff';
+  if ([3, 45, 48].includes(code)) return '#9aaec5';
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '#5aa8ff';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return '#b6e7ff';
+  if ([95, 96, 99].includes(code)) return '#a987ff';
+  return '#6fc9ff';
+}
+
 function weatherTemperature(weather, button) {
   if (!Number.isFinite(weather?.temperature)) return '—°';
   const fahrenheit = button?.config?.temperatureUnit === 'fahrenheit';
@@ -545,12 +559,12 @@ function weatherDetailLabel(weather, button) {
     const high = weatherTemperatureValue(weather.high, button);
     const low = weatherTemperatureValue(weather.low, button);
     const precipitation = Number.isFinite(weather.precipitationProbability) ? `${Math.round(weather.precipitationProbability)}%` : '—%';
-    return state.lang === 'es' ? `↑ ${high}  ↓ ${low} · lluvia ${precipitation}` : `↑ ${high}  ↓ ${low} · rain ${precipitation}`;
+    return `↑${high} ↓${low} · ☂${precipitation}`;
   }
   if (button?.config?.layout === 'thermal') {
     const feelsLike = weatherTemperatureValue(weather.apparentTemperature, button);
     const uv = Number.isFinite(weather.uvIndex) ? Math.round(weather.uvIndex) : '—';
-    return state.lang === 'es' ? `Sensación ${feelsLike} · UV ${uv}` : `Feels ${feelsLike} · UV ${uv}`;
+    return state.lang === 'es' ? `Sens. ${feelsLike} · UV ${uv}` : `Feels ${feelsLike} · UV ${uv}`;
   }
   if (button?.config?.layout === 'humidity' && Number.isFinite(weather.humidity)) {
     return `${state.lang === 'es' ? 'Humedad' : 'Humidity'} ${Math.round(weather.humidity)}%`;
@@ -787,6 +801,7 @@ function updateDynamicTileDisplays() {
       if (zone) zone.textContent = parts.zone;
     } else if (button.actionId === 'system.weather') {
       const weather = state.weather.get(String(button.config?.city || '').trim());
+      tile.style.setProperty('--tile-accent', tileAccentColor(button));
       const symbol = tile.querySelector('.weather-symbol');
       if (symbol) symbol.textContent = weatherCodeSymbol(weather?.code);
       const value = tile.querySelector('.weather-value');
