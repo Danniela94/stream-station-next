@@ -1061,6 +1061,17 @@ async function updateDeviceProfile(request, response) {
   }
 }
 
+function decodeSs550Jpeg(payload) {
+  if (typeof payload !== 'string' || payload.length > 350_000
+    || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload)) {
+    throw new Error('invalid_jpeg');
+  }
+  const jpeg = Buffer.from(payload, 'base64');
+  if (jpeg.length < 4 || jpeg.length > 256 * 1024 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8
+    || jpeg[jpeg.length - 2] !== 0xff || jpeg[jpeg.length - 1] !== 0xd9) throw new Error('invalid_jpeg');
+  return jpeg;
+}
+
 async function sendDeviceImage(request, response) {
   if (!allowedOrigins.has(request.headers.origin)) {
     sendJson(response, 403, { error: 'origin_rejected' });
@@ -1080,13 +1091,7 @@ async function sendDeviceImage(request, response) {
     if (!Number.isInteger(physicalKey) || physicalKey < 1 || physicalKey > 15) throw new Error('invalid_physical_key');
     const slot = ss550ReferenceImageSlot(physicalKey);
     if (!slot) throw new Error('invalid_image_slot');
-    if (typeof payload?.jpegBase64 !== 'string' || payload.jpegBase64.length > 350_000
-      || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload.jpegBase64)) {
-      throw new Error('invalid_jpeg');
-    }
-    const jpeg = Buffer.from(payload.jpegBase64, 'base64');
-    if (jpeg.length < 4 || jpeg.length > 256 * 1024 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8
-      || jpeg[jpeg.length - 2] !== 0xff || jpeg[jpeg.length - 1] !== 0xd9) throw new Error('invalid_jpeg');
+    const jpeg = decodeSs550Jpeg(payload?.jpegBase64);
     const reports = createSs550WindowsHidImageSequenceCandidate(slot, jpeg);
     const queuedSequence = deviceOutputQueue.then(async () => {
       for (const report of reports) await writeDeviceReport(Buffer.from(report));
@@ -1101,6 +1106,63 @@ async function sendDeviceImage(request, response) {
         : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
           : 502;
     sendJson(response, status, { error: error.message || 'image_send_failed' });
+  }
+}
+
+async function sendDeviceImages(request, response) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (deviceHostState !== 'connected') {
+    sendJson(response, 409, { error: 'device_not_connected' });
+    return;
+  }
+  if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    sendJson(response, 415, { error: 'json_required' });
+    return;
+  }
+  let sent = 0;
+  let failedKey = 0;
+  try {
+    const payload = await readJsonRequest(request, 6 * 1024 * 1024);
+    if (!Array.isArray(payload?.images) || payload.images.length < 1 || payload.images.length > 15
+      || (payload.clearBeforeSync !== undefined && typeof payload.clearBeforeSync !== 'boolean')) {
+      throw new Error('invalid_image_batch');
+    }
+    const seenKeys = new Set();
+    const sequences = payload.images.map((image) => {
+      const physicalKey = Number(image?.physicalKey);
+      if (!Number.isInteger(physicalKey) || physicalKey < 1 || physicalKey > 15 || seenKeys.has(physicalKey)) {
+        throw new Error('invalid_physical_key');
+      }
+      seenKeys.add(physicalKey);
+      const slot = ss550ReferenceImageSlot(physicalKey);
+      if (!slot) throw new Error('invalid_image_slot');
+      return { physicalKey, slot, reports: createSs550WindowsHidImageSequenceCandidate(slot, decodeSs550Jpeg(image?.jpegBase64)) };
+    });
+
+    const queuedSequence = deviceOutputQueue.then(async () => {
+      if (payload.clearBeforeSync) {
+        const reports = createSs550WindowsHidClearAllSequenceCandidate();
+        for (const report of reports) await writeDeviceReport(Buffer.from(report));
+      }
+      for (const sequence of sequences) {
+        failedKey = sequence.physicalKey;
+        for (const report of sequence.reports) await writeDeviceReport(Buffer.from(report));
+        sent += 1;
+      }
+    });
+    deviceOutputQueue = queuedSequence.catch(() => {});
+    await queuedSequence;
+    sendJson(response, 200, { ok: true, sent, total: sequences.length, physicalKeys: sequences.map(({ physicalKey }) => physicalKey) });
+  } catch (error) {
+    const clientErrors = new Set(['invalid_image_batch', 'invalid_physical_key', 'invalid_image_slot', 'invalid_jpeg']);
+    const status = error.message === 'request_too_large' ? 413
+      : error.message === 'device_not_connected' ? 409
+        : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
+          : 502;
+    sendJson(response, status, { error: error.message || 'image_send_failed', sent, failedKey });
   }
 }
 
@@ -1364,6 +1426,10 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/device/image') {
     await sendDeviceImage(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/device/images') {
+    await sendDeviceImages(request, response);
     return;
   }
   if (request.method === 'POST' && pathname === '/api/device/brightness') {

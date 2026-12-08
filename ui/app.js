@@ -393,7 +393,12 @@ async function sendMetricKeyImages() {
   if (!physical.length) return;
   state.metricImagesBusy = true;
   try {
-    for (const { key, anchor, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false, anchor);
+    await sendKeyImageBatch(physical.map(({ key, anchor, button }) => ({
+      physicalKey: key + 1,
+      button,
+      profileAssets: state.profile.legacy?.assets ?? null,
+      tileAnchor: anchor,
+    })));
     state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
   finally {
@@ -1358,18 +1363,59 @@ async function sendSelectedKeyImage() {
   }
 }
 
-async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
+async function prepareKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
   const face = await keyFaceAsset(button, physicalKey, profileAssets, blank, tileAnchor);
   const jpeg = await encodeSs550KeyImage(face);
+  return { physicalKey, jpegBase64: bytesToBase64(jpeg) };
+}
+
+async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
+  const image = await prepareKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
   const response = await fetch('/api/device/image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ physicalKey, jpegBase64: bytesToBase64(jpeg) })
+    body: JSON.stringify(image)
   });
   const result = await response.json();
   if (!response.ok) {
     const error = new Error(result.error || 'image_send_failed');
     error.physicalKey = physicalKey;
+    throw error;
+  }
+  return result;
+}
+
+async function prepareKeyImageBatch(entries) {
+  const images = new Array(entries.length);
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < entries.length) {
+      const index = nextIndex++;
+      const { physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1 } = entries[index];
+      try {
+        images[index] = await prepareKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
+      } catch (error) {
+        throw Object.assign(new Error(error?.message || 'image_prepare_failed'), { failedKey: physicalKey, cause: error });
+      }
+    }
+  };
+  const results = await Promise.allSettled(Array.from({ length: Math.min(3, entries.length) }, worker));
+  const failure = results.find((result) => result.status === 'rejected');
+  if (failure) throw failure.reason;
+  return images;
+}
+
+async function sendKeyImageBatch(entries, clearBeforeSync = false) {
+  const images = await prepareKeyImageBatch(entries);
+  const response = await fetch('/api/device/images', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ images, ...(clearBeforeSync ? { clearBeforeSync: true } : {}) })
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(result.error || 'image_send_failed');
+    Object.assign(error, result);
     throw error;
   }
   return result;
@@ -1396,14 +1442,16 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    if (clearBeforeSync) await postDeviceCommand('/api/device/clear', { confirmed: true });
-    for (const { button, physicalKey, tileAnchor, assets: profileAssets, blank } of entries) {
-      failedKey = physicalKey;
-      await sendKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
-      sent += 1;
-    }
+    await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
+      button, physicalKey, tileAnchor, profileAssets, blank,
+    })), clearBeforeSync);
+    sent = entries.length;
     showToast(t('pageImagesSent', { count: String(sent) }));
-  } catch {
+  } catch (error) {
+    sent = Number.isInteger(error?.sent) ? error.sent : sent;
+    failedKey = Number.isInteger(error?.failedKey) && error.failedKey > 0
+      ? error.failedKey
+      : entries[Math.min(sent, entries.length - 1)].physicalKey;
     showToast(t('pageImagesPartial', { sent: String(sent), total: String(entries.length), key: String(failedKey) }));
   } finally {
     state.deviceOutputBusy = false;
