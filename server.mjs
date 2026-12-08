@@ -70,6 +70,8 @@ const physicalKeysDown = new Set();
 const physicalActionsInFlight = new Set();
 const lastPhysicalActionAt = new Map();
 const physicalActionRepeatGuardMs = 300;
+const openActionRequests = new Map();
+const openActionRepeatGuardMs = 1000;
 const pendingDeviceWrites = new Map();
 const pendingDeviceActions = new Map();
 let deviceHostProcess = null;
@@ -658,7 +660,8 @@ async function executePhysicalAction(physicalKey) {
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
     if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
-      await runConfiguredAction(actionId, config);
+      if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config);
+      else await runConfiguredAction(actionId, config);
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
     } catch (error) {
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
@@ -908,13 +911,44 @@ async function executeAction(request, response) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
-    await runConfiguredAction(actionId, config);
+    if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config);
+    else await runConfiguredAction(actionId, config);
     sendJson(response, 200, { ok: true });
   } catch (error) {
     const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
     sendJson(response, status, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : status === 422 ? error.message : 'launch_failed', detail: error?.code || '' });
   }
+}
+
+function containsOpenTarget(actionId, config) {
+  return actionId === 'system.open'
+    || (actionId === 'multi.action' && Array.isArray(config?.steps)
+      && config.steps.some((step) => step?.actionId === 'system.open'));
+}
+
+async function runOpenActionOnce(actionId, config) {
+  const key = JSON.stringify([actionId, config]);
+  const now = Date.now();
+  const existing = openActionRequests.get(key);
+  if (existing && (existing.running || now - existing.startedAt < openActionRepeatGuardMs)) {
+    await existing.promise;
+    return;
+  }
+
+  const entry = { startedAt: now, running: true, promise: null };
+  entry.promise = runConfiguredAction(actionId, config);
+  openActionRequests.set(key, entry);
+  const scheduleCleanup = () => {
+    entry.running = false;
+    const remaining = Math.max(0, openActionRepeatGuardMs - (Date.now() - entry.startedAt));
+    const cleanup = setTimeout(() => {
+      if (openActionRequests.get(key) === entry) openActionRequests.delete(key);
+    }, remaining);
+    cleanup.unref?.();
+  };
+  entry.promise.then(scheduleCleanup, scheduleCleanup);
+  await entry.promise;
 }
 
 async function requestDesktopTarget(request, response) {
