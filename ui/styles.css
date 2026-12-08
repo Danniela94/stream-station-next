@@ -616,6 +616,7 @@ button{
   font-size:10px;
   color:#a4acb8;
   margin:10px 0 6px}
+.field-label[hidden]{display:none}
 .field-checkbox{
   display:flex;
   align-items:center;

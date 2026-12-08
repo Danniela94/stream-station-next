@@ -286,5 +286,5 @@ namespace StreamStationNext.Device {
 '@
 
 Add-Type -AssemblyName System.Windows.Forms
-Add-Type -TypeDefinition $source -Language CSharp
+Add-Type -TypeDefinition $source -Language CSharp -ReferencedAssemblies System.dll,System.Windows.Forms.dll,System.Drawing.dll
 [StreamStationNext.Device.Ss550ReadHost]::Run()
