@@ -1753,6 +1753,7 @@ function updateDeviceOutputButtons() {
   const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef || normalizeTileBackground(button?.background)).length;
   const sendImageButton = document.querySelector('#sendKeyImageButton');
   const clearDeviceButton = document.querySelector('#clearDeviceKeysButton');
+  const brightnessSlider = document.querySelector('#deviceBrightness');
   if (sendImageButton) {
     sendImageButton.textContent = t('sendKeyImage');
     sendImageButton.disabled = !connected || state.deviceOutputBusy;
@@ -1762,6 +1763,7 @@ function updateDeviceOutputButtons() {
     pageButton.disabled = !connected || state.deviceOutputBusy || configuredCount === 0;
   }
   if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
+  if (brightnessSlider) brightnessSlider.disabled = !connected || state.deviceOutputBusy;
   flushPendingMetricImages();
 }
 
