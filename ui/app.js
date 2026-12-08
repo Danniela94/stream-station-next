@@ -2413,7 +2413,9 @@ function renderEditor() {
         capture.addEventListener('click', () => captureShortcut(control, button));
         fieldLabel.append(capture);
       }
-      if (field.key === 'dateFormat') fieldLabel.hidden = !(button.config?.showDate === true || button.config?.displayMode === 'date');
+      const dateMode = button.config?.showDate === true || button.config?.displayMode === 'date';
+      if (field.key === 'dateFormat') fieldLabel.hidden = !dateMode;
+      if (field.key === 'hourFormat') fieldLabel.hidden = dateMode;
       const update = () => {
         button.config ||= {};
         if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
