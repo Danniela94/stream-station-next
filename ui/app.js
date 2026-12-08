@@ -5,6 +5,7 @@ const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
+const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000 };
 
 const words = {
   es: {
@@ -388,13 +389,25 @@ function refreshClockTiles() {
   }
 }
 
+async function requestJsonWithTimeout(url, options = {}, timeoutMs = localRequestTimeouts.status) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    let data = null;
+    try { data = await response.json(); } catch { /* Preserve the HTTP status for callers. */ }
+    return { response, data };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function refreshSystemMetrics() {
   if (!pageHasMetricTiles() || state.metricsFetchBusy) return;
   state.metricsFetchBusy = true;
   try {
-    const response = await fetch('/api/system/stats', { cache: 'no-store' });
-    if (!response.ok) return;
-    const metrics = await response.json();
+    const { response, data: metrics } = await requestJsonWithTimeout('/api/system/stats', { cache: 'no-store' }, localRequestTimeouts.metrics);
+    if (!response.ok || !metrics || typeof metrics !== 'object') return;
     state.metrics = { ...state.metrics, ...metrics };
     updateDynamicTileDisplays();
     if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
@@ -544,11 +557,12 @@ async function flushDeviceRuntimeSync() {
     })
   };
   try {
-    await fetch('/api/device/profile', {
+    const { response } = await requestJsonWithTimeout('/api/device/profile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
+    }, localRequestTimeouts.profile);
+    if (!response.ok) throw new Error('device_profile_sync_failed');
   } catch { /* A later edit retries with the latest snapshot. */ }
   finally {
     deviceRuntimeSyncBusy = false;
@@ -593,9 +607,9 @@ async function refreshNativeDeviceStatus() {
   if (state.deviceStatusBusy) return;
   state.deviceStatusBusy = true;
   try {
-    const response = await fetch('/api/device/status', { cache: 'no-store' });
-    if (!response.ok) return;
-    handleNativeDeviceEvent({ event: 'status', ...await response.json() });
+    const { response, data } = await requestJsonWithTimeout('/api/device/status', { cache: 'no-store' }, localRequestTimeouts.status);
+    if (!response.ok || !data || typeof data !== 'object') return;
+    handleNativeDeviceEvent({ event: 'status', ...data });
   } catch { /* EventSource will retry; keep the UI usable while the host is offline. */ }
   finally { state.deviceStatusBusy = false; }
 }
@@ -878,14 +892,13 @@ async function persistProfiles(value) {
     };
     browserSnapshot = { ...value, preferences: appState.preferences };
     serialized = JSON.stringify(appState);
-    const response = await fetch('/api/app-state', {
+    const { response, data: result } = await requestJsonWithTimeout('/api/app-state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: serialized
     });
     if (!response.ok) throw new Error('Could not persist app state on this PC');
-    const result = await response.json().catch(() => ({}));
-    browserSnapshot = { ...browserSnapshot, ...(typeof result.revision === 'string' ? { revision: result.revision } : {}) };
+    browserSnapshot = { ...browserSnapshot, ...(typeof result?.revision === 'string' ? { revision: result.revision } : {}) };
     if (serialized.length <= localStorageProfileLimit) {
       try {
         localStorage.setItem(STORAGE_KEY, serialized);
@@ -935,10 +948,10 @@ async function hydrateProfiles() {
   let hostStoreAvailable = false;
   if (browserCacheValid && typeof browserSaved.revision === 'string' && browserSaved.preferences) {
     try {
-      const revisionResponse = await fetch('/api/app-state/revision', { cache: 'no-store' });
+      const { response: revisionResponse, data: revisionData } = await requestJsonWithTimeout('/api/app-state/revision', { cache: 'no-store' }, localRequestTimeouts.status);
       if (revisionResponse.ok) {
         hostStoreAvailable = true;
-        const { revision } = await revisionResponse.json();
+        const { revision } = revisionData || {};
         if (revision && revision === browserSaved.revision) {
           applyProfileSnapshot(browserSaved);
           try {
@@ -950,10 +963,10 @@ async function hydrateProfiles() {
     } catch { /* A full host read or the browser backup will recover the state. */ }
   }
   try {
-    const response = await fetch('/api/app-state', { cache: 'no-store' });
+    const { response, data: hostData } = await requestJsonWithTimeout('/api/app-state', { cache: 'no-store' }, localRequestTimeouts.state);
     if (!response.ok) throw new Error('Host app-state endpoint unavailable');
     hostStoreAvailable = true;
-    const { state: saved, recovered = false, revision } = await response.json();
+    const { state: saved, recovered = false, revision } = hostData || {};
     if (saved?.version === 1 && hasValidProfileCollection(saved)) {
       applyProfileSnapshot(saved);
       try {

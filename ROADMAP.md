@@ -28,6 +28,7 @@
 ## Compatibilidad con SS-550
 
 - **Launcher sin consola:** `launch-tray.cmd` delega en Windows Script Host y `launch-tray.vbs` abre PowerShell oculto. Tras el reinicio con este cambio, el usuario confirmó que la ventana CMD ya no queda abierta.
+- **Solicitudes locales con límite de espera:** métricas, estado HID, perfil de acciones y persistencia/hidratación de perfiles ahora abortan si la respuesta local queda bloqueada. Esto libera los indicadores de operación ocupada para que los sondeos y guardados posteriores puedan continuar; la carga grande cae al respaldo local si el host no responde en 15 segundos. `node --check ui/app.js` y la prueba existente de revisión de estado pasaron. Falta confirmar el comportamiento en la sesión activa de Windows.
 
 ### Verificación del respaldo del navegador
 
