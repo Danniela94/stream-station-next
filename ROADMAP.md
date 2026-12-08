@@ -25,6 +25,10 @@
 
 ## Compatibilidad con SS-550
 
+### Verificación del respaldo del navegador
+
+- En Edge, DevTools > Application confirmó IndexedDB `stream-station-next` (versión 1), almacén `state` y clave `profiles`. El registro contiene el perfil `Funciones Windows`, la página activa 0 y dos páginas. La consola de DevTools bloqueó el pegado por protección contra self-XSS; no se desactivó ni se introdujo código. Tras cerrar DevTools, Next quedó abierto en una sola ventana. En el ciclo de reinicio más reciente, el usuario confirmó que el SS-550 recuperó la página 1 y sus tiles, y que la actualización se siente más fluida. La comprobación no midió latencia exacta ni incluyó una sesión prolongada.
+
 1. Selección y apertura WebHID de solo lectura, con descriptor y registro copiable en JSON de 24 paquetes completos (completado en SS-550 real `0200:1000`).
 2. Asociar informes de entrada con pulsaciones y liberaciones físicas (completado para las 15 posiciones; byte 9 = código 1–15, byte 10 = estado).
 3. Documentar la referencia MIT específica para SS-550 `0200:1000` y codificar secuencias de comando e imagen (completado en `device/ss550-protocol.js`; las imágenes numeradas se confirmaron físicamente en las 15 teclas). La referencia mantiene un lector residente con espera de 100 ms; no encontré un paquete independiente de heartbeat en ese bucle. La biblioteca nativa instalada contiene nombres genéricos de handshake, heartbeat, pantalla, brillo, ACK y fragmentación, pero no revela por sí sola los bytes aplicables a este PID. Otra familia de clones usa VID/PID y paquetes distintos, por lo que no se reutiliza su protocolo.
