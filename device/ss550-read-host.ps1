@@ -12,8 +12,10 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
+using System.Windows.Forms;
 
 namespace StreamStationNext.Device {
     public static class Ss550ReadHost {
@@ -78,6 +80,8 @@ namespace StreamStationNext.Device {
         private static extern bool HidD_FreePreparsedData(IntPtr preparsedData);
         [DllImport("hid.dll")]
         private static extern int HidP_GetCaps(IntPtr preparsedData, out HidCaps caps);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern void keybd_event(byte virtualKey, byte scan, uint flags, UIntPtr extraInfo);
 
         [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Auto)]
         private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr parent, uint flags);
@@ -206,6 +210,27 @@ namespace StreamStationNext.Device {
             Emit("{\"event\":\"writeResult\",\"id\":\"" + id + "\",\"ok\":true}");
         }
 
+        private static void WriteAction(string request) {
+            int first = request.IndexOf(':', 7);
+            int second = first < 0 ? -1 : request.IndexOf(':', first + 1);
+            if (first < 0 || second < 0) throw new FormatException("Solicitud de acción incompleta.");
+            string id = request.Substring(7, first - 7);
+            string kind = request.Substring(first + 1, second - first - 1);
+            string value = Encoding.UTF8.GetString(Convert.FromBase64String(request.Substring(second + 1)));
+            try {
+                if (kind == "keys") SendKeys.SendWait(value);
+                else if (kind == "media") {
+                    byte key = byte.Parse(value);
+                    keybd_event(key, 0, 0, UIntPtr.Zero);
+                    Thread.Sleep(20);
+                    keybd_event(key, 0, 2, UIntPtr.Zero);
+                } else throw new InvalidOperationException("Acción residente no compatible.");
+                Emit("{\"event\":\"actionResult\",\"id\":\"" + id + "\",\"ok\":true}");
+            } catch (Exception error) {
+                Emit("{\"event\":\"actionResult\",\"id\":\"" + id + "\",\"ok\":false,\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
+            }
+        }
+
         public static void Run() {
             HidCaps caps;
             SafeFileHandle device = FindDevice(out caps);
@@ -247,6 +272,12 @@ namespace StreamStationNext.Device {
                             + "\",\"ok\":false,\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
                     }
                 }
+                if (command.StartsWith("action:", StringComparison.Ordinal)) {
+                    try { WriteAction(command); }
+                    catch (Exception error) {
+                        Emit("{\"event\":\"actionResult\",\"id\":\"\",\"ok\":false,\"message\":\"" + error.Message.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}");
+                    }
+                }
             }
             if (OutputDevice != null) OutputDevice.Dispose();
         }
@@ -254,5 +285,6 @@ namespace StreamStationNext.Device {
 }
 '@
 
+Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition $source -Language CSharp
 [StreamStationNext.Device.Ss550ReadHost]::Run()

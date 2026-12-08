@@ -501,27 +501,36 @@ button{
   font-size:11px}
 .search-wrap input::placeholder{
   color:#737c89}
-.category-list{
-  display:flex;
-  gap:6px;
-  padding:0 16px 12px;
-  overflow:auto}
-.category-chip{
-  border:1px solid #303641;
-  background:transparent;
-  border-radius:14px;
-  padding:5px 9px;
-  color:#9da5b1;
-  font-size:9px;
-  white-space:nowrap}
-.category-chip.active{
-  border-color:#f16575;
-  background:#f1657517;
-  color:#ff9aa4}
 .action-list{
   padding:0 10px 12px;
   overflow:auto;
-  max-height:calc(100vh - 290px)}
+  max-height:calc(100vh - 250px)}
+.action-group{
+  border-bottom:1px solid #242a33}
+.action-group>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 9px;
+  color:#cbd1db;
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+  list-style:none}
+.action-group>summary::-webkit-details-marker{display:none}
+.action-group>summary::before{
+  content:'›';
+  color:#788292;
+  margin-right:8px;
+  font-size:15px;
+  transition:transform .15s ease}
+.action-group[open]>summary::before{transform:rotate(90deg)}
+.action-group>summary span{flex:1}
+.action-group>summary small{
+  color:#7f8996;
+  font-size:9px;
+  font-weight:500}
+.action-group-items{padding:0 0 7px}
 .action-card{
   display:flex;
   align-items:center;
@@ -564,6 +573,7 @@ button{
   background:linear-gradient(145deg,#1b2028,#15191f)}
 .selection-editor:empty{
   display:none}
+.selection-editor[hidden]{display:none}
 .selection-editor>.editor-title,
 .selection-editor>.editor-empty,
 .selection-editor>.editor-actions,
@@ -606,6 +616,16 @@ button{
   font-size:10px;
   color:#a4acb8;
   margin:10px 0 6px}
+.field-checkbox{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:34px;
+  padding:6px 0;
+  color:#c6ccd6}
+.field-checkbox .setting-toggle{margin:0}
+.browse-target-button{margin-top:8px}
 .config-heading{
   border-top:1px solid var(--line);
   padding-top:12px;
@@ -933,7 +953,5 @@ button{
 .selection-editor{
   padding:13px;
   gap:10px}
-.avatar-button{
-  display:none}
 }
 

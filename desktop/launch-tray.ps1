@@ -372,7 +372,26 @@ $statusTimer.add_Tick(({
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
   }
-  if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 5) {
+  if ($ownsServer) {
+    try {
+      $pickerHeaders = @{ 'x-stream-station-shutdown' = $shutdownToken }
+      $picker = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker" -Headers $pickerHeaders -TimeoutSec 1
+      if ($picker.pending) {
+        $dialog = New-Object System.Windows.Forms.OpenFileDialog
+        $dialog.Title = 'Seleccionar aplicación, archivo o acceso directo'
+        $dialog.Filter = 'Aplicaciones, scripts y archivos|*.exe;*.lnk;*.cmd;*.bat;*.ps1;*.*|Todos los archivos|*.*'
+        $dialog.CheckFileExists = $true
+        $dialog.Multiselect = $false
+        $dialog.RestoreDirectory = $true
+        $selectedTarget = ''
+        if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $selectedTarget = $dialog.FileName }
+        $dialog.Dispose()
+        $pickerBody = [ordered]@{ id = [string]$picker.id; target = $selectedTarget } | ConvertTo-Json -Compress
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/result" -Method Post -Headers $pickerHeaders -ContentType 'application/json' -Body $pickerBody -TimeoutSec 4
+      }
+    } catch { Write-LauncherLog "No se pudo mostrar el selector de aplicaciones: $($_.Exception.Message)" }
+  }
+  if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 2) {
     $lastStatsUpdate = [DateTime]::Now
     $gpu = $null
     $down = $null

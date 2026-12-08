@@ -67,6 +67,7 @@ const mediaVirtualKeys = Object.freeze({
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
 const pendingDeviceWrites = new Map();
+const pendingDeviceActions = new Map();
 let deviceHostProcess = null;
 let deviceHostState = 'disconnected';
 let deviceHostLastError = '';
@@ -75,8 +76,10 @@ let deviceReconnectRequested = false;
 let deviceReconnectTimer = null;
 let deviceReconnectDelayMs = 1000;
 let nextDeviceWriteId = 0;
+let nextDeviceActionId = 0;
 let deviceOutputQueue = Promise.resolve();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
+let desktopPickerRequest = null;
 const types = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
@@ -409,6 +412,16 @@ function publishHostLine(line) {
     }
     return;
   }
+  if (event.event === 'actionResult') {
+    const pending = pendingDeviceActions.get(String(event.id));
+    if (pending) {
+      clearTimeout(pending.timeout);
+      pendingDeviceActions.delete(String(event.id));
+      if (event.ok) pending.resolve();
+      else pending.reject(new Error(event.message || 'action_failed'));
+    }
+    return;
+  }
   if (event.event === 'connected') {
     deviceHostState = 'connected';
     deviceHostLastError = '';
@@ -445,7 +458,7 @@ function startDeviceHost() {
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const script = path.join(root, 'device', 'ss550-read-host.ps1');
-  const child = spawn(executable, ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
+  const child = spawn(executable, ['-NoLogo', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', script], {
     detached: false,
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
@@ -484,6 +497,11 @@ function startDeviceHost() {
       clearTimeout(pendingWrite.timeout);
       pendingWrite.reject(new Error('device_host_closed'));
       pendingDeviceWrites.delete(id);
+    }
+    for (const [id, pendingAction] of pendingDeviceActions) {
+      clearTimeout(pendingAction.timeout);
+      pendingAction.reject(new Error('device_host_closed'));
+      pendingDeviceActions.delete(id);
     }
     if (deviceReconnectRequested) {
       if (code !== 0) {
@@ -538,6 +556,25 @@ function writeDeviceReport(report) {
   });
 }
 
+function runDeviceHostAction(kind, payload) {
+  if (!deviceHostProcess || deviceHostState !== 'connected') return Promise.reject(new Error('device_not_connected'));
+  const id = String(++nextDeviceActionId);
+  const encoded = Buffer.from(String(payload), 'utf8').toString('base64');
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      pendingDeviceActions.delete(id);
+      reject(new Error('action_timeout'));
+    }, 5000);
+    pendingDeviceActions.set(id, { resolve, reject, timeout });
+    deviceHostProcess.stdin.write(`action:${id}:${kind}:${encoded}\r\n`, (error) => {
+      if (!error) return;
+      clearTimeout(timeout);
+      pendingDeviceActions.delete(id);
+      reject(error);
+    });
+  });
+}
+
 function stopDeviceHost() {
   deviceReconnectRequested = false;
   deviceHostLastError = '';
@@ -564,9 +601,13 @@ function stopDeviceHost() {
 }
 
 async function executePhysicalAction(physicalKey) {
-  if (!deviceProfileSnapshot.physicalActionsEnabled) return;
   const button = deviceProfileSnapshot.buttons[physicalKey - 1];
   const actionId = button?.actionId;
+  if (actionId === 'profile.nextPage' || actionId === 'profile.previousPage') {
+    broadcastDeviceEvent({ event: 'page-navigation', physicalKey, direction: actionId === 'profile.previousPage' ? 'previous' : 'next' });
+    return;
+  }
+  if (!deviceProfileSnapshot.physicalActionsEnabled) return;
   const config = button?.config && typeof button.config === 'object' ? button.config : {};
   if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
   try {
@@ -592,20 +633,24 @@ async function runConfiguredAction(actionId, config = {}, depth = 0) {
 
   if (Object.hasOwn(mediaVirtualKeys, actionId)) {
     if (process.platform !== 'win32') throw new Error('unsupported_platform');
-    await runPowerShellMediaKey(mediaVirtualKeys[actionId]);
+    if (deviceHostProcess && deviceHostState === 'connected') await runDeviceHostAction('media', mediaVirtualKeys[actionId]);
+    else await runPowerShellMediaKey(mediaVirtualKeys[actionId]);
     return;
   }
 
   if (actionId === 'system.hotkey') {
     const shortcut = parseShortcut(config?.shortcut);
     if (!shortcut) throw new Error('invalid_shortcut');
-    await runPowerShellSendKeys(shortcut);
+    if (deviceHostProcess && deviceHostState === 'connected') await runDeviceHostAction('keys', shortcut);
+    else await runPowerShellSendKeys(shortcut);
     return;
   }
   if (actionId === 'system.text') {
     const text = config?.text;
     if (typeof text !== 'string' || !text.length || text.length > 4000 || text.includes('\0')) throw new Error('invalid_text');
-    await runPowerShellSendKeys(escapeSendKeysText(text));
+    const payload = escapeSendKeysText(text);
+    if (deviceHostProcess && deviceHostState === 'connected') await runDeviceHostAction('keys', payload);
+    else await runPowerShellSendKeys(payload);
     return;
   }
 
@@ -822,6 +867,69 @@ async function executeAction(request, response) {
   }
 }
 
+async function requestDesktopTarget(request, response) {
+  if (!allowedOrigins.has(request.headers.origin)) {
+    sendJson(response, 403, { error: 'origin_rejected' });
+    return;
+  }
+  if (desktopPickerRequest) {
+    sendJson(response, 409, { error: 'picker_busy' });
+    return;
+  }
+  const id = randomUUID();
+  const result = await new Promise((resolve) => {
+    const entry = { id, offered: false, resolve, timeout: null };
+    entry.timeout = setTimeout(() => {
+      if (desktopPickerRequest !== entry) return;
+      desktopPickerRequest = null;
+      resolve({ error: 'picker_timeout' });
+    }, 120_000);
+    desktopPickerRequest = entry;
+  });
+  sendJson(response, result.error ? 503 : 200, result.error ? { error: result.error } : result);
+}
+
+async function pollDesktopTargetPicker(request, response) {
+  if (request.headers['x-stream-station-shutdown'] !== process.env.STREAM_STATION_SHUTDOWN_TOKEN
+    || !process.env.STREAM_STATION_SHUTDOWN_TOKEN) {
+    sendJson(response, 403, { error: 'picker_not_authorized' });
+    return;
+  }
+  if (!desktopPickerRequest || desktopPickerRequest.offered) {
+    sendJson(response, 200, { pending: false });
+    return;
+  }
+  desktopPickerRequest.offered = true;
+  sendJson(response, 200, { pending: true, id: desktopPickerRequest.id });
+}
+
+async function completeDesktopTargetPicker(request, response) {
+  if (request.headers['x-stream-station-shutdown'] !== process.env.STREAM_STATION_SHUTDOWN_TOKEN
+    || !process.env.STREAM_STATION_SHUTDOWN_TOKEN) {
+    sendJson(response, 403, { error: 'picker_not_authorized' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request, 4096);
+    const target = typeof payload?.target === 'string' ? payload.target.trim() : '';
+    const entry = desktopPickerRequest;
+    if (!entry || payload?.id !== entry.id) {
+      sendJson(response, 404, { error: 'picker_request_missing' });
+      return;
+    }
+    if (target.length > 2048 || /[\0\r\n]/.test(target)) {
+      sendJson(response, 400, { error: 'invalid_picker_target' });
+      return;
+    }
+    clearTimeout(entry.timeout);
+    desktopPickerRequest = null;
+    entry.resolve(target ? { target, cancelled: false } : { target: '', cancelled: true });
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'invalid_picker_result' });
+  }
+}
+
 async function readJsonRequest(request, limit = 64 * 1024) {
   const chunks = [];
   let size = 0;
@@ -926,7 +1034,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
@@ -1129,6 +1237,18 @@ async function importStreamDockDirectoryProfile(request, response) {
 
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'GET' && pathname === '/api/internal/desktop-picker') {
+    await pollDesktopTargetPicker(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/internal/desktop-picker/result') {
+    await completeDesktopTargetPicker(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/desktop/pick-target') {
+    await requestDesktopTarget(request, response);
+    return;
+  }
   if (request.method === 'GET' && pathname === '/api/app-state') {
     try {
       sendJson(response, 200, await readAppState());

@@ -22,8 +22,8 @@ const words = {
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 siempre aplica la página activa y oscurece las teclas vacías. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', customIcon: 'Icono o símbolo', customIconHint: 'Opcional · emoji o símbolo corto', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto, icono e imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    configuration: 'Configuración', testAction: 'Probar', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
-    page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado',
+    configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
@@ -52,8 +52,8 @@ const words = {
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 always applies the active page and darkens empty keys. When enabled, this also syncs every edit and page change.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', gridCell: 'key', gridCells: 'keys', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', customIcon: 'Icon or symbol', customIconHint: 'Optional · emoji or short symbol', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text, icon and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    configuration: 'Configuration', testAction: 'Test', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
-    page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported',
+    configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
@@ -147,13 +147,14 @@ const state = {
   lastClockImageMinute: '',
   metricImageTimer: null,
   lastMetricImageAt: 0,
-  metricRefreshBusy: false
+  metricRefreshBusy: false,
+  tileDeletionBound: false
 };
 let persistenceQueue = Promise.resolve();
 let saveRevision = 0;
 let automaticPageSyncTimer = null;
 let deviceConnectSyncPending = false;
-const automaticPageSyncDelayMs = 800;
+const automaticPageSyncDelayMs = 140;
 
 function readProfiles() {
   try {
@@ -312,13 +313,19 @@ function clockParts(button, now = new Date()) {
   const timeZone = configured === 'local' ? undefined : configured;
   try {
     const locale = state.lang === 'es' ? 'es' : 'en';
-    const hourFormat = button?.config?.hourFormat === '12h' ? '12h' : '24h';
+    const hourFormat = button?.config?.hourFormat === false || button?.config?.hourFormat === '12h' ? '12h' : '24h';
     const time = new Intl.DateTimeFormat(locale, { timeZone, hour: hourFormat === '12h' ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: hourFormat === '12h' ? 'h12' : 'h23' }).format(now);
-    const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
+    const dateFormat = button?.config?.dateFormat || 'short';
+    const date = dateFormat === 'iso'
+      ? (() => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now); const values = Object.fromEntries(parts.map((part) => [part.type, part.value])); return `${values.year}-${values.month}-${values.day}`; })()
+      : new Intl.DateTimeFormat(dateFormat === 'short' ? (state.lang === 'es' ? 'es-CO' : 'en-US') : locale, {
+        timeZone,
+        ...(dateFormat === 'long' ? { dateStyle: 'long' } : dateFormat === 'weekday' ? { weekday: 'short', day: '2-digit', month: 'short' } : { day: '2-digit', month: '2-digit', year: 'numeric' })
+      }).format(now);
     const zone = configured === 'local'
       ? t('clockLocal')
       : new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value || configured.split('/').at(-1).replaceAll('_', ' ');
-    return { time, date, zone, minute: `${configured}:${hourFormat}:${button?.config?.displayMode || 'time'}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
+    return { time, date, zone, minute: `${configured}:${hourFormat}:${button?.config?.showDate || button?.config?.displayMode === 'date'}:${dateFormat}:${new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)}` };
   } catch {
     return { time: '—:—', date: t('clockInvalidZone'), zone: configured, minute: `${configured}:invalid` };
   }
@@ -360,7 +367,7 @@ async function refreshSystemMetrics() {
 
 function scheduleMetricImages() {
   if (state.metricImageTimer) return;
-  const wait = Math.max(1800, 10000 - (Date.now() - state.lastMetricImageAt));
+  const wait = Math.max(300, 2200 - (Date.now() - state.lastMetricImageAt));
   state.metricImageTimer = setTimeout(() => {
     state.metricImageTimer = null;
     void sendMetricKeyImages();
@@ -390,7 +397,7 @@ function updateMetricPolling() {
   clearInterval(state.clockPollTimer);
   if (pageHasMetricTiles()) {
     void refreshSystemMetrics();
-    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 2500);
+    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1500);
   }
   if (pageHasClockTiles()) {
     state.lastClockImageMinute = '';
@@ -489,6 +496,16 @@ function attachNativeEventStream() {
 }
 
 function handleNativeDeviceEvent(event) {
+  if (event.event === 'page-navigation') {
+    const count = state.profile.pages.length;
+    if (count < 2) return;
+    const step = event.direction === 'previous' ? -1 : 1;
+    state.profile.activePage = (state.profile.activePage + step + count) % count;
+    state.selectedKey = 0;
+    void saveProfile();
+    renderAll();
+    return;
+  }
   if (event.event === 'connected') {
     state.hidDevice = { native: true, opened: true };
     state.deviceError = '';
@@ -616,11 +633,11 @@ function saveProfile() {
   status.classList.add('saving');
   const write = persistenceQueue.catch(() => {}).then(() => persistProfiles(snapshot));
   persistenceQueue = write;
+  scheduleAutomaticPageImages();
   write.then(() => {
     if (revision !== saveRevision) return;
     status.textContent = t('saved');
     status.classList.remove('saving');
-    scheduleAutomaticPageImages();
   }).catch(() => {
     if (revision !== saveRevision) return;
     status.textContent = t('saveError');
@@ -786,7 +803,7 @@ function localizePage() {
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
-  document.querySelector('#languageButton').innerHTML = `${state.lang.toUpperCase()} <span>⌄</span>`;
+  document.querySelector('#languageButton').textContent = state.lang.toUpperCase();
   document.querySelector('#languageSelect').value = state.lang;
   document.querySelector('#languageSelect option[value="es"]').textContent = t('languageSpanish');
   document.querySelector('#languageSelect option[value="en"]').textContent = t('languageEnglish');
@@ -830,6 +847,25 @@ function localizePage() {
 function renderGrid() {
   const grid = document.querySelector('#keyGrid');
   grid.replaceChildren();
+  if (!state.tileDeletionBound) {
+    state.tileDeletionBound = true;
+    document.addEventListener('dragover', (event) => {
+      if (!event.dataTransfer?.types?.includes('text/key-index') || grid.contains(event.target)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    });
+    document.addEventListener('drop', (event) => {
+      if (!event.dataTransfer?.types?.includes('text/key-index') || grid.contains(event.target)) return;
+      event.preventDefault();
+      const sourceKey = Number(event.dataTransfer.getData('text/key-index'));
+      if (!Number.isInteger(sourceKey) || sourceKey < 0 || sourceKey >= 15) return;
+      currentPage().buttons[sourceKey] = null;
+      state.selectedKey = sourceKey;
+      saveProfile();
+      renderAll();
+      showToast(t('tileRemoved'));
+    });
+  }
   const buttons = currentPage()?.buttons || [];
   for (let i = 0; i < 15; i += 1) {
     const resolved = buttonAnchorAt(currentPage(), i);
@@ -860,8 +896,8 @@ function renderGrid() {
     el.style.setProperty('--tile-icon-size', `${Math.min(44, 30 + 6 * (visualScale - 1))}px`);
     el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
     el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
-    const clockDateMode = button?.config?.displayMode === 'date';
-    const clock12Hour = button?.config?.hourFormat === '12h';
+    const clockDateMode = button?.config?.showDate === true || button?.config?.displayMode === 'date';
+    const clock12Hour = button?.config?.hourFormat === false || button?.config?.hourFormat === '12h';
     const clockBaseSize = clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale;
     el.style.setProperty('--clock-value-size', `${Math.min(clockDateMode ? 30 : 52, clockBaseSize)}px`);
     const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
@@ -915,7 +951,7 @@ function renderGrid() {
         tileLabel.className = 'tile-label';
         tileLabel.textContent = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
         const value = document.createElement('span');
-        const displayMode = button.config?.displayMode === 'date' ? 'date' : 'time';
+        const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
         value.textContent = displayMode === 'date' ? parts.date : parts.time;
         content.classList.add('tile-content', 'clock-content');
@@ -1193,14 +1229,15 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const configured = button.config?.timeZone || 'local';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const label = (resized ? '' : button.title) || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
-    const displayMode = button.config?.displayMode === 'date' ? 'date' : 'time';
+    const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = '#f1f4f8';
     context.font = 'bold 25px "Segoe UI", sans-serif';
     context.fillText(label.slice(0, 22), 150, 82, 270);
     context.fillStyle = '#ffffff';
-    context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${button.config?.hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
+    const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
+    context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
     context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 178, 280);
     return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   }
@@ -1332,34 +1369,35 @@ async function sendPendingKeyTests() {
   }
 }
 
-function renderCategories() {
-  const container = document.querySelector('#categoryList');
-  const cats = ['all', ...new Set(state.actions.map((action) => action.category[state.lang] || action.category.es))];
-  container.replaceChildren();
-  cats.forEach((category) => {
-    const chip = document.createElement('button');
-    chip.className = `category-chip${state.category === category ? ' active' : ''}`;
-    chip.type = 'button';
-    chip.textContent = category === 'all' ? t('all') : category;
-    chip.addEventListener('click', () => {
-      state.category = category;
-      renderCategories();
-      renderActions();
-    });
-    container.append(chip);
-  });
-}
-
 function renderActions() {
   const list = document.querySelector('#actionList');
   const query = state.query.trim().toLocaleLowerCase(state.lang);
   const matching = state.actions.filter((action) => {
     const category = action.category[state.lang] || action.category.es;
     const name = action.name[state.lang] || action.name.es;
-    return (state.category === 'all' || category === state.category) && (!query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query));
+    return !query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query);
   });
   list.replaceChildren();
+  const grouped = new Map();
   matching.forEach((action) => {
+    const category = action.category[state.lang] || action.category.es;
+    if (!grouped.has(category)) grouped.set(category, []);
+    grouped.get(category).push(action);
+  });
+  [...grouped].forEach(([categoryName, actions], index) => {
+    const group = document.createElement('details');
+    group.className = 'action-group';
+    group.open = Boolean(query) || index === 0;
+    const summary = document.createElement('summary');
+    const heading = document.createElement('span');
+    heading.textContent = categoryName;
+    const count = document.createElement('small');
+    count.textContent = String(actions.length);
+    summary.append(heading, count);
+    group.append(summary);
+    const items = document.createElement('div');
+    items.className = 'action-group-items';
+    actions.forEach((action) => {
     const card = document.createElement('div');
     card.className = 'action-card';
     card.draggable = true;
@@ -1373,12 +1411,12 @@ function renderActions() {
     const name = document.createElement('div');
     name.className = 'action-label';
     name.textContent = action.name[state.lang] || action.name.es;
-    const category = document.createElement('div');
-    category.className = 'action-category';
-    category.textContent = action.category[state.lang] || action.category.es;
-    copy.append(name, category);
+    copy.append(name);
     card.append(icon, copy);
-    list.append(card);
+      items.append(card);
+    });
+    group.append(items);
+    list.append(group);
   });
   if (matching.length === 0) {
     const empty = document.createElement('p');
@@ -1391,6 +1429,12 @@ function renderActions() {
 function renderEditor() {
   const editor = document.querySelector('#selectionEditor');
   const button = currentButton();
+  if (!button) {
+    editor.hidden = true;
+    editor.replaceChildren();
+    return;
+  }
+  editor.hidden = false;
   const editableButton = button || { actionId: '', title: '', icon: '', config: {} };
   const hasAction = Boolean(editableButton.actionId);
   const action = hasAction ? definition(editableButton.actionId) : null;
@@ -1511,6 +1555,15 @@ function renderEditor() {
           });
           document.body.append(list);
         }
+      } else if (field.type === 'checkbox') {
+        control = document.createElement('input');
+        control.type = 'checkbox';
+        control.className = 'setting-toggle';
+        control.checked = field.key === 'hourFormat'
+          ? button.config?.hourFormat !== false && button.config?.hourFormat !== '12h'
+          : field.key === 'showDate'
+            ? button.config?.showDate === true || button.config?.displayMode === 'date'
+            : button.config?.[field.key] === true;
       } else {
         control = document.createElement('input');
         control.type = ['text', 'url', 'number'].includes(field.type) ? field.type : 'text';
@@ -1522,25 +1575,38 @@ function renderEditor() {
           control.maxLength = Number.isInteger(field.maxLength) ? Math.min(3000, Math.max(1, field.maxLength)) : 3000;
         }
       }
-      control.className = 'text-input';
-      control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
+      control.className = field.type === 'checkbox' ? 'setting-toggle' : 'text-input';
+      if (field.type !== 'checkbox') control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
       if (field.placeholder) control.placeholder = field.placeholder[state.lang];
       fieldLabel.append(control);
+      if (field.key === 'target' && button.actionId === 'system.open') {
+        const browse = document.createElement('button');
+        browse.type = 'button';
+        browse.className = 'mini-button browse-target-button';
+        browse.textContent = t('browseTarget');
+        browse.addEventListener('click', () => chooseApplicationTarget(button, control));
+        fieldLabel.append(browse);
+      }
+      if (field.key === 'dateFormat') fieldLabel.hidden = !(button.config?.showDate === true || button.config?.displayMode === 'date');
       const update = () => {
         button.config ||= {};
-        if (field.type === 'number') {
+        if (field.type === 'checkbox') {
+          button.config[field.key] = control.checked;
+        } else if (field.type === 'number') {
           if (control.value === '') delete button.config[field.key];
           else if (Number.isFinite(control.valueAsNumber)) button.config[field.key] = control.valueAsNumber;
         } else {
           button.config[field.key] = control.value;
         }
         saveProfile();
-        if (field.type === 'select' || field.type === 'timezone') {
+        if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
+        else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
           renderGrid();
           updateMetricPolling();
         }
       };
-      control.addEventListener(['select', 'timezone'].includes(field.type) ? 'change' : 'input', update);
+      control.addEventListener(['select', 'timezone', 'checkbox'].includes(field.type) ? 'change' : 'input', update);
+      if (field.type === 'checkbox') fieldLabel.classList.add('field-checkbox');
       section.append(fieldLabel);
     });
     editor.append(section);
@@ -1665,6 +1731,14 @@ function appendMultiActionEditor(container, button) {
       saveProfile();
     });
     fieldLabel.append(control);
+    if (step.actionId === 'system.open') {
+      const browse = document.createElement('button');
+      browse.type = 'button';
+      browse.className = 'mini-button browse-target-button';
+      browse.textContent = t('browseTarget');
+      browse.addEventListener('click', () => chooseApplicationTarget(button, control));
+      fieldLabel.append(browse);
+    }
     row.append(fieldLabel);
 
     const timing = document.createElement('div');
@@ -1827,10 +1901,23 @@ async function executeConfiguredAction(button) {
   }
 }
 
+async function chooseApplicationTarget(button, control) {
+  try {
+    const response = await fetch('/api/desktop/pick-target', { method: 'POST' });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'picker_failed');
+    if (!result.cancelled && typeof result.target === 'string' && result.target) {
+      control.value = result.target;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  } catch {
+    showToast(t('browseTargetFailed'));
+  }
+}
+
 function renderAll() {
   localizePage();
   renderGrid();
-  renderCategories();
   renderActions();
   renderEditor();
   updateMetricPolling();
@@ -2250,10 +2337,14 @@ async function init() {
     }
   } catch { /* The UI remains available if native status cannot be read. */ }
 
-  document.querySelector('#settingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
-  document.querySelector('#inspectorSettingsButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
-  document.querySelector('#languageButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
+  document.querySelector('#languageButton').addEventListener('click', () => {
+    state.lang = state.lang === 'es' ? 'en' : 'es';
+    const preferenceSaved = writeLanguagePreference(state.lang);
+    void saveProfile();
+    renderAll();
+    if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
+  });
   document.querySelector('#identifyDeviceButton').addEventListener('click', async () => {
     if (state.hidDevice?.native) {
       try {
