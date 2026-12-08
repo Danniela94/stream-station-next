@@ -369,7 +369,7 @@ async function refreshSystemMetrics() {
 
 function scheduleMetricImages() {
   if (state.metricImageTimer) return;
-  const wait = Math.max(300, 2200 - (Date.now() - state.lastMetricImageAt));
+  const wait = Math.max(250, 1000 - (Date.now() - state.lastMetricImageAt));
   state.metricImageTimer = setTimeout(() => {
     state.metricImageTimer = null;
     void sendMetricKeyImages();
@@ -406,7 +406,7 @@ function updateMetricPolling() {
   clearInterval(state.clockPollTimer);
   if (pageHasMetricTiles()) {
     void refreshSystemMetrics();
-    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1500);
+    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1000);
   }
   if (pageHasClockTiles()) {
     state.lastClockImageMinute = '';
