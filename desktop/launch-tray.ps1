@@ -739,4 +739,3 @@ try {
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
   $trayMutex.Dispose()
 }
-
