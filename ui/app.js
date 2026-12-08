@@ -487,6 +487,13 @@ function weatherCodeLabel(code) {
   return state.lang === 'es' ? 'Clima' : 'Weather';
 }
 
+function weatherTemperature(weather, button) {
+  if (!Number.isFinite(weather?.temperature)) return '—°';
+  const fahrenheit = button?.config?.temperatureUnit === 'fahrenheit';
+  const value = Math.round(fahrenheit ? weather.temperature * 9 / 5 + 32 : weather.temperature);
+  return `${value}°${fahrenheit ? 'F' : 'C'}`;
+}
+
 async function refreshWeatherTiles() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   const tiles = pageWeatherTiles();
@@ -510,7 +517,7 @@ async function refreshWeatherTiles() {
       const current = (await forecastResponse.json()).current;
       if (!current || !Number.isFinite(current.temperature_2m)) throw new Error('weather_unavailable');
       const previous = state.weather.get(city);
-      const next = { city: geo.name || city, temperature: Math.round(current.temperature_2m), humidity: current.relative_humidity_2m, code: current.weather_code, fetchedAt: Date.now() };
+      const next = { city: geo.name || city, temperature: Number(current.temperature_2m), humidity: current.relative_humidity_2m, code: current.weather_code, fetchedAt: Date.now() };
       state.weather.set(city, next);
       updateDynamicTileDisplays();
       if (JSON.stringify(previous) !== JSON.stringify(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
@@ -673,12 +680,17 @@ function updateDynamicTileDisplays() {
       const parts = clockParts(button);
       const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
       value.textContent = isDate ? parts.date : parts.time;
+      const zone = tile.querySelector('.clock-zone');
+      if (zone) zone.textContent = parts.zone;
     } else if (button.actionId === 'system.weather') {
       const weather = state.weather.get(String(button.config?.city || '').trim());
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
-      if (value) value.textContent = Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°';
+      if (value) value.textContent = weatherTemperature(weather, button);
       if (condition) condition.textContent = weather ? weatherCodeLabel(weather.code) : String(button.config?.city || 'Weather');
+      const city = tile.querySelector('.weather-city');
+      if (city) city.textContent = weather?.city || String(button.config?.city || '');
+      tile.classList.toggle('weather-compact', button.config?.layout === 'compact');
     }
   });
 }
@@ -1427,6 +1439,7 @@ function renderGrid() {
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
+        if (button.config?.presentation === 'compact') el.classList.add('metric-compact');
         icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
@@ -1461,21 +1474,32 @@ function renderGrid() {
         content.classList.add('tile-content', 'clock-content');
         if (tileLabel.textContent) content.append(tileLabel);
         content.append(value);
+        if (button.config?.showZone === true) {
+          const zone = document.createElement('span');
+          zone.className = 'clock-zone';
+          zone.textContent = parts.zone;
+          content.append(zone);
+          el.classList.add('clock-show-zone');
+        }
       } else if (weatherTile) {
         el.classList.add('weather-key');
+        if (button.config?.layout === 'compact') el.classList.add('weather-compact');
         const weather = state.weather.get(String(button.config?.city || '').trim());
         const value = document.createElement('span');
         value.className = 'weather-value';
-        value.textContent = Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°';
+        value.textContent = weatherTemperature(weather, button);
         const condition = document.createElement('span');
         condition.className = 'weather-condition';
-        condition.textContent = weather ? weatherCodeLabel(weather.code) : String(button.config?.city || 'Weather');
+        condition.textContent = weather ? weatherCodeLabel(weather.code) : '';
+        const weatherCity = document.createElement('span');
+        weatherCity.className = 'weather-city';
+        weatherCity.textContent = weather?.city || String(button.config?.city || '');
         content.classList.add('tile-content', 'weather-content');
         const cityLabel = document.createElement('span');
         cityLabel.className = 'tile-label';
         cityLabel.textContent = buttonDeckDisplayText(button);
         if (cityLabel.textContent) content.append(cityLabel);
-        content.append(value, condition);
+        content.append(value, weatherCity, condition);
       } else {
         icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         if (!hasImage) content.append(icon);
@@ -1730,11 +1754,37 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
+    const compact = button.config?.presentation === 'compact';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = tileAccentColor(button);
+    if (compact) {
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      if (label) {
+        context.fillStyle = '#cbd4e2';
+        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.fillText(label.slice(0, 22), 150, 62, 270);
+      }
+      context.fillStyle = accent;
+      if (metric === 'net') {
+        context.font = 'bold 32px "Segoe UI", sans-serif';
+        context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 139, 270);
+        context.font = 'bold 27px "Segoe UI", sans-serif';
+        context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 199, 270);
+      } else {
+        context.font = 'bold 72px "Segoe UI", sans-serif';
+        context.fillText(formatMetricValue(metric), 150, label ? 155 : 145, 270);
+      }
+      if (imageTitle) {
+        context.fillStyle = '#e6ebf2';
+        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
+      }
+      return canvas;
+    }
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
@@ -1797,7 +1847,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.fillStyle = tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = displayMode === 'date' ? 'bold 43px "Segoe UI", sans-serif' : `bold ${hourFormat === '12h' ? 57 : 69}px "Segoe UI", sans-serif`;
-    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, 178, 280);
+    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, button.config?.showZone === true ? 151 : 178, 280);
+    if (button.config?.showZone === true) {
+      context.fillStyle = '#aab6c6';
+      context.font = 'bold 21px "Segoe UI", sans-serif';
+      context.fillText(parts.zone.slice(0, 24), 150, 224, 270);
+    }
     if (imageTitle) {
       context.fillStyle = '#e6ebf2';
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
@@ -1809,6 +1864,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const weather = state.weather.get(String(button.config?.city || '').trim());
     const title = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
+    const compact = button.config?.layout === 'compact';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = tileAccentColor(button);
@@ -1816,10 +1872,15 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, 54, 270);
     context.fillStyle = tileAccentColor(button);
     context.font = 'bold 76px "Segoe UI", sans-serif';
-    context.fillText(Number.isFinite(weather?.temperature) ? `${weather.temperature}°` : '—°', 150, 150, 260);
+    context.fillText(weatherTemperature(weather, button), 150, 142, 260);
     context.fillStyle = '#c5d2e2';
-    context.font = 'bold 26px "Segoe UI", sans-serif';
-    context.fillText(weather ? weatherCodeLabel(weather.code) : (button.config?.city || 'Weather'), 150, 220, 270);
+    context.font = 'bold 23px "Segoe UI", sans-serif';
+    context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, 205, 270);
+    if (!compact) {
+      context.fillStyle = '#91a2b7';
+      context.font = 'bold 21px "Segoe UI", sans-serif';
+      context.fillText(weather ? weatherCodeLabel(weather.code) : (state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…'), 150, 246, 270);
+    }
     if (imageTitle) {
       context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
       context.fillText(title.slice(0, 24), 150, 270, 270);
@@ -1983,23 +2044,23 @@ function dynamicKeyImageSignature(button) {
       const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
       const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
       const total = Math.max(down, up, 1);
-      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total)];
+      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total), button.config?.presentation || 'dashboard', tileAccentColor(button)];
     }
     const value = state.metrics[metric];
     const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(value);
     const detail = metric === 'ram' && state.metrics.ram
       ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`
       : t('metricLive');
-    return [metric, formatMetricValue(metric), barPixels(numeric), detail];
+    return [metric, formatMetricValue(metric), barPixels(numeric), detail, button.config?.presentation || 'dashboard', tileAccentColor(button)];
   }
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
-    return [displayMode, displayMode === 'date' ? parts.date : parts.time];
+    return [displayMode, displayMode === 'date' ? parts.date : parts.time, button.config?.showZone === true ? parts.zone : ''];
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
-    return [weather?.city, weather?.temperature, weather?.code];
+    return [weather?.city, weatherTemperature(weather, button), weather?.code, button.config?.layout || 'summary', tileAccentColor(button)];
   }
   return null;
 }
