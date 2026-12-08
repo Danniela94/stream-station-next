@@ -1,6 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
+const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
@@ -158,6 +159,7 @@ let saveRevision = 0;
 let persistenceTimer = null;
 let persistenceBusy = false;
 let persistenceWaiters = [];
+let browserProfileBackupQueue = Promise.resolve();
 let automaticPageSyncTimer = null;
 let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
@@ -837,8 +839,29 @@ async function readStoredProfiles() {
   });
 }
 
+async function writeStoredProfiles(value) {
+  const database = await openProfileDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('state', 'readwrite');
+      transaction.objectStore('state').put(value, 'profiles');
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('Could not persist profiles'));
+      transaction.onabort = () => reject(transaction.error || new Error('Profile write aborted'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+function queueStoredProfiles(value) {
+  const write = browserProfileBackupQueue.then(() => writeStoredProfiles(value));
+  browserProfileBackupQueue = write.catch(() => {});
+  return write;
+}
+
 async function persistProfiles(value) {
-  let database;
+  let serialized = '';
   try {
     const appState = {
       version: 1,
@@ -849,36 +872,34 @@ async function persistProfiles(value) {
         autoApplyPageImages: state.autoApplyPageImages
       }
     };
+    serialized = JSON.stringify(appState);
     const response = await fetch('/api/app-state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(appState)
+      body: serialized
     });
     if (!response.ok) throw new Error('Could not persist app state on this PC');
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch { /* Host storage succeeded. */ }
+    if (serialized.length <= localStorageProfileLimit) {
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+        return;
+      } catch { /* Use IndexedDB when the local-storage quota is exhausted. */ }
+    }
+    await queueStoredProfiles(value).catch(() => {});
     return;
   } catch {
     // Keep the browser database as a fallback for older hosts or restricted PCs.
   }
   try {
-    database = await openProfileDatabase();
-    await new Promise((resolve, reject) => {
-      const transaction = database.transaction('state', 'readwrite');
-      transaction.objectStore('state').put(value, 'profiles');
-      transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error || new Error('Could not persist profiles'));
-      transaction.onabort = () => reject(transaction.error || new Error('Profile write aborted'));
-    });
+    await queueStoredProfiles(value);
     return;
   } catch (databaseError) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      localStorage.setItem(STORAGE_KEY, serialized || JSON.stringify(value));
       return;
     } catch {
       throw databaseError;
     }
-  } finally {
-    database?.close();
   }
 }
 
@@ -900,8 +921,8 @@ async function hydrateProfiles() {
       if (typeof saved.preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = saved.preferences.autoApplyPageImages;
       try {
         localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }));
       } catch { /* Host storage is authoritative. */ }
+      await queueStoredProfiles({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }).catch(() => {});
       if (recovered) showToast(t('stateRecovered'));
       return;
     }
