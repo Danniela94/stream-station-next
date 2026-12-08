@@ -21,12 +21,12 @@ const words = {
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
-    hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. El brillo es opcional: la prueba de 70 % no mostró un cambio visible y su efecto sigue sin verificarse. Evita que Stream Station original y Next escriban a la vez.', deviceBrightness: 'Brillo del SS-550', deviceBrightnessDesc: 'Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.', applyDeviceBrightness: 'Aplicar brillo', brightnessSent: 'Comando de brillo enviado · comprueba la pantalla física', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
+    hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 borra el arte retenido y aplica la página activa. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextSize: 'Tamaño del texto', tileTextSizeHint: 'Se muestra en tiles de 1×1.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Se ejecutan en orden al probar la acción o pulsar la tecla. Añade una pausa solo cuando la necesite el programa que abras.', multiStepAction: 'Paso {n}', multiDelay: 'Pausa después (ms)', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
@@ -51,12 +51,12 @@ const words = {
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. On connection, Next clears retained key art and applies the active page. “Sync 15 keys” sends the page manually. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
-    hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Brightness is optional: the 70% test showed no visible change, so its effect remains unverified. Do not let Stream Station original and Next write at the same time.', deviceBrightness: 'SS-550 brightness', deviceBrightnessDesc: 'Set the backlight from 0 to 100%. The device command maps this to its 0–64 range.', applyDeviceBrightness: 'Apply brightness', brightnessSent: 'Brightness command sent · check the physical display', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
+    hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 clears retained key art and applies the active page. When enabled, edits and page changes also sync automatically.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextSize: 'Text size', tileTextSizeHint: 'Shown on 1×1 tiles.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Steps run in order when tested or when the key is pressed. Add a pause only when the app you open needs it.', multiStepAction: 'Step {n}', multiDelay: 'Pause after (ms)', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
@@ -1199,6 +1199,10 @@ function renderGrid() {
     const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
     const hasImage = Boolean(asset?.mimeType?.startsWith('image/'));
     const hasVisual = Boolean(hasAction || buttonDeckDisplayText(button).trim() || (typeof button?.icon === 'string' && button.icon.trim()) || hasImage || size.width > 1 || size.height > 1);
+    const slot = document.createElement('div');
+    slot.className = 'deck-cell';
+    slot.style.gridColumn = `${(i % 5) + 1} / span ${size.width}`;
+    slot.style.gridRow = `${Math.floor(i / 5) + 1} / span ${size.height}`;
     const el = document.createElement('button');
     const resized = size.width > 1 || size.height > 1;
     const metricTile = button?.actionId === 'system.metric';
@@ -1209,8 +1213,6 @@ function renderGrid() {
     const draggableTile = Boolean(button && (button.actionId || (typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || normalizeTileBackground(button.background) || resized));
     el.draggable = draggableTile;
     if (draggableTile) el.classList.add('draggable-key');
-    el.style.gridColumn = `${(i % 5) + 1} / span ${size.width}`;
-    el.style.gridRow = `${Math.floor(i / 5) + 1} / span ${size.height}`;
     const tileBackground = tileBackgroundCss(button?.background);
     if (tileBackground) el.style.background = tileBackground;
     el.style.setProperty('--key-span-width', String(size.width));
@@ -1348,7 +1350,21 @@ function renderGrid() {
       const actionId = event.dataTransfer.getData('text/action-id');
       if (actionId) assignAction(actionId, i);
     });
-    grid.append(el);
+    slot.append(el);
+    if (i === state.selectedKey) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'delete-tile-button';
+      remove.textContent = '×';
+      remove.title = t('deleteTile');
+      remove.setAttribute('aria-label', t('deleteTile'));
+      remove.addEventListener('click', (event) => {
+        event.stopPropagation();
+        clearSelectedKey();
+      });
+      slot.append(remove);
+    }
+    grid.append(slot);
   }
 
   const nav = document.querySelector('#pageNav');
@@ -1393,9 +1409,6 @@ function updateDeviceOutputButtons() {
   const pageButton = document.querySelector('#sendPageImagesButton');
   const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef || normalizeTileBackground(button?.background)).length;
   const sendImageButton = document.querySelector('#sendKeyImageButton');
-  const testButton = document.querySelector('#testPendingKeysButton');
-  const brightnessInput = document.querySelector('#deviceBrightness');
-  const brightnessButton = document.querySelector('#applyDeviceBrightnessButton');
   const clearDeviceButton = document.querySelector('#clearDeviceKeysButton');
   if (sendImageButton) {
     sendImageButton.textContent = t('sendKeyImage');
@@ -1405,12 +1418,6 @@ function updateDeviceOutputButtons() {
     pageButton.textContent = t(state.deviceOutputBusy ? 'sendingPageImages' : 'sendPageImages');
     pageButton.disabled = !connected || state.deviceOutputBusy || configuredCount === 0;
   }
-  if (testButton) {
-    testButton.textContent = t(state.deviceOutputBusy ? 'sendingTestImages' : 'testPendingKeys');
-    testButton.disabled = !connected || state.deviceOutputBusy;
-  }
-  if (brightnessInput) brightnessInput.disabled = !connected || state.deviceOutputBusy;
-  if (brightnessButton) brightnessButton.disabled = !connected || state.deviceOutputBusy;
   if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
   flushPendingMetricImages();
 }
@@ -1430,22 +1437,6 @@ async function postDeviceCommand(path, payload) {
   }, localRequestTimeouts.command);
   if (!response.ok) throw new Error(result.error || 'device_command_failed');
   return result;
-}
-
-async function applyDeviceBrightness() {
-  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
-  const brightness = Number(document.querySelector('#deviceBrightness').value);
-  state.deviceOutputBusy = true;
-  updateDeviceOutputButtons();
-  try {
-    await postDeviceCommand('/api/device/brightness', { brightness });
-    showToast(t('brightnessSent'));
-  } catch {
-    showToast(t('deviceCommandFailed'));
-  } finally {
-    state.deviceOutputBusy = false;
-    updateDeviceOutputButtons();
-  }
 }
 
 async function clearDeviceKeys() {
@@ -1860,28 +1851,6 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   }
 }
 
-async function sendPendingKeyTests() {
-  if (!state.hidDevice?.native || state.deviceOutputBusy) return;
-  if (!window.confirm(t('confirmTestPendingKeys'))) return;
-  state.deviceOutputBusy = true;
-  updateDeviceOutputButtons();
-  let sent = 0;
-  let failedKey = 4;
-  try {
-    for (let physicalKey = 4; physicalKey <= 15; physicalKey += 1) {
-      failedKey = physicalKey;
-      await sendKeyImage(physicalKey, null, null);
-      sent += 1;
-    }
-    showToast(t('testImagesSent'));
-  } catch {
-    showToast(t('testImagesPartial', { sent: String(sent), key: String(failedKey) }));
-  } finally {
-    state.deviceOutputBusy = false;
-    updateDeviceOutputButtons();
-  }
-}
-
 function renderActions() {
   const list = document.querySelector('#actionList');
   const query = state.query.trim().toLocaleLowerCase(state.lang);
@@ -1963,14 +1932,6 @@ function renderEditor() {
     appendKeyImageEditor(editor, editableButton);
     appendTextSizeEditor(editor, editableButton);
     appendButtonSizeEditor(editor, editableButton);
-    if (button) {
-      const clear = document.createElement('button');
-      clear.type = 'button';
-      clear.className = 'mini-button danger';
-      clear.textContent = t('clearKey');
-      clear.addEventListener('click', clearSelectedKey);
-      editor.append(clear);
-    }
     return;
   }
   if (!action) {
@@ -1986,12 +1947,6 @@ function renderEditor() {
     appendTextSizeEditor(editor, button);
     appendButtonSizeEditor(editor, button);
     appendLegacyDetails(editor, button);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'mini-button danger';
-    remove.textContent = t('removeAction');
-    remove.addEventListener('click', removeSelectedAction);
-    editor.append(remove);
     return;
   }
   const actions = document.createElement('div');
@@ -1999,20 +1954,15 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = action.name[state.lang] || action.name.es;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'mini-button danger';
-  remove.textContent = t('removeAction');
-  remove.addEventListener('click', removeSelectedAction);
   if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
     run.textContent = t('testAction');
     run.addEventListener('click', () => executeConfiguredAction(button));
-    actions.append(kind, run, remove);
+    actions.append(kind, run);
   } else {
-    actions.append(kind, remove);
+    actions.append(kind);
   }
   editor.replaceChildren();
   const heading = document.createElement('div');
@@ -2783,19 +2733,6 @@ function clearSelectedKey() {
   showToast(t('keyCleared'));
 }
 
-function removeSelectedAction() {
-  const button = currentButton();
-  if (!button?.actionId) return;
-  button.actionId = '';
-  button.config = {};
-  delete button.legacy;
-  delete button.legacyActionId;
-  persistButtonAppearance(button);
-  renderEditor();
-  updateMetricPolling();
-  showToast(t('actionRemoved'));
-}
-
 function addPage() {
   if (state.profile.pages.length >= 10) {
     showToast(t('maxPages'));
@@ -3291,7 +3228,6 @@ async function init() {
     void saveProfile();
     showToast(t(enabled ? 'autoPageImagesOn' : 'autoPageImagesOff'));
   });
-  document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
   document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
   const builtInIconDialog = document.querySelector('#builtInIconDialog');
@@ -3319,11 +3255,6 @@ async function init() {
   document.querySelector('#applyTileBackgroundButton').addEventListener('click', () => applyTileBackgroundDraft());
   document.querySelector('#removeTileBackgroundButton').addEventListener('click', () => applyTileBackgroundDraft(true));
   builtInIconDialog.addEventListener('close', () => { iconPickerTarget = null; iconPickerBackgroundDraft = null; });
-  document.querySelector('#testPendingKeysButton').addEventListener('click', sendPendingKeyTests);
-  document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
-    document.querySelector('#deviceBrightnessValue').value = `${event.target.value} %`;
-  });
-  document.querySelector('#applyDeviceBrightnessButton').addEventListener('click', applyDeviceBrightness);
   document.querySelector('#clearDeviceKeysButton').addEventListener('click', clearDeviceKeys);
   document.querySelector('#newProfileButton').addEventListener('click', () => {
     const input = document.querySelector('#profileInput');

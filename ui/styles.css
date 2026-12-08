@@ -270,6 +270,7 @@ button{
   grid-template-rows:repeat(3,minmax(58px,1fr));
   aspect-ratio:5/3;
   gap:12px}
+.deck-cell{position:relative;min-width:0;min-height:0}
 .deck-key{
   min-width:0;
   min-height:0;
@@ -283,10 +284,33 @@ button{
   align-items:center;
   justify-content:center;
   gap:8px;
-  position:relative;
+  position:absolute;
+  inset:0;
   isolation:isolate;
   transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
   overflow:hidden}
+.delete-tile-button{
+  position:absolute;
+  z-index:4;
+  top:5px;
+  right:5px;
+  width:24px;
+  height:24px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:1px solid #ffffff48;
+  border-radius:50%;
+  background:#090d16d9;
+  color:#f4f5fa;
+  font-size:18px;
+  font-weight:500;
+  line-height:1;
+  cursor:pointer;
+  box-shadow:0 2px 8px #0008;
+  transition:background .14s ease,border-color .14s ease,transform .14s ease}
+.delete-tile-button:hover{background:#a93646;border-color:#ff9da8;transform:scale(1.08)}
+.delete-tile-button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .key-background{
   position:absolute;
   z-index:-2;

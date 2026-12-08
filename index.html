@@ -51,7 +51,7 @@
           <section class="deck-panel">
             <div class="section-heading">
               <div><h2 data-i18n="deck">Stream Deck</h2><p data-i18n="deckHint">Selecciona una tecla y asigna una acción</p></div>
-              <div class="output-actions"><button class="quiet-button" id="sendKeyImageButton" data-i18n="sendKeyImage" disabled>Enviar esta tecla</button><button class="quiet-button" id="sendPageImagesButton" data-i18n="sendPageImages" disabled>Aplicar página</button><button class="quiet-button" id="clearKeyButton" data-i18n="clearKey">Limpiar tecla</button></div>
+              <div class="output-actions"><button class="quiet-button" id="sendKeyImageButton" data-i18n="sendKeyImage" disabled>Enviar esta tecla</button><button class="quiet-button" id="sendPageImagesButton" data-i18n="sendPageImages" disabled>Aplicar página</button></div>
             </div>
             <div class="deck-frame">
             <div class="key-grid" id="keyGrid" data-i18n-aria-label="keyGridLabel"></div>
@@ -94,10 +94,8 @@
         </div>
         <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
         <label class="setting-row"><span><b data-i18n="autoPageImages">Sincronizar el deck automáticamente</b><small data-i18n="autoPageImagesDesc">Tras editar una tecla o cambiar de página, actualiza las 15 teclas después de una pausa breve. Las vacías quedan oscuras.</small></span><input class="setting-toggle" id="autoApplyPageImages" type="checkbox"></label>
-        <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida de imágenes y el cambio automático de página se verificaron; el control de brillo está disponible pero requiere comprobación física.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>
-        <div class="setting-row"><span><b data-i18n="deviceBrightness">Brillo del SS-550</b><small data-i18n="deviceBrightnessDesc">Ajusta la retroiluminación de 0 a 100 %. El valor enviado equivale al rango de 0 a 64 del dispositivo.</small></span><div class="device-setting-control"><input id="deviceBrightness" type="range" min="0" max="100" value="70" data-i18n-aria-label="deviceBrightness" disabled><output id="deviceBrightnessValue" for="deviceBrightness">70 %</output><button id="applyDeviceBrightnessButton" class="quiet-button" type="button" data-i18n="applyDeviceBrightness" disabled>Aplicar brillo</button></div></div>
+        <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida visual y el cambio automático de página se verificaron en el SS-550.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>
         <div class="setting-row"><span><b data-i18n="clearDeviceKeysHeading">Vaciar las 15 teclas físicas</b><small data-i18n="clearDeviceKeysDesc">Borra las imágenes del dispositivo sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.</small></span><button id="clearDeviceKeysButton" class="quiet-button danger-button" type="button" data-i18n="clearDeviceKeys" disabled>Vaciar dispositivo</button></div>
-        <div class="setting-row"><span><b data-i18n="testPendingKeys">Probar salida en teclas 4–15</b><small data-i18n="testPendingKeysDesc">Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.</small></span><button id="testPendingKeysButton" class="quiet-button" type="button" data-i18n="testPendingKeys">Probar salida en teclas 4–15</button></div>
         <div class="dialog-footer"><button class="primary-button" data-i18n="done">Listo</button></div>
       </form>
     </dialog>
