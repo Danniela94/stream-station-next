@@ -532,8 +532,26 @@ function weatherTemperature(weather, button) {
   return `${value}°${fahrenheit ? 'F' : 'C'}`;
 }
 
+function weatherTemperatureValue(value, button) {
+  if (!Number.isFinite(value)) return '—°';
+  const fahrenheit = button?.config?.temperatureUnit === 'fahrenheit';
+  const temperature = Math.round(fahrenheit ? value * 9 / 5 + 32 : value);
+  return `${temperature}°`;
+}
+
 function weatherDetailLabel(weather, button) {
   if (!weather) return state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…';
+  if (button?.config?.layout === 'forecast') {
+    const high = weatherTemperatureValue(weather.high, button);
+    const low = weatherTemperatureValue(weather.low, button);
+    const precipitation = Number.isFinite(weather.precipitationProbability) ? `${Math.round(weather.precipitationProbability)}%` : '—%';
+    return state.lang === 'es' ? `↑ ${high}  ↓ ${low} · lluvia ${precipitation}` : `↑ ${high}  ↓ ${low} · rain ${precipitation}`;
+  }
+  if (button?.config?.layout === 'thermal') {
+    const feelsLike = weatherTemperatureValue(weather.apparentTemperature, button);
+    const uv = Number.isFinite(weather.uvIndex) ? Math.round(weather.uvIndex) : '—';
+    return state.lang === 'es' ? `Sensación ${feelsLike} · UV ${uv}` : `Feels ${feelsLike} · UV ${uv}`;
+  }
   if (button?.config?.layout === 'humidity' && Number.isFinite(weather.humidity)) {
     return `${state.lang === 'es' ? 'Humedad' : 'Humidity'} ${Math.round(weather.humidity)}%`;
   }
@@ -557,13 +575,26 @@ async function refreshWeatherTiles() {
       const geo = (await geoResponse.json()).results?.[0];
       if (!geo) throw new Error('weather_city_not_found');
       const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
-      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code', temperature_unit: 'celsius', timezone: 'auto' });
+      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code,apparent_temperature', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max', forecast_days: '1', temperature_unit: 'celsius', timezone: 'auto' });
       const forecastResponse = await fetch(forecastUrl, { cache: 'no-store' });
       if (!forecastResponse.ok) throw new Error('weather_unavailable');
-      const current = (await forecastResponse.json()).current;
+      const forecast = await forecastResponse.json();
+      const current = forecast.current;
+      const daily = forecast.daily;
       if (!current || !Number.isFinite(current.temperature_2m)) throw new Error('weather_unavailable');
       const previous = state.weather.get(city);
-      const next = { city: geo.name || city, temperature: Number(current.temperature_2m), humidity: current.relative_humidity_2m, code: current.weather_code, fetchedAt: Date.now() };
+      const next = {
+        city: geo.name || city,
+        temperature: Number(current.temperature_2m),
+        apparentTemperature: Number.isFinite(current.apparent_temperature) ? current.apparent_temperature : null,
+        humidity: current.relative_humidity_2m,
+        high: Number.isFinite(daily?.temperature_2m_max?.[0]) ? daily.temperature_2m_max[0] : null,
+        low: Number.isFinite(daily?.temperature_2m_min?.[0]) ? daily.temperature_2m_min[0] : null,
+        precipitationProbability: Number.isFinite(daily?.precipitation_probability_max?.[0]) ? daily.precipitation_probability_max[0] : null,
+        uvIndex: Number.isFinite(daily?.uv_index_max?.[0]) ? daily.uv_index_max[0] : null,
+        code: current.weather_code,
+        fetchedAt: Date.now(),
+      };
       state.weather.set(city, next);
       updateDynamicTileDisplays();
       if (JSON.stringify(previous) !== JSON.stringify(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
@@ -766,6 +797,8 @@ function updateDynamicTileDisplays() {
       if (city) city.textContent = weather?.city || String(button.config?.city || '');
       tile.classList.toggle('weather-compact', button.config?.layout === 'compact');
       tile.classList.toggle('weather-icon-layout', button.config?.layout === 'icon');
+      tile.classList.toggle('weather-forecast-layout', button.config?.layout === 'forecast');
+      tile.classList.toggle('weather-thermal-layout', button.config?.layout === 'thermal');
     }
   });
 }
@@ -1618,6 +1651,8 @@ function renderGrid() {
         el.classList.add('weather-key');
         if (button.config?.layout === 'compact') el.classList.add('weather-compact');
         if (button.config?.layout === 'icon') el.classList.add('weather-icon-layout');
+        if (button.config?.layout === 'forecast') el.classList.add('weather-forecast-layout');
+        if (button.config?.layout === 'thermal') el.classList.add('weather-thermal-layout');
         const weather = state.weather.get(String(button.config?.city || '').trim());
         const symbol = document.createElement('span');
         symbol.className = 'weather-symbol';
@@ -2071,8 +2106,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const weather = state.weather.get(String(button.config?.city || '').trim());
     const title = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
-    const compact = button.config?.layout === 'compact';
-    const iconLayout = button.config?.layout === 'icon';
+    const layout = button.config?.layout || 'summary';
+    const compact = layout === 'compact';
+    const iconLayout = layout === 'icon';
+    const extendedDetails = layout === 'forecast' || layout === 'thermal';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || tileAccentColor(button);
@@ -2090,7 +2127,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, iconLayout ? 220 : 205, 270);
     if (!compact && !iconLayout) {
       context.fillStyle = faceTextColor || '#91a2b7';
-      context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${scaledFont(extendedDetails ? 17 : 21)}px "Segoe UI", sans-serif`;
       context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
     }
     if (imageTitle) {
@@ -2293,7 +2330,7 @@ function dynamicKeyImageSignature(button) {
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
-    return [weather?.city, weatherTemperature(weather, button), weather?.code, weather?.humidity, button.config?.layout || 'summary', tileAccentColor(button)];
+    return [weather?.city, weatherTemperature(weather, button), weather?.code, weather?.humidity, weather?.high, weather?.low, weather?.apparentTemperature, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
   }
   return null;
 }

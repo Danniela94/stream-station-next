@@ -1,4 +1,4 @@
-﻿#requires -version 5.1
+#requires -version 5.1
 <#
   Lightweight Windows tray launcher. The browser window is a client; the Node
   server and native SS-550 reader remain alive when that window is closed.
@@ -19,9 +19,11 @@ function Write-LauncherLog([string]$Message) {
 trap {
   $details = ($_ | Out-String).Trim()
   Write-LauncherLog "Fallo no controlado: $details"
+  try { if ($launcherSplash -and -not $launcherSplash.IsDisposed) { $launcherSplash.Close(); $launcherSplash.Dispose() } } catch { }
   try { [System.Windows.Forms.MessageBox]::Show("Stream Station Next no pudo completar el inicio.`r`n`r`n$details`r`n`r`nRegistro: $env:LOCALAPPDATA\Stream Station Next\logs\launcher.log", 'Stream Station Next') | Out-Null } catch { }
   break
 }
+$launcherStartedAt = [DateTime]::UtcNow
 Write-LauncherLog "Inicio solicitado. Script=$PSCommandPath; PID=$PID; Puerto=$Port"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -109,6 +111,68 @@ if (-not $ownsTrayMutex) {
   exit 0
 }
 
+$launcherSplash = New-Object System.Windows.Forms.Form
+$launcherSplash.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+$launcherSplash.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+$launcherSplash.ClientSize = New-Object System.Drawing.Size(430, 170)
+$launcherSplash.BackColor = [System.Drawing.Color]::FromArgb(12, 17, 26)
+$launcherSplash.TopMost = $true
+$launcherSplash.ShowInTaskbar = $false
+$launcherSplash.ControlBox = $false
+$splashAccent = New-Object System.Windows.Forms.Panel
+$splashAccent.Location = New-Object System.Drawing.Point(0, 0)
+$splashAccent.Size = New-Object System.Drawing.Size(430, 3)
+$splashAccent.BackColor = [System.Drawing.Color]::FromArgb(65, 205, 195)
+$launcherSplash.Controls.Add($splashAccent)
+$splashBrand = New-Object System.Windows.Forms.Label
+$splashBrand.Location = New-Object System.Drawing.Point(30, 25)
+$splashBrand.Size = New-Object System.Drawing.Size(370, 27)
+$splashBrand.Text = 'Stream Station Next'
+$splashBrand.ForeColor = [System.Drawing.Color]::FromArgb(235, 242, 250)
+$splashBrand.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 15)
+$launcherSplash.Controls.Add($splashBrand)
+$splashStatus = New-Object System.Windows.Forms.Label
+$splashStatus.Location = New-Object System.Drawing.Point(31, 67)
+$splashStatus.Size = New-Object System.Drawing.Size(370, 22)
+$splashStatus.Text = 'Preparando el inicio…'
+$splashStatus.ForeColor = [System.Drawing.Color]::FromArgb(170, 184, 202)
+$splashStatus.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+$launcherSplash.Controls.Add($splashStatus)
+$splashTrack = New-Object System.Windows.Forms.Panel
+$splashTrack.Location = New-Object System.Drawing.Point(31, 105)
+$splashTrack.Size = New-Object System.Drawing.Size(368, 7)
+$splashTrack.BackColor = [System.Drawing.Color]::FromArgb(38, 51, 67)
+$launcherSplash.Controls.Add($splashTrack)
+$splashFill = New-Object System.Windows.Forms.Panel
+$splashFill.Location = New-Object System.Drawing.Point(0, 0)
+$splashFill.Size = New-Object System.Drawing.Size(18, 7)
+$splashFill.BackColor = [System.Drawing.Color]::FromArgb(65, 205, 195)
+$splashTrack.Controls.Add($splashFill)
+$splashHint = New-Object System.Windows.Forms.Label
+$splashHint.Location = New-Object System.Drawing.Point(31, 123)
+$splashHint.Size = New-Object System.Drawing.Size(368, 19)
+$splashHint.Text = 'La ventana se abrirá automáticamente.'
+$splashHint.ForeColor = [System.Drawing.Color]::FromArgb(109, 128, 151)
+$splashHint.Font = New-Object System.Drawing.Font('Segoe UI', 8)
+$launcherSplash.Controls.Add($splashHint)
+$launcherSplash.Show()
+$launcherSplash.Refresh()
+[System.Windows.Forms.Application]::DoEvents()
+
+function Update-LauncherSplash([int]$Percent, [string]$Message) {
+  if (-not $launcherSplash -or $launcherSplash.IsDisposed) { return }
+  $value = [Math]::Max(5, [Math]::Min(100, $Percent))
+  $splashStatus.Text = $Message
+  $splashFill.Width = [Math]::Max(18, [int](368 * $value / 100))
+  [System.Windows.Forms.Application]::DoEvents()
+}
+
+function Close-LauncherSplash {
+  if (-not $launcherSplash -or $launcherSplash.IsDisposed) { return }
+  $launcherSplash.Close()
+  $launcherSplash.Dispose()
+}
+
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $startupDirectory = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
 $startupShortcutPath = Join-Path $startupDirectory 'Stream Station Next.lnk'
@@ -146,6 +210,7 @@ function Set-NextStartupShortcut([bool]$Enabled) {
 
 $serverScript = Join-Path $projectRoot 'server.mjs'
 $nodePath = $null
+Update-LauncherSplash 12 'Buscando Node.js para el host local…'
 $systemNode = Get-Command node.exe -ErrorAction SilentlyContinue
 if ($systemNode) {
   try {
@@ -164,6 +229,7 @@ if (-not $nodePath) {
   $portableNode = Join-Path $runtimeDirectory 'node.exe'
   if (-not (Test-Path -LiteralPath $portableNode -PathType Leaf)) {
     try {
+      Update-LauncherSplash 14 'Preparando el runtime de Node.js…'
       $null = New-Item -ItemType Directory -Path $runtimeRoot -Force
       $temporaryDirectory = Join-Path $runtimeRoot ('.download-' + [Guid]::NewGuid().ToString('N'))
       $null = New-Item -ItemType Directory -Path $temporaryDirectory -Force
@@ -171,6 +237,7 @@ if (-not $nodePath) {
       $archiveUrl = "https://nodejs.org/dist/$nodeVersion/$nodeArchiveName"
       $checksumsUrl = "https://nodejs.org/dist/$nodeVersion/SHASUMS256.txt"
 
+      Close-LauncherSplash
       [System.Windows.Forms.MessageBox]::Show('Preparando Stream Station Next: se descargará una copia portátil de Node.js 24 LTS (aprox. 38 MB). No se instalará en Windows.', 'Stream Station Next') | Out-Null
       Invoke-WebRequest -Uri $checksumsUrl -OutFile (Join-Path $temporaryDirectory 'SHASUMS256.txt') -UseBasicParsing
       Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath -UseBasicParsing
@@ -201,8 +268,10 @@ if (-not $nodePath) {
   }
   $nodePath = $portableNode
 }
+Write-LauncherLog "Runtime Node resuelto en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms; ruta=$nodePath"
 
 $shutdownToken = [Guid]::NewGuid().ToString('N')
+Update-LauncherSplash 25 'Comprobando la conexión con el SS-550…'
 $stopHostOnExit = $false
 $serverUrl = "http://127.0.0.1:$Port"
 $validDeviceStates = @('connected', 'starting', 'reconnecting', 'error', 'disconnected')
@@ -227,6 +296,7 @@ function Test-LocalPortAvailable([int]$CandidatePort) {
   }
 }
 function Stop-VerifiedNextHost([string]$Url, [int]$CandidatePort) {
+  Update-LauncherSplash 30 'Reiniciando el host local…'
   Write-LauncherLog "Se encontró un host Next sin propietario de bandeja; reiniciando para cargar esta versión. URL=$Url"
   try {
     $headers = @{ Origin = $Url }
@@ -275,6 +345,7 @@ if ($ready) {
 }
 
 if (-not $ready) {
+  Update-LauncherSplash 38 'Iniciando el servidor local…'
   $firstPort = $Port
   $lastStartupError = ''
   $startedServer = $false
@@ -330,10 +401,12 @@ if (-not $ready) {
     $serverStderr = $serverProcess.StandardError.ReadToEndAsync()
     $deadline = [DateTime]::UtcNow.AddSeconds(12)
     while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
+      [System.Windows.Forms.Application]::DoEvents()
       if ($serverProcess.HasExited) { break }
       try {
         $startupStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
         $ready = Test-NextServerStatus $startupStatus
+        if ($ready) { Update-LauncherSplash 70 'Servidor local listo.' }
         if (-not $ready) { Start-Sleep -Milliseconds 250 }
       } catch {
         Start-Sleep -Milliseconds 250
@@ -377,12 +450,15 @@ if (-not $ready) {
     $logContents = "Fecha: $([DateTime]::Now.ToString('s'))`r`n$lastStartupError"
     [System.IO.File]::WriteAllText($logPath, $logContents, [System.Text.Encoding]::UTF8)
     $message = "No se pudo iniciar el servidor local.`r`nRegistro: $logPath`r`n`r`n$lastStartupError"
+    Close-LauncherSplash
     [System.Windows.Forms.MessageBox]::Show($message, 'Stream Station Next') | Out-Null
     exit 1
   }
   if ($ready -and -not $startedServer) { $ownsServer = $false }
 }
 Write-LauncherLog "Servidor preparado en $serverUrl; propio=$ownsServer; Node=$nodePath"
+Write-LauncherLog "Servidor disponible en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms desde el inicio del launcher."
+Update-LauncherSplash 76 'Conectando con el SS-550…'
 try {
   $connectHeaders = @{ Origin = $serverUrl }
   $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
@@ -612,11 +688,24 @@ $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
 $null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
+Update-LauncherSplash 88 'Abriendo Stream Station Next…'
+Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
+$windowDeadline = [DateTime]::UtcNow.AddSeconds(18)
+while ([DateTime]::UtcNow -lt $windowDeadline) {
+  [System.Windows.Forms.Application]::DoEvents()
+  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
+  Start-Sleep -Milliseconds 100
+}
+Update-LauncherSplash 100 'Listo'
+Close-LauncherSplash
+[void][StreamStationNext.WindowController]::ActivateExistingNextWindow()
+Write-LauncherLog "Ventana abierta; tiempo hasta inicio visible=$([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 
 try {
   [System.Windows.Forms.Application]::Run()
 } finally {
+  Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
   if ($stopHostOnExit) {
