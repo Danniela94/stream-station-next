@@ -82,8 +82,7 @@
     { "id": "media.stop", "name": { "es": "Detener reproducción", "en": "Stop playback" }, "category": { "es": "Multimedia", "en": "Media" }, "icon": "■", "kind": "media", "config": {} },
     { "id": "media.volumeUp", "name": { "es": "Subir volumen", "en": "Volume up" }, "category": { "es": "Multimedia", "en": "Media" }, "icon": "◖+", "kind": "media", "config": {} },
     { "id": "media.volumeDown", "name": { "es": "Bajar volumen", "en": "Volume down" }, "category": { "es": "Multimedia", "en": "Media" }, "icon": "◖−", "kind": "media", "config": {} },
-    { "id": "profile.previousPage", "name": { "es": "Página anterior", "en": "Previous page" }, "category": { "es": "Navegación", "en": "Navigation" }, "icon": "◀", "kind": "page-navigation", "config": { "direction": "previous" } },
-    { "id": "profile.nextPage", "name": { "es": "Página siguiente", "en": "Next page" }, "category": { "es": "Navegación", "en": "Navigation" }, "icon": "▶", "kind": "page-navigation", "config": { "direction": "next" } },
+    { "id": "profile.gotoPage", "name": { "es": "Ir a página", "en": "Go to page" }, "category": { "es": "Navegación", "en": "Navigation" }, "icon": "↗", "kind": "page-navigation", "config": { "pageIndex": 0 }, "configSchema": [{ "key": "pageIndex", "type": "profile-page", "label": { "es": "Página de destino", "en": "Destination page" } }] },
     { "id": "multi.action", "name": { "es": "Acción múltiple", "en": "Multi action" }, "category": { "es": "Perfil", "en": "Profile" }, "icon": "⠿", "kind": "multi", "config": { "steps": [] } },
     { "id": "legacy.action", "name": { "es": "Acción importada", "en": "Imported action" }, "category": { "es": "Compatibilidad", "en": "Compatibility" }, "icon": "↺", "kind": "legacy", "config": {} }
   ]

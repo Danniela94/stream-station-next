@@ -375,6 +375,11 @@ function sendJson(response, status, value) {
   response.end(body);
 }
 
+function isLoopbackRequest(request) {
+  const address = request.socket?.remoteAddress;
+  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+}
+
 function broadcastDeviceEvent(event) {
   const payload = `data: ${JSON.stringify(event)}\n\n`;
   for (const client of deviceEventClients) {
@@ -603,6 +608,13 @@ function stopDeviceHost() {
 async function executePhysicalAction(physicalKey) {
   const button = deviceProfileSnapshot.buttons[physicalKey - 1];
   const actionId = button?.actionId;
+  if (actionId === 'profile.gotoPage') {
+    const targetPage = Number(button?.config?.pageIndex);
+    if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < 10) {
+      broadcastDeviceEvent({ event: 'page-navigation', physicalKey, targetPage });
+    }
+    return;
+  }
   if (actionId === 'profile.nextPage' || actionId === 'profile.previousPage') {
     broadcastDeviceEvent({ event: 'page-navigation', physicalKey, direction: actionId === 'profile.previousPage' ? 'previous' : 'next' });
     return;
@@ -890,8 +902,7 @@ async function requestDesktopTarget(request, response) {
 }
 
 async function pollDesktopTargetPicker(request, response) {
-  if (request.headers['x-stream-station-shutdown'] !== process.env.STREAM_STATION_SHUTDOWN_TOKEN
-    || !process.env.STREAM_STATION_SHUTDOWN_TOKEN) {
+  if (!isLoopbackRequest(request)) {
     sendJson(response, 403, { error: 'picker_not_authorized' });
     return;
   }
@@ -904,8 +915,7 @@ async function pollDesktopTargetPicker(request, response) {
 }
 
 async function completeDesktopTargetPicker(request, response) {
-  if (request.headers['x-stream-station-shutdown'] !== process.env.STREAM_STATION_SHUTDOWN_TOKEN
-    || !process.env.STREAM_STATION_SHUTDOWN_TOKEN) {
+  if (!isLoopbackRequest(request)) {
     sendJson(response, 403, { error: 'picker_not_authorized' });
     return;
   }
@@ -1034,7 +1044,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'profile.gotoPage', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
