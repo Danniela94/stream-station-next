@@ -112,6 +112,12 @@ namespace StreamStationNext.Device {
             return new Win32Exception(Marshal.GetLastWin32Error(), operation);
         }
 
+        private static void ResetOutputDevice() {
+            if (OutputDevice == null) return;
+            OutputDevice.Dispose();
+            OutputDevice = null;
+        }
+
         private static SafeFileHandle FindDevice(out HidCaps selectedCaps) {
             selectedCaps = new HidCaps();
             int interfaces = 0;
@@ -210,8 +216,15 @@ namespace StreamStationNext.Device {
                 Buffer.BlockCopy(reports, offset, report, 0, OutputReportBytes);
                 if (report[0] != 0) throw new InvalidOperationException("El ID del informe HID de salida no es 0.");
                 uint written;
-                if (!WriteFile(OutputDevice, report, (uint)report.Length, out written, IntPtr.Zero)) throw LastError("Falló WriteFile al enviar el informe HID.");
-                if (written != (uint)report.Length) throw new IOException("WriteFile envió un informe HID incompleto.");
+                if (!WriteFile(OutputDevice, report, (uint)report.Length, out written, IntPtr.Zero)) {
+                    Exception error = LastError("Falló WriteFile al enviar el informe HID.");
+                    ResetOutputDevice();
+                    throw error;
+                }
+                if (written != (uint)report.Length) {
+                    ResetOutputDevice();
+                    throw new IOException("WriteFile envió un informe HID incompleto.");
+                }
             }
             Emit("{\"event\":\"writeResult\",\"id\":\"" + id + "\",\"ok\":true}");
         }

@@ -415,7 +415,11 @@ function publishHostLine(line) {
       clearTimeout(pending.timeout);
       pendingDeviceWrites.delete(String(event.id));
       if (event.ok) pending.resolve();
-      else pending.reject(new Error(event.message || 'hid_write_failed'));
+      else {
+        const message = event.message || 'hid_write_failed';
+        pending.reject(new Error(message));
+        recycleDeviceHost('hid_write_failed', `Falló una escritura HID (${message}); reiniciando el lector.`);
+      }
     }
     return;
   }
@@ -545,7 +549,7 @@ function scheduleDeviceReconnect() {
   deviceReconnectTimer.unref?.();
 }
 
-function recycleDeviceHostAfterTimeout(errorCode, message) {
+function recycleDeviceHost(errorCode, message) {
   if (!deviceReconnectRequested || !deviceHostProcess) return;
   const child = deviceHostProcess;
   deviceHostLastError = message;
@@ -565,7 +569,7 @@ function writeDeviceReports(reports) {
     const timeout = setTimeout(() => {
       pendingDeviceWrites.delete(id);
       reject(new Error('hid_write_timeout'));
-      recycleDeviceHostAfterTimeout('hid_write_timeout', 'La escritura HID excedió el tiempo límite; reiniciando el lector.');
+      recycleDeviceHost('hid_write_timeout', 'La escritura HID excedió el tiempo límite; reiniciando el lector.');
     }, Math.max(15000, Math.min(120000, reports.length * 10)));
     pendingDeviceWrites.set(id, { resolve, reject, timeout });
     deviceHostProcess.stdin.write(`writeBatch:${id}:${packedReports.toString('base64')}\r\n`, (error) => {
@@ -589,7 +593,7 @@ function runDeviceHostAction(kind, payload) {
     const timeout = setTimeout(() => {
       pendingDeviceActions.delete(id);
       reject(new Error('action_timeout'));
-      recycleDeviceHostAfterTimeout('action_timeout', 'La acción HID excedió el tiempo límite; reiniciando el lector.');
+      recycleDeviceHost('action_timeout', 'La acción HID excedió el tiempo límite; reiniciando el lector.');
     }, 5000);
     pendingDeviceActions.set(id, { resolve, reject, timeout });
     deviceHostProcess.stdin.write(`action:${id}:${kind}:${encoded}\r\n`, (error) => {
