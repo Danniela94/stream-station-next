@@ -140,6 +140,7 @@ const state = {
   hidReports: [],
   physicalKeysDown: new Set(),
   physicalImageCache: new Map(),
+  keyImageRenderCache: new WeakMap(),
   deviceOutputBusy: false,
   deviceStatusBusy: false,
   pageImagesPending: false,
@@ -156,6 +157,8 @@ const state = {
   tileDeletionBound: false
 };
 let saveRevision = 0;
+const keyFaceAssetIds = new WeakMap();
+let nextKeyFaceAssetId = 0;
 let persistenceTimer = null;
 let persistenceBusy = false;
 let persistenceWaiters = [];
@@ -1514,9 +1517,16 @@ async function prepareKeyImageBatch(entries) {
   const worker = async () => {
     while (nextIndex < entries.length) {
       const index = nextIndex++;
-      const { physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1 } = entries[index];
+      const { physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1, cachePage } = entries[index];
       try {
+        const reusable = keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, tileAnchor, cachePage });
+        const cached = reusable?.images.get(physicalKey);
+        if (cached?.signature === reusable.signature) {
+          images[index] = cached.image;
+          continue;
+        }
         images[index] = await prepareKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
+        if (reusable) reusable.images.set(physicalKey, { signature: reusable.signature, image: images[index] });
       } catch (error) {
         throw Object.assign(new Error(error?.message || 'image_prepare_failed'), { failedKey: physicalKey, cause: error });
       }
@@ -1526,6 +1536,39 @@ async function prepareKeyImageBatch(entries) {
   const failure = results.find((result) => result.status === 'rejected');
   if (failure) throw failure.reason;
   return images;
+}
+
+function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, tileAnchor, cachePage }) {
+  if (!cachePage || ['system.metric', 'system.clock'].includes(button?.actionId)) return null;
+  const ref = typeof button?.imageRef === 'string' ? button.imageRef.toLowerCase() : '';
+  const asset = ref ? profileAssets?.[ref] : null;
+  let assetId = 0;
+  if (asset && typeof asset === 'object') {
+    assetId = keyFaceAssetIds.get(asset) || 0;
+    if (!assetId) {
+      assetId = ++nextKeyFaceAssetId;
+      keyFaceAssetIds.set(asset, assetId);
+    }
+  }
+  const action = definition(button?.actionId);
+  const signature = JSON.stringify([
+    state.lang,
+    physicalKey,
+    tileAnchor,
+    blank,
+    buttonDeckText(button),
+    button?.icon || '',
+    button?.textSize || 22,
+    buttonSize(button),
+    assetId,
+    action?.icon
+  ]);
+  let images = state.keyImageRenderCache.get(cachePage);
+  if (!images) {
+    images = new Map();
+    state.keyImageRenderCache.set(cachePage, images);
+  }
+  return { images, signature };
 }
 
 async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly = false } = {}) {
@@ -1563,7 +1606,7 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   const entries = Array.from({ length: 15 }, (_, index) => {
     const resolved = buttonAnchorAt(currentPage(), index);
     const button = resolved?.button || null;
-    return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, assets, blank: !button };
+    return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, assets, blank: !button, cachePage: currentPage() };
   });
   const page = currentPage();
   const pageName = page.name || String(state.profile.activePage + 1);
@@ -1575,7 +1618,7 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   let failedKey = entries[0].physicalKey;
   try {
     const result = await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
-      button, physicalKey, tileAnchor, profileAssets, blank,
+      button, physicalKey, tileAnchor, profileAssets, blank, cachePage: page,
     })), { clearBeforeSync, changedOnly: !confirmBeforeSend && !clearBeforeSync });
     sent = result.sent;
     if (confirmBeforeSend || sent > 0 || clearBeforeSync) showToast(t('pageImagesSent', { count: String(sent) }));
