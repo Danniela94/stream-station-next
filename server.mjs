@@ -13,6 +13,7 @@ import {
   createSs550WindowsHidWakeDisplayCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
+import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
@@ -70,8 +71,8 @@ const physicalKeysDown = new Set();
 const physicalActionsInFlight = new Set();
 const lastPhysicalActionAt = new Map();
 const physicalActionRepeatGuardMs = 300;
-const openActionRequests = new Map();
 const openActionRepeatGuardMs = 1000;
+const runOpenActionOnce = createOpenActionDeduplicator(openActionRepeatGuardMs);
 const pendingDeviceWrites = new Map();
 const pendingDeviceActions = new Map();
 let deviceHostProcess = null;
@@ -660,7 +661,7 @@ async function executePhysicalAction(physicalKey) {
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
     if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
-      if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config);
+      if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, runConfiguredAction);
       else await runConfiguredAction(actionId, config);
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
     } catch (error) {
@@ -911,7 +912,7 @@ async function executeAction(request, response) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
-    if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config);
+    if (containsOpenTarget(actionId, config)) await runOpenActionOnce(actionId, config, runConfiguredAction);
     else await runConfiguredAction(actionId, config);
     sendJson(response, 200, { ok: true });
   } catch (error) {
@@ -919,36 +920,6 @@ async function executeAction(request, response) {
     const status = validationErrors.has(error?.message) ? 422 : 500;
     sendJson(response, status, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : status === 422 ? error.message : 'launch_failed', detail: error?.code || '' });
   }
-}
-
-function containsOpenTarget(actionId, config) {
-  return actionId === 'system.open'
-    || (actionId === 'multi.action' && Array.isArray(config?.steps)
-      && config.steps.some((step) => step?.actionId === 'system.open'));
-}
-
-async function runOpenActionOnce(actionId, config) {
-  const key = JSON.stringify([actionId, config]);
-  const now = Date.now();
-  const existing = openActionRequests.get(key);
-  if (existing && (existing.running || now - existing.startedAt < openActionRepeatGuardMs)) {
-    await existing.promise;
-    return;
-  }
-
-  const entry = { startedAt: now, running: true, promise: null };
-  entry.promise = runConfiguredAction(actionId, config);
-  openActionRequests.set(key, entry);
-  const scheduleCleanup = () => {
-    entry.running = false;
-    const remaining = Math.max(0, openActionRepeatGuardMs - (Date.now() - entry.startedAt));
-    const cleanup = setTimeout(() => {
-      if (openActionRequests.get(key) === entry) openActionRequests.delete(key);
-    }, remaining);
-    cleanup.unref?.();
-  };
-  entry.promise.then(scheduleCleanup, scheduleCleanup);
-  await entry.promise;
 }
 
 async function requestDesktopTarget(request, response) {
