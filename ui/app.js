@@ -147,7 +147,9 @@ const state = {
   lastClockImageMinute: '',
   metricImageTimer: null,
   lastMetricImageAt: 0,
-  metricRefreshBusy: false,
+  metricsFetchBusy: false,
+  metricImagesBusy: false,
+  metricImagesPending: false,
   tileDeletionBound: false
 };
 let persistenceQueue = Promise.resolve();
@@ -352,8 +354,8 @@ function refreshClockTiles() {
 }
 
 async function refreshSystemMetrics() {
-  if (!pageHasMetricTiles() || state.metricRefreshBusy) return;
-  state.metricRefreshBusy = true;
+  if (!pageHasMetricTiles() || state.metricsFetchBusy) return;
+  state.metricsFetchBusy = true;
   try {
     const response = await fetch('/api/system/stats', { cache: 'no-store' });
     if (!response.ok) return;
@@ -362,7 +364,7 @@ async function refreshSystemMetrics() {
     renderGrid();
     if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
   } catch { /* Keep the last available sample while the host is unavailable. */ }
-  finally { state.metricRefreshBusy = false; }
+  finally { state.metricsFetchBusy = false; }
 }
 
 function scheduleMetricImages() {
@@ -376,7 +378,11 @@ function scheduleMetricImages() {
 
 async function sendMetricKeyImages() {
   const page = currentPage();
-  if (!state.autoApplyPageImages || !state.hidDevice?.native || state.deviceOutputBusy) return;
+  if (!state.autoApplyPageImages || !state.hidDevice?.native) return;
+  if (state.deviceOutputBusy || state.metricImagesBusy) {
+    state.metricImagesPending = true;
+    return;
+  }
   const physical = [];
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
@@ -384,12 +390,15 @@ async function sendMetricKeyImages() {
     for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, anchor, button: { ...button } });
   }
   if (!physical.length) return;
-  state.metricRefreshBusy = true;
+  state.metricImagesBusy = true;
   try {
     for (const { key, anchor, button } of physical) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, false, anchor);
     state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
-  finally { state.metricRefreshBusy = false; }
+  finally {
+    state.metricImagesBusy = false;
+    flushPendingMetricImages();
+  }
 }
 
 function updateMetricPolling() {
@@ -1083,6 +1092,14 @@ function updateDeviceOutputButtons() {
   if (brightnessInput) brightnessInput.disabled = !connected || state.deviceOutputBusy;
   if (brightnessButton) brightnessButton.disabled = !connected || state.deviceOutputBusy;
   if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
+  flushPendingMetricImages();
+}
+
+function flushPendingMetricImages() {
+  if (!state.metricImagesPending || state.deviceOutputBusy || state.metricImagesBusy
+    || !state.autoApplyPageImages || !state.hidDevice?.native) return;
+  state.metricImagesPending = false;
+  scheduleMetricImages();
 }
 
 async function postDeviceCommand(path, payload) {
