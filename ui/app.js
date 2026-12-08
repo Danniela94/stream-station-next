@@ -865,6 +865,7 @@ function queueStoredProfiles(value) {
 
 async function persistProfiles(value) {
   let serialized = '';
+  let browserSnapshot = value;
   try {
     const appState = {
       version: 1,
@@ -875,6 +876,7 @@ async function persistProfiles(value) {
         autoApplyPageImages: state.autoApplyPageImages
       }
     };
+    browserSnapshot = { ...value, preferences: appState.preferences };
     serialized = JSON.stringify(appState);
     const response = await fetch('/api/app-state', {
       method: 'POST',
@@ -882,19 +884,22 @@ async function persistProfiles(value) {
       body: serialized
     });
     if (!response.ok) throw new Error('Could not persist app state on this PC');
+    const result = await response.json().catch(() => ({}));
+    browserSnapshot = { ...browserSnapshot, ...(typeof result.revision === 'string' ? { revision: result.revision } : {}) };
     if (serialized.length <= localStorageProfileLimit) {
       try {
         localStorage.setItem(STORAGE_KEY, serialized);
+        void queueStoredProfiles(browserSnapshot).catch(() => {});
         return;
       } catch { /* Use IndexedDB when the local-storage quota is exhausted. */ }
     }
-    await queueStoredProfiles(value).catch(() => {});
+    await queueStoredProfiles(browserSnapshot).catch(() => {});
     return;
   } catch {
     // Keep the browser database as a fallback for older hosts or restricted PCs.
   }
   try {
-    await queueStoredProfiles(value);
+    await queueStoredProfiles(browserSnapshot);
     return;
   } catch (databaseError) {
     try {
@@ -906,26 +911,64 @@ async function persistProfiles(value) {
   }
 }
 
+function hasValidProfileCollection(saved) {
+  return Array.isArray(saved?.profiles) && saved.profiles.length > 0
+    && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile'
+      && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10);
+}
+
+function applyProfileSnapshot(saved) {
+  state.profiles = saved.profiles;
+  state.profiles.forEach(normalizeProfileButtonSizes);
+  state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
+  state.profile = state.profiles[state.activeProfileIndex];
+  const preferences = saved.preferences;
+  if (preferences?.language === 'es' || preferences?.language === 'en') state.lang = preferences.language;
+  if (typeof preferences?.physicalActionsEnabled === 'boolean') state.physicalActionsEnabled = preferences.physicalActionsEnabled;
+  if (typeof preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = preferences.autoApplyPageImages;
+}
+
 async function hydrateProfiles() {
+  let browserSaved = null;
+  try { browserSaved = await readStoredProfiles(); } catch { /* Fall through to the host and browser fallback. */ }
+  const browserCacheValid = hasValidProfileCollection(browserSaved);
   let hostStoreAvailable = false;
+  if (browserCacheValid && typeof browserSaved.revision === 'string' && browserSaved.preferences) {
+    try {
+      const revisionResponse = await fetch('/api/app-state/revision', { cache: 'no-store' });
+      if (revisionResponse.ok) {
+        hostStoreAvailable = true;
+        const { revision } = await revisionResponse.json();
+        if (revision && revision === browserSaved.revision) {
+          applyProfileSnapshot(browserSaved);
+          try {
+            localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, ...browserSaved.preferences }));
+          } catch { /* The IndexedDB snapshot remains available. */ }
+          return;
+        }
+      }
+    } catch { /* A full host read or the browser backup will recover the state. */ }
+  }
   try {
     const response = await fetch('/api/app-state', { cache: 'no-store' });
     if (!response.ok) throw new Error('Host app-state endpoint unavailable');
     hostStoreAvailable = true;
-    const { state: saved, recovered = false } = await response.json();
-    if (saved?.version === 1 && Array.isArray(saved.profiles) && saved.profiles.length
-      && saved.profiles.every((profile) => profile?.format === 'org.streamstation.next.profile' && Array.isArray(profile.pages) && profile.pages.length >= 1 && profile.pages.length <= 10)) {
-      state.profiles = saved.profiles;
-      state.profiles.forEach(normalizeProfileButtonSizes);
-      state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
-      state.profile = state.profiles[state.activeProfileIndex];
-      if (saved.preferences?.language === 'es' || saved.preferences?.language === 'en') state.lang = saved.preferences.language;
-      if (typeof saved.preferences?.physicalActionsEnabled === 'boolean') state.physicalActionsEnabled = saved.preferences.physicalActionsEnabled;
-      if (typeof saved.preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = saved.preferences.autoApplyPageImages;
+    const { state: saved, recovered = false, revision } = await response.json();
+    if (saved?.version === 1 && hasValidProfileCollection(saved)) {
+      applyProfileSnapshot(saved);
       try {
         localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages }));
       } catch { /* Host storage is authoritative. */ }
-      void queueStoredProfiles({ profiles: state.profiles, activeProfileIndex: state.activeProfileIndex }).catch(() => {});
+      void queueStoredProfiles({
+        profiles: state.profiles,
+        activeProfileIndex: state.activeProfileIndex,
+        preferences: saved.preferences || {
+          language: state.lang,
+          physicalActionsEnabled: state.physicalActionsEnabled,
+          autoApplyPageImages: state.autoApplyPageImages
+        },
+        ...(typeof revision === 'string' ? { revision } : {})
+      }).catch(() => {});
       if (recovered) showToast(t('stateRecovered'));
       return;
     }
@@ -933,21 +976,18 @@ async function hydrateProfiles() {
     // Fall back to browser storage if this is an older host or local storage is unavailable.
   }
   try {
-    const saved = await readStoredProfiles();
-    if (Array.isArray(saved?.profiles) && saved.profiles.length && saved.profiles.every((profile) => profile?.pages?.length >= 1 && profile.pages.length <= 10)) {
-      state.profiles = saved.profiles;
-      state.profiles.forEach(normalizeProfileButtonSizes);
-      state.activeProfileIndex = Math.min(Math.max(0, Number(saved.activeProfileIndex) || 0), saved.profiles.length - 1);
-      state.profile = state.profiles[state.activeProfileIndex];
-      if (hostStoreAvailable) await saveProfile();
-      return;
-    }
+    browserSaved ||= await readStoredProfiles();
   } catch {
     // Continue to the synchronous browser fallback only after the host and IndexedDB fail.
   }
-  const browserSaved = readProfiles();
-  state.profiles = browserSaved.profiles;
-  state.activeProfileIndex = browserSaved.activeProfileIndex;
+  if (hasValidProfileCollection(browserSaved)) {
+    applyProfileSnapshot(browserSaved);
+    if (hostStoreAvailable) await saveProfile();
+    return;
+  }
+  const browserFallback = readProfiles();
+  state.profiles = browserFallback.profiles;
+  state.activeProfileIndex = browserFallback.activeProfileIndex;
   state.profile = state.profiles[state.activeProfileIndex];
   if (hostStoreAvailable) await saveProfile().catch(() => {});
 }

@@ -976,19 +976,41 @@ function isValidAppState(value) {
 }
 
 async function readAppStateFile(file) {
-  const info = await stat(file);
-  if (!info.isFile() || info.size > maxAppStateBytes) throw new Error('stored_state_too_large');
-  const state = JSON.parse(await readFile(file, 'utf8'));
+  const info = await stat(file, { bigint: true });
+  if (!info.isFile() || info.size > BigInt(maxAppStateBytes)) throw new Error('stored_state_too_large');
+  const revision = `${info.size.toString(16)}-${info.mtimeNs.toString(16)}`;
+  const serialized = await readFile(file, 'utf8');
+  const current = await stat(file, { bigint: true });
+  if (`${current.size.toString(16)}-${current.mtimeNs.toString(16)}` !== revision) throw new Error('stored_state_changed');
+  const state = JSON.parse(serialized);
   if (!isValidAppState(state)) throw new Error('stored_state_invalid');
-  return state;
+  return { state, revision };
+}
+
+async function getAppStateRevision(file = appStateFile) {
+  const info = await stat(file, { bigint: true });
+  if (!info.isFile() || info.size > BigInt(maxAppStateBytes)) throw new Error('stored_state_too_large');
+  return `${info.size.toString(16)}-${info.mtimeNs.toString(16)}`;
+}
+
+async function readCurrentAppStateRevision() {
+  try { return await getAppStateRevision(appStateFile); }
+  catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    try { return await getAppStateRevision(appStateBackupFile); }
+    catch (backupError) {
+      if (backupError?.code === 'ENOENT') return null;
+      throw backupError;
+    }
+  }
 }
 
 async function readAppState() {
   try {
-    return { state: await readAppStateFile(appStateFile), recovered: false };
+    return { ...(await readAppStateFile(appStateFile)), recovered: false };
   } catch (primaryError) {
     try {
-      return { state: await readAppStateFile(appStateBackupFile), recovered: true };
+      return { ...(await readAppStateFile(appStateBackupFile)), recovered: true };
     } catch (backupError) {
       if (primaryError?.code === 'ENOENT' && backupError?.code === 'ENOENT') return { state: null, recovered: false };
       throw primaryError?.code === 'ENOENT' ? backupError : primaryError;
@@ -1013,6 +1035,7 @@ async function writeAppState(state) {
       await unlink(backupTemporaryFile).catch(() => {});
     }
     await rename(temporaryFile, appStateFile);
+    return await getAppStateRevision(appStateFile);
   } catch (error) {
     await unlink(temporaryFile).catch(() => {});
     await unlink(backupTemporaryFile).catch(() => {});
@@ -1031,8 +1054,8 @@ async function updateAppState(request, response) {
   }
   try {
     const state = await readJsonRequest(request, maxAppStateBytes);
-    await writeAppState(state);
-    sendJson(response, 200, { ok: true });
+    const revision = await writeAppState(state);
+    sendJson(response, 200, { ok: true, revision });
   } catch (error) {
     const status = error.message === 'request_too_large' || error.message === 'app_state_too_large' ? 413
       : error.message === 'invalid_app_state' || error instanceof SyntaxError ? 400 : 500;
@@ -1329,6 +1352,18 @@ const server = http.createServer(async (request, response) => {
       sendJson(response, 200, await readAppState());
     } catch (error) {
       sendJson(response, 500, { error: error.message || 'app_state_read_failed' });
+    }
+    return;
+  }
+  if (request.method === 'GET' && pathname === '/api/app-state/revision') {
+    if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    try {
+      sendJson(response, 200, { revision: await readCurrentAppStateRevision() });
+    } catch (error) {
+      sendJson(response, 500, { error: error.message || 'app_state_revision_unavailable' });
     }
     return;
   }
