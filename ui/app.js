@@ -9,6 +9,7 @@ const PREF_KEY = 'stream-station-next.preferences.v1';
 const FAVORITES_KEY = 'stream-station-next.favorite-actions.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
+const weatherRefreshIntervalMs = 15 * 60_000;
 const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, command: 20000, action: 185000, image: 20000, imageBatch: 240000, targetPicker: 610000 };
 
 const words = {
@@ -525,7 +526,7 @@ async function refreshWeatherTiles() {
     const city = String(button.config?.city || '').trim();
     if (!city || state.weatherBusy.has(city)) return;
     const cached = state.weather.get(city);
-    if (cached && Date.now() - cached.fetchedAt < 15 * 60_000) return;
+    if (cached && Date.now() - cached.fetchedAt < weatherRefreshIntervalMs) return;
     state.weatherBusy.add(city);
     try {
       const geocodeUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
@@ -694,7 +695,7 @@ function updateMetricPolling() {
   }
   if (pageWeatherTiles().length) {
     void refreshWeatherTiles();
-    state.weatherPollTimer = setInterval(() => { void refreshWeatherTiles(); }, 5 * 60_000);
+    state.weatherPollTimer = setInterval(() => { void refreshWeatherTiles(); }, weatherRefreshIntervalMs);
   }
 }
 
