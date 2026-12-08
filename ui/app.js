@@ -7,7 +7,7 @@ const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
-const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, image: 20000, imageBatch: 240000 };
+const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, command: 20000, action: 185000, image: 20000, imageBatch: 240000, targetPicker: 610000 };
 
 const words = {
   es: {
@@ -1373,12 +1373,11 @@ function flushPendingMetricImages() {
 }
 
 async function postDeviceCommand(path, payload) {
-  const response = await fetch(path, {
+  const { response, data: result } = await requestJsonWithTimeout(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
-  });
-  const result = await response.json();
+  }, localRequestTimeouts.command);
   if (!response.ok) throw new Error(result.error || 'device_command_failed');
   return result;
 }
@@ -2629,12 +2628,11 @@ function appendLegacyDetails(container, button) {
 
 async function executeConfiguredAction(button) {
   try {
-    const response = await fetch('/api/execute-action', {
+    const { response, data: result } = await requestJsonWithTimeout('/api/execute-action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actionId: button.actionId, config: button.config || {} })
-    });
-    const result = await response.json();
+    }, localRequestTimeouts.action);
     if (!response.ok) {
       const messages = {
         action_not_supported: 'actionNotSupported',
@@ -2659,8 +2657,7 @@ async function chooseApplicationTarget(button, control) {
   if (button.disabled) return;
   button.disabled = true;
   try {
-    const response = await fetch('/api/desktop/pick-target', { method: 'POST' });
-    const result = await response.json();
+    const { response, data: result } = await requestJsonWithTimeout('/api/desktop/pick-target', { method: 'POST' }, localRequestTimeouts.targetPicker);
     if (!response.ok) throw new Error(result.error || 'picker_failed');
     if (!result.cancelled && typeof result.target === 'string' && result.target) {
       control.value = result.target;
