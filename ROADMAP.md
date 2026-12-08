@@ -2,6 +2,8 @@
 
 ## Interfaz moderna
 
+- Cada tile admite un color de texto configurable desde «Diseño del tile». El ajuste se conserva en el perfil y se aplica a la vista previa y al render físico del SS-550; los valores de rendimiento, reloj y clima mantienen sus colores de acento mientras no se elija un color personalizado.
+
 - Se rediseñó la distribución con el perfil y conexión en el lateral izquierdo, la cuadrícula del SS-550 en el centro y un inspector lateral con pestañas para acciones y propiedades. El diagnóstico queda plegado para dar prioridad al deck. La interfaz adapta el inspector debajo del deck en ventanas estrechas.
 - Se añadieron cuatro paletas (Nebula, Cyber, Sakura y Matrix) y colores personalizados para fondo, panel y acento. La selección se conserva en las preferencias del host, el respaldo local y la exportación del perfil; se puede importar con el perfil.
 - Las acciones secuenciales ahora se representan como bloques numerados conectados en el editor. Conservan el esquema de configuración existente para mantener compatibles los perfiles.
