@@ -258,12 +258,6 @@ button{
   color:#b9c0ca}
 .quiet-button:hover{
   border-color:#596474}
-.output-actions{
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  align-items:center}
 .quiet-button:disabled{
   opacity:.45;
   cursor:not-allowed}
