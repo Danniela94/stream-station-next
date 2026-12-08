@@ -609,7 +609,7 @@ function handleNativeDeviceEvent(event) {
     }
     state.selectedKey = 0;
     void saveProfile();
-    renderAll();
+    renderActivePage();
     return;
   }
   if (event.event === 'connected') {
@@ -1202,7 +1202,7 @@ function renderGrid() {
       state.profile.activePage = index;
       state.selectedKey = 0;
       saveProfile();
-      renderAll();
+      renderActivePage();
     });
     const remove = document.createElement('button');
     remove.className = 'remove-page';
@@ -2193,6 +2193,12 @@ function renderAll() {
   localizePage();
   renderGrid();
   renderActions();
+  renderEditor();
+  updateMetricPolling();
+}
+
+function renderActivePage() {
+  renderGrid();
   renderEditor();
   updateMetricPolling();
 }
