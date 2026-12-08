@@ -219,6 +219,9 @@ const state = {
   deckScreenSleeping: false,
   deckScreenSaverActive: false,
   screenSaverTimer: null,
+  screenSaverFrameBusy: false,
+  screenSaverFramePending: null,
+  screenSaverGeneration: 0,
   deviceStatusBusy: false,
   pageImagesPending: false,
   nativeEventSource: null,
@@ -894,6 +897,8 @@ function handleNativeDeviceEvent(event) {
   if (event.event === 'connected') {
     const wasConnected = state.hidDevice?.native === true;
     state.deckScreenSaverActive = false;
+    state.screenSaverGeneration += 1;
+    state.screenSaverFramePending = null;
     if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
     state.screenSaverTimer = null;
     if (!wasConnected) state.physicalImageCache.clear();
@@ -924,6 +929,8 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'screensaver-start') {
     state.deckScreenSaverActive = true;
+    state.screenSaverGeneration += 1;
+    state.screenSaverFramePending = null;
     if (state.metricImageTimer) clearTimeout(state.metricImageTimer);
     state.metricImageTimer = null; state.metricImagesPending = false;
     if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
@@ -941,6 +948,8 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'screensaver-exit') {
     state.deckScreenSaverActive = false;
+    state.screenSaverGeneration += 1;
+    state.screenSaverFramePending = null;
     if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
     state.screenSaverTimer = null;
     state.physicalImageCache.clear();
@@ -2011,6 +2020,14 @@ async function sendKeyImage(physicalKey, button, profileAssets, blank = false, t
 
 async function showScreensaverFrame(frameIndex, clearFirst) {
   if (!state.deckScreenSaverActive || !state.hidDevice?.native || state.deckScreenSleeping) return;
+  if (state.screenSaverFrameBusy) {
+    // Keep only the newest requested frame so slow image encoding cannot build a queue.
+    state.screenSaverFramePending = { frameIndex, clearFirst, generation: state.screenSaverGeneration };
+    return;
+  }
+  state.screenSaverFrameBusy = true;
+  const generation = state.screenSaverGeneration;
+  try {
   const saver = currentPage()?.buttons?.find((button) => button?.actionId === 'system.screensaver');
   const refs = saver?.config?.imageRefs || [];
   const assets = state.profile.legacy?.assets || {};
@@ -2020,6 +2037,10 @@ async function showScreensaverFrame(frameIndex, clearFirst) {
     image = new Image();
     image.src = `data:${asset.mimeType};base64,${asset.data}`;
     try { await image.decode(); } catch { image = null; }
+  }
+  if (!state.deckScreenSaverActive || generation !== state.screenSaverGeneration) {
+    image?.removeAttribute('src');
+    return;
   }
   const wide = document.createElement('canvas'); wide.width = 500; wide.height = 300;
   const wideContext = wide.getContext('2d');
@@ -2039,7 +2060,7 @@ async function showScreensaverFrame(frameIndex, clearFirst) {
     entries.push({ physicalKey, jpegBase64: bytesToBase64(jpeg) });
   }
   image?.removeAttribute('src');
-  if (!state.deckScreenSaverActive) return;
+  if (!state.deckScreenSaverActive || generation !== state.screenSaverGeneration) return;
   try {
     const { response, data } = await requestJsonWithTimeout('/api/device/images', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2048,6 +2069,14 @@ async function showScreensaverFrame(frameIndex, clearFirst) {
     if (!response.ok) throw new Error(data?.error || 'screensaver_send_failed');
     entries.forEach((entry) => state.physicalImageCache.set(entry.physicalKey, entry.jpegBase64));
   } catch { /* On wake, the normal active page is restored by the next HID event. */ }
+  } finally {
+    state.screenSaverFrameBusy = false;
+    const pending = state.screenSaverFramePending;
+    state.screenSaverFramePending = null;
+    if (pending && state.deckScreenSaverActive && pending.generation === state.screenSaverGeneration) {
+      queueMicrotask(() => { void showScreensaverFrame(pending.frameIndex, pending.clearFirst); });
+    }
+  }
 }
 
 async function prepareKeyImageBatch(entries) {
