@@ -2187,10 +2187,7 @@ function renderEditor() {
     summary.className = 'editor-empty';
     summary.textContent = t('assignHint');
     editor.replaceChildren(heading, summary);
-    appendKeyTitleEditor(editor, editableButton);
-    appendKeyImageEditor(editor, editableButton);
-    appendTextSizeEditor(editor, editableButton);
-    appendButtonSizeEditor(editor, editableButton);
+    appendTileDesignEditor(editor, editableButton, true);
     return;
   }
   if (!action) {
@@ -2201,11 +2198,8 @@ function renderEditor() {
     summary.className = 'editor-empty';
     summary.textContent = `${t('legacyActionId')}: ${button.legacy?.UUID || button.actionId}`;
     editor.replaceChildren(heading, summary);
-    appendKeyTitleEditor(editor, button);
-    appendKeyImageEditor(editor, button);
-    appendTextSizeEditor(editor, button);
-    appendButtonSizeEditor(editor, button);
     appendLegacyDetails(editor, button);
+    appendTileDesignEditor(editor, button, true);
     return;
   }
   const actions = document.createElement('div');
@@ -2240,10 +2234,6 @@ function renderEditor() {
   heading.className = 'editor-title';
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
   editor.append(heading, actions);
-  appendKeyTitleEditor(editor, button);
-  appendKeyImageEditor(editor, button);
-  appendTextSizeEditor(editor, button);
-  appendButtonSizeEditor(editor, button);
   if (button.actionId === 'system.screensaver') appendScreensaverEditor(editor, button);
   if (action.configSchema.length) {
     const section = document.createElement('div');
@@ -2378,6 +2368,24 @@ function renderEditor() {
   if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);
   if (button.actionId === 'system.switch') appendSwitchActionEditor(editor, button);
   appendLegacyDetails(editor, button);
+  appendTileDesignEditor(editor, button, false);
+}
+
+function appendTileDesignEditor(container, button, open = false) {
+  const details = document.createElement('details');
+  details.className = 'tile-design-details';
+  details.open = open;
+  const summary = document.createElement('summary');
+  summary.textContent = state.lang === 'es' ? 'Diseño del tile' : 'Tile design';
+  details.append(summary);
+  const controls = document.createElement('div');
+  controls.className = 'tile-design-controls';
+  appendKeyTitleEditor(controls, button);
+  appendKeyImageEditor(controls, button);
+  appendTextSizeEditor(controls, button);
+  appendButtonSizeEditor(controls, button);
+  details.append(controls);
+  container.append(details);
 }
 
 function appendSwitchActionEditor(container, button) {

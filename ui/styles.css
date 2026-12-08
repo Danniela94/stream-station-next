@@ -639,6 +639,16 @@ button{
   grid-column:1/-1}
 .selection-editor>.field-label{
   margin:0}
+.tile-design-details{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel2) 76%,transparent)}
+.tile-design-details>summary{display:flex;align-items:center;gap:9px;padding:11px 13px;color:var(--text);font-size:11px;font-weight:700;cursor:pointer;list-style:none}
+.tile-design-details>summary::-webkit-details-marker{display:none}
+.tile-design-details>summary::before{content:"＋";display:grid;place-items:center;width:19px;height:19px;border:1px solid var(--line);border-radius:6px;color:var(--accent);font-size:12px}
+.tile-design-details[open]>summary{border-bottom:1px solid var(--line)}
+.tile-design-details[open]>summary::before{content:"−"}
+.tile-design-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.tile-design-controls>.title-editor-row,.tile-design-controls>.key-image-editor,.tile-design-controls>.button-size-editor,.tile-design-controls>.field-label{grid-column:1/-1;min-width:0}
+.tile-design-controls .text-size-editor{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.tile-design-controls .text-size-editor input,.tile-design-controls .text-size-editor .image-hint{grid-column:1/-1}
 .button-size-editor{
   grid-column:1/-1;
   display:grid;
@@ -1210,6 +1220,7 @@ button{
   min-height:0;
   padding:13px;
   gap:10px}
+.tile-design-controls{grid-template-columns:1fr}
 .custom-theme-controls{grid-template-columns:1fr}
 .background-editor-grid{grid-template-columns:1fr}
 .background-editor-grid>.field-label{margin-top:5px}
