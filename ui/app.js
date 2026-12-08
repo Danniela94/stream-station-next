@@ -187,6 +187,13 @@ const currentPage = () => state.profile.pages[state.profile.activePage];
 const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
 const definition = (id) => state.actions.find((action) => action.id === id);
 
+function buttonDeckText(button) {
+  if (!button) return '';
+  if (button.titleCleared === true) return '';
+  if (typeof button.title === 'string' && button.title.trim()) return button.title;
+  return t('actionTitle');
+}
+
 function buttonSize(button) {
   return {
     width: Math.min(5, Math.max(1, Number.isInteger(button?.size?.width) ? button.size.width : 1)),
@@ -1023,7 +1030,7 @@ function renderGrid() {
       icon.className = 'key-icon';
       const title = document.createElement('span');
       title.className = 'key-title';
-      title.textContent = button?.title || '';
+      title.textContent = buttonDeckText(button);
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
@@ -1032,7 +1039,7 @@ function renderGrid() {
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = button.title || '';
+        tileLabel.textContent = buttonDeckText(button);
         const value = document.createElement('span');
         value.className = `metric-value${metric === 'net' ? ' metric-net-value' : ''}`;
         value.textContent = formatMetricValue(metric);
@@ -1055,7 +1062,7 @@ function renderGrid() {
         el.style.setProperty('--tile-accent', '#74b6ff');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = button.title || '';
+        tileLabel.textContent = buttonDeckText(button);
         const value = document.createElement('span');
         const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
@@ -1246,7 +1253,7 @@ async function clearDeviceKeys() {
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
-  const faceTitle = (button?.title || '').trim();
+  const faceTitle = buttonDeckText(button).trim();
   const faceTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
   const resized = tileWidth > 1 || tileHeight > 1;
@@ -1291,7 +1298,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = button.title || '';
+    const tileTitle = buttonDeckText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895';
@@ -1345,7 +1352,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = button.title || '';
+    const tileTitle = buttonDeckText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
@@ -1821,8 +1828,7 @@ function appendKeyTitleEditor(container, button) {
   const input = document.createElement('input');
   input.className = 'text-input';
   input.maxLength = 40;
-  input.value = button.title || '';
-  input.placeholder = t('actionTitle');
+  input.value = buttonDeckText(button);
   input.setAttribute('aria-label', t('actionTitle'));
   const label = document.createElement('label');
   label.className = 'field-label';
@@ -1831,6 +1837,7 @@ function appendKeyTitleEditor(container, button) {
   container.append(label);
   input.addEventListener('input', () => {
     button.title = input.value;
+    button.titleCleared = !input.value.trim();
     persistButtonAppearance(button);
   });
 }
@@ -2137,6 +2144,7 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   const previous = currentPage().buttons[keyIndex];
   currentPage().buttons[keyIndex] = {
     actionId, title: previous?.title || '', icon: previous?.icon || '', config: structuredClone(action.config || {}),
+    ...(previous?.titleCleared === true ? { titleCleared: true } : {}),
     ...(previous?.legacy ? { legacy: previous.legacy, legacyActionId: previous.actionId } : {}),
     ...(previous?.imageRef ? { imageRef: previous.imageRef } : {}),
     ...(previous?.size ? { size: previous.size } : {})
