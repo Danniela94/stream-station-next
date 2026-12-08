@@ -20,7 +20,6 @@
       "config": { "timeZone": "local", "hourFormat": true, "showDate": false, "clockStyle": "digital", "dateFormat": "short", "accentColor": "auto", "showZone": false },
       "configSchema": [
         { "key": "accentColor", "type": "select", "label": { "es": "Color del tile", "en": "Tile accent" }, "options": [{ "value": "auto", "label": { "es": "Automático", "en": "Automatic" } }, { "value": "cyan", "label": { "es": "Cian", "en": "Cyan" } }, { "value": "violet", "label": { "es": "Violeta", "en": "Violet" } }, { "value": "green", "label": { "es": "Verde", "en": "Green" } }, { "value": "amber", "label": { "es": "Ámbar", "en": "Amber" } }, { "value": "rose", "label": { "es": "Rosa", "en": "Rose" } }] },
-        { "key": "showZone", "type": "checkbox", "label": { "es": "Mostrar zona horaria", "en": "Show time zone" } },
         {
           "key": "timeZone",
           "type": "select",
@@ -87,7 +86,8 @@
             { "value": "iso", "label": { "es": "2026-12-31", "en": "2026-12-31" } },
             { "value": "weekday", "label": { "es": "Jue, 31 dic", "en": "Thu, Dec 31" } }
           ]
-        }
+        },
+        { "key": "showZone", "type": "checkbox", "label": { "es": "Mostrar zona horaria", "en": "Show time zone" } }
       ]
     },
     { "id": "media.playPause", "name": { "es": "Reproducir / pausar", "en": "Play / pause" }, "category": { "es": "Multimedia", "en": "Media" }, "icon": "▶Ⅱ", "kind": "media", "config": {} },

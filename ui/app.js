@@ -1573,7 +1573,7 @@ function renderGrid() {
         } else {
           content.append(value);
         }
-        if (button.config?.showZone === true) {
+        if (button.config?.showZone === true && displayMode === 'time') {
           const zone = document.createElement('span');
           zone.className = 'clock-zone';
           zone.textContent = parts.zone;
@@ -2018,8 +2018,9 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.fillStyle = tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = displayMode === 'date' ? `bold ${scaledFont(43)}px "Segoe UI", sans-serif` : `bold ${scaledFont(hourFormat === '12h' ? 57 : 69)}px "Segoe UI", sans-serif`;
-    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, button.config?.showZone === true ? 151 : 178, 280);
-    if (button.config?.showZone === true) {
+    const showZone = button.config?.showZone === true && displayMode === 'time';
+    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
+    if (button.config?.showZone === true && displayMode === 'time') {
       context.fillStyle = '#aab6c6';
       context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
       context.fillText(parts.zone.slice(0, 24), 150, 224, 270);
@@ -2252,7 +2253,7 @@ function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
-    return [displayMode, button.config?.clockStyle || 'digital', displayMode === 'date' ? parts.date : parts.time, parts.clockHour, parts.clockMinute, button.config?.showZone === true ? parts.zone : ''];
+    return [displayMode, button.config?.clockStyle || 'digital', displayMode === 'date' ? parts.date : parts.time, parts.clockHour, parts.clockMinute, button.config?.showZone === true && displayMode === 'time' ? parts.zone : ''];
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
@@ -2629,6 +2630,7 @@ function renderEditor() {
       if (field.key === 'dateFormat') fieldLabel.hidden = !dateMode;
       if (field.key === 'hourFormat') fieldLabel.hidden = dateMode;
       if (field.key === 'clockStyle') fieldLabel.hidden = dateMode;
+      if (field.key === 'showZone') fieldLabel.hidden = dateMode;
       const update = () => {
         button.config ||= {};
         if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
