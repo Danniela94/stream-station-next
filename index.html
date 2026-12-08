@@ -31,6 +31,10 @@
           <div class="device-name"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceBadge" data-i18n="demo">DEMO</span></div>
           <p id="deviceIdentity" data-i18n="devicePending">Controlador físico pendiente de verificar</p>
           <button class="identify-button" id="identifyDeviceButton" data-i18n="connectDevice">Conectar SS-550</button>
+          <details class="device-brightness">
+            <summary><span data-i18n="brightness">Brillo del SS-550</span><output id="deviceBrightnessValue">70 %</output></summary>
+            <label class="brightness-control"><input id="deviceBrightness" type="range" min="0" max="100" value="70" data-i18n-aria-label="brightness" disabled><span data-i18n="brightnessDesc">Ajusta el brillo de la pantalla del deck.</span></label>
+          </details>
           <details class="device-diagnostics">
             <summary data-i18n="diagnostics">Diagnóstico</summary>
             <p class="device-readout" id="deviceDescriptor"></p>
@@ -105,7 +109,6 @@
         </div>
         <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
         <label class="setting-row"><span><b data-i18n="autoPageImages">Sincronizar el deck automáticamente</b><small data-i18n="autoPageImagesDesc">Tras editar una tecla o cambiar de página, actualiza las 15 teclas después de una pausa breve. Las vacías quedan oscuras.</small></span><input class="setting-toggle" id="autoApplyPageImages" type="checkbox"></label>
-        <label class="setting-row"><span><b data-i18n="brightness">Brillo del SS-550</b><small data-i18n="brightnessDesc">Ajusta el brillo de la pantalla del deck.</small></span><span class="brightness-control"><input id="deviceBrightness" type="range" min="0" max="100" value="70"><output id="deviceBrightnessValue">70 %</output></span></label>
         <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida visual y el cambio automático de página se verificaron en el SS-550.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>
         <div class="setting-row"><span><b data-i18n="clearDeviceKeysHeading">Vaciar las 15 teclas físicas</b><small data-i18n="clearDeviceKeysDesc">Borra las imágenes del dispositivo sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.</small></span><button id="clearDeviceKeysButton" class="quiet-button danger-button" type="button" data-i18n="clearDeviceKeys" disabled>Vaciar dispositivo</button></div>
         <div class="dialog-footer"><button class="primary-button" data-i18n="done">Listo</button></div>
