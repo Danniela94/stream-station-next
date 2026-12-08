@@ -6,6 +6,7 @@ import { markNativeHostUnavailable } from './native-device-state.js';
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
+const FAVORITES_KEY = 'stream-station-next.favorite-actions.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
 const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, command: 20000, action: 185000, image: 20000, imageBatch: 240000, targetPicker: 610000 };
@@ -22,7 +23,7 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
@@ -55,7 +56,7 @@ const words = {
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. On connection, Next clears retained key art and applies the active page. “Sync 15 keys” sends the page manually. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
-    actions: 'Actions', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
+    actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 clears retained key art and applies the active page. When enabled, edits and page changes also sync automatically.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
@@ -176,6 +177,20 @@ function writeThemePreference(theme = state.theme) {
   return true;
 }
 
+function readFavoriteActionIds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string' && id.length <= 160).slice(0, 100) : []);
+  } catch { return new Set(); }
+}
+
+function writeFavoriteActionIds() {
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...state.favoriteActionIds].slice(0, 100)));
+    return true;
+  } catch { return false; }
+}
+
 const state = {
   lang: readLanguagePreference(),
   theme: readThemePreference(),
@@ -186,6 +201,7 @@ const state = {
   profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
   selectedKey: 0,
   inspectorTab: 'actions',
+  favoriteActionIds: readFavoriteActionIds(),
   category: 'all',
   query: '',
   actions: [],
@@ -2203,16 +2219,10 @@ function renderActions() {
     return !query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query);
   });
   list.replaceChildren();
-  const grouped = new Map();
-  matching.forEach((action) => {
-    const category = action.category[state.lang] || action.category.es;
-    if (!grouped.has(category)) grouped.set(category, []);
-    grouped.get(category).push(action);
-  });
-  [...grouped].forEach(([categoryName, actions], index) => {
+  const renderGroup = (categoryName, actions, open) => {
     const group = document.createElement('details');
     group.className = 'action-group';
-    group.open = Boolean(query) || index === 0;
+    group.open = open;
     const summary = document.createElement('summary');
     const heading = document.createElement('span');
     heading.textContent = categoryName;
@@ -2223,25 +2233,60 @@ function renderActions() {
     const items = document.createElement('div');
     items.className = 'action-group-items';
     actions.forEach((action) => {
-    const card = document.createElement('div');
-    card.className = 'action-card';
-    card.draggable = true;
-    card.dataset.actionId = action.id;
-    card.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/action-id', action.id));
-    card.addEventListener('click', () => assignAction(action.id));
-    const icon = document.createElement('span');
-    icon.className = 'action-icon';
-    icon.textContent = action.icon;
-    const copy = document.createElement('span');
-    const name = document.createElement('div');
-    name.className = 'action-label';
-    name.textContent = action.name[state.lang] || action.name.es;
-    copy.append(name);
-    card.append(icon, copy);
+      const card = document.createElement('div');
+      card.className = 'action-card';
+      card.draggable = true;
+      card.dataset.actionId = action.id;
+      card.addEventListener('dragstart', (event) => {
+        if (event.target.closest('.action-favorite-button')) { event.preventDefault(); return; }
+        event.dataTransfer.setData('text/action-id', action.id);
+      });
+      card.addEventListener('click', () => assignAction(action.id));
+      const icon = document.createElement('span');
+      icon.className = 'action-icon';
+      icon.textContent = action.icon;
+      const copy = document.createElement('span');
+      copy.className = 'action-card-copy';
+      const name = document.createElement('div');
+      name.className = 'action-label';
+      name.textContent = action.name[state.lang] || action.name.es;
+      copy.append(name);
+      const favorite = document.createElement('button');
+      favorite.type = 'button';
+      favorite.className = 'action-favorite-button';
+      const isFavorite = state.favoriteActionIds.has(action.id);
+      favorite.textContent = isFavorite ? '★' : '☆';
+      favorite.title = t(isFavorite ? 'removeFavorite' : 'addFavorite');
+      favorite.setAttribute('aria-label', `${favorite.title}: ${name.textContent}`);
+      favorite.setAttribute('aria-pressed', String(isFavorite));
+      favorite.addEventListener('dragstart', (event) => { event.preventDefault(); event.stopPropagation(); });
+      favorite.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (state.favoriteActionIds.has(action.id)) state.favoriteActionIds.delete(action.id);
+        else state.favoriteActionIds.add(action.id);
+        writeFavoriteActionIds();
+        renderActions();
+      });
+      card.append(icon, copy, favorite);
       items.append(card);
     });
     group.append(items);
     list.append(group);
+  };
+  if (!query) {
+    const favorites = matching.filter((action) => state.favoriteActionIds.has(action.id));
+    if (favorites.length) renderGroup(t('favorites'), favorites, true);
+  }
+  const grouped = new Map();
+  const categorized = query ? matching : matching.filter((action) => !state.favoriteActionIds.has(action.id));
+  categorized.forEach((action) => {
+    const category = action.category[state.lang] || action.category.es;
+    if (!grouped.has(category)) grouped.set(category, []);
+    grouped.get(category).push(action);
+  });
+  [...grouped].forEach(([categoryName, actions], index) => {
+    renderGroup(categoryName, actions, Boolean(query) || index === 0);
   });
   if (matching.length === 0) {
     const empty = document.createElement('p');
