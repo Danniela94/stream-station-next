@@ -3391,14 +3391,15 @@ function appendScreensaverEditor(container, button) {
       const nextImages = [];
       let totalBytes = 0;
       let failedCount = 0;
+      let storageLimitReached = false;
       try {
         state.profile.legacy ||= {}; state.profile.legacy.assets ||= {};
         for (let index = 0; index < files.length; index += 1) {
-          if (totalBytes >= 64 * 1024 * 1024) break;
+          if (totalBytes >= 64 * 1024 * 1024) { storageLimitReached = true; break; }
           try {
             if (files[index].size > 64 * 1024 * 1024) { failedCount += 1; continue; }
             const image = await encodeScreensaverImage(files[index]);
-            if (totalBytes + image.size > 64 * 1024 * 1024) break;
+            if (totalBytes + image.size > 64 * 1024 * 1024) { storageLimitReached = true; break; }
             nextImages.push({ ref: `screensaver-${crypto.randomUUID()}`, ...image });
             totalBytes += image.size;
           } catch { failedCount += 1; }
@@ -3411,7 +3412,7 @@ function appendScreensaverEditor(container, button) {
         for (const image of nextImages) state.profile.legacy.assets[image.ref] = { mimeType: 'image/jpeg', data: image.data, size: image.size };
         replaceScreensaverImages(button, nextImages.map((image) => image.ref));
         saveProfile(); renderEditor();
-        if (allFiles.length > maxImages || failedCount > 0 || totalBytes >= 64 * 1024 * 1024) {
+        if (allFiles.length > maxImages || failedCount > 0 || storageLimitReached) {
           showToast(state.lang === 'es'
             ? `Se cargaron ${nextImages.length} imágenes; algunas se omitieron por límite o formato.`
             : `${nextImages.length} images loaded; some were skipped due to limits or format.`);
