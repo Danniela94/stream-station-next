@@ -182,6 +182,7 @@ let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
 let deviceRuntimeSyncPending = false;
+let deviceRuntimeSyncRetryMs = 1000;
 let iconPickerTarget = null;
 let iconPickerBackgroundDraft = null;
 const automaticPageSyncDelayMs = 140;
@@ -573,6 +574,7 @@ async function flushDeviceRuntimeSync() {
       return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: button.config || {} } : null;
     })
   };
+  let synced = false;
   try {
     const { response } = await requestJsonWithTimeout('/api/device/profile', {
       method: 'POST',
@@ -580,11 +582,17 @@ async function flushDeviceRuntimeSync() {
       body: JSON.stringify(payload)
     }, localRequestTimeouts.profile);
     if (!response.ok) throw new Error('device_profile_sync_failed');
-  } catch { /* A later edit retries with the latest snapshot. */ }
+    synced = true;
+    deviceRuntimeSyncRetryMs = 1000;
+  } catch {
+    deviceRuntimeSyncPending = true;
+  }
   finally {
     deviceRuntimeSyncBusy = false;
     if (deviceRuntimeSyncPending && !deviceRuntimeSyncTimer) {
-      deviceRuntimeSyncTimer = setTimeout(() => { void flushDeviceRuntimeSync(); }, 0);
+      const delay = synced ? 0 : deviceRuntimeSyncRetryMs;
+      if (!synced) deviceRuntimeSyncRetryMs = Math.min(deviceRuntimeSyncRetryMs * 2, 30000);
+      deviceRuntimeSyncTimer = setTimeout(() => { void flushDeviceRuntimeSync(); }, delay);
     }
   }
 }
