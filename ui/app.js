@@ -191,7 +191,13 @@ function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
-  return t('actionTitle');
+  if (button.actionId === 'system.open') {
+    const target = String(button.config?.target || '').trim();
+    const selectedName = target.split(/[\\/]/).filter(Boolean).at(-1)?.replace(/\.[^.]+$/, '');
+    if (selectedName) return selectedName.slice(0, 40);
+  }
+  const action = definition(button.actionId);
+  return action?.name?.[state.lang] || action?.name?.es || button.legacy?.label || '';
 }
 
 function buttonSize(button) {
@@ -1797,6 +1803,7 @@ function renderEditor() {
           button.config[field.key] = control.value;
         }
         saveProfile();
+        if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
         if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
         else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
           renderGrid();
