@@ -154,8 +154,10 @@ const state = {
   metricImagesPending: false,
   tileDeletionBound: false
 };
-let persistenceQueue = Promise.resolve();
 let saveRevision = 0;
+let persistenceTimer = null;
+let persistenceBusy = false;
+let persistenceWaiters = [];
 let automaticPageSyncTimer = null;
 let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
@@ -163,6 +165,7 @@ let deviceRuntimeSyncBusy = false;
 let deviceRuntimeSyncPending = false;
 const automaticPageSyncDelayMs = 140;
 const deviceRuntimeSyncDelayMs = 50;
+const profilePersistenceDelayMs = 120;
 
 function readProfiles() {
   try {
@@ -740,25 +743,48 @@ function isSafePluginManifestPath(file) {
 
 function saveProfile() {
   state.profiles[state.activeProfileIndex] = state.profile;
-  const snapshot = { profiles: structuredClone(state.profiles), activeProfileIndex: state.activeProfileIndex };
   const revision = ++saveRevision;
   void syncDeviceRuntime();
   const status = document.querySelector('#saveState');
   status.textContent = t('saving');
   status.classList.add('saving');
-  const write = persistenceQueue.catch(() => {}).then(() => persistProfiles(snapshot));
-  persistenceQueue = write;
   scheduleAutomaticPageImages();
-  write.then(() => {
-    if (revision !== saveRevision) return;
-    status.textContent = t('saved');
-    status.classList.remove('saving');
-  }).catch(() => {
-    if (revision !== saveRevision) return;
-    status.textContent = t('saveError');
-    status.classList.remove('saving');
-  });
+  const write = new Promise((resolve, reject) => persistenceWaiters.push({ revision, resolve, reject }));
+  write.catch(() => {});
+  clearTimeout(persistenceTimer);
+  persistenceTimer = setTimeout(() => { void flushProfilePersistence(); }, profilePersistenceDelayMs);
   return write;
+}
+
+async function flushProfilePersistence() {
+  persistenceTimer = null;
+  if (persistenceBusy || persistenceWaiters.length === 0) return;
+  persistenceBusy = true;
+  const waiters = persistenceWaiters;
+  persistenceWaiters = [];
+  const revision = waiters.at(-1).revision;
+  const snapshot = { profiles: structuredClone(state.profiles), activeProfileIndex: state.activeProfileIndex };
+  try {
+    await persistProfiles(snapshot);
+    if (revision === saveRevision) {
+      const status = document.querySelector('#saveState');
+      status.textContent = t('saved');
+      status.classList.remove('saving');
+    }
+    for (const waiter of waiters) waiter.resolve();
+  } catch (error) {
+    if (revision === saveRevision) {
+      const status = document.querySelector('#saveState');
+      status.textContent = t('saveError');
+      status.classList.remove('saving');
+    }
+    for (const waiter of waiters) waiter.reject(error);
+  } finally {
+    persistenceBusy = false;
+    if (persistenceWaiters.length > 0 && !persistenceTimer) {
+      persistenceTimer = setTimeout(() => { void flushProfilePersistence(); }, 0);
+    }
+  }
 }
 
 function scheduleAutomaticPageImages() {
@@ -2691,6 +2717,11 @@ async function init() {
     renderActions();
   });
   window.addEventListener('pagehide', () => {
+    if (persistenceTimer) {
+      clearTimeout(persistenceTimer);
+      persistenceTimer = null;
+    }
+    if (persistenceWaiters.length > 0) void flushProfilePersistence();
     state.nativeEventSource?.close();
     if (state.hidDevice?.opened && !state.hidDevice.native) state.hidDevice.close().catch(() => {});
   }, { once: true });
