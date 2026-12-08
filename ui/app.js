@@ -94,6 +94,7 @@ const defaultProfile = () => ({
 });
 
 const startupProfiles = { profiles: [defaultProfile()], activeProfileIndex: 0 };
+const startupProgressStartedAt = performance.now();
 const defaultTheme = { preset: 'nebula', background: '#090d16', panel: '#151b2b', accent: '#8b5cf6' };
 const themePresets = new Set(['nebula', 'cyber', 'sakura', 'matrix', 'custom']);
 
@@ -1395,7 +1396,9 @@ function setStartupProgress(messageKey, percent, step) {
 
 async function finishStartupProgress() {
   setStartupProgress('startupReady', 100, 4);
-  await new Promise((resolve) => setTimeout(resolve, 180));
+  const minimumVisibleMs = 1200;
+  const remainingVisibleMs = Math.max(180, minimumVisibleMs - (performance.now() - startupProgressStartedAt));
+  await new Promise((resolve) => setTimeout(resolve, remainingVisibleMs));
   document.querySelector('#startupOverlay')?.classList.add('startup-complete');
 }
 
