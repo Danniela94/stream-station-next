@@ -2310,14 +2310,15 @@ function renderEditor() {
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
   editor.append(heading, actions);
   if (button.actionId === 'system.screensaver') appendScreensaverEditor(editor, button);
-  if (action.configSchema.length) {
+  const configFields = action.configSchema.filter((field) => field.key !== 'accentColor');
+  if (configFields.length) {
     const section = document.createElement('div');
     section.className = 'config-section';
     const title = document.createElement('div');
     title.className = 'field-label config-heading';
     title.textContent = t('configuration');
     section.append(title);
-    action.configSchema.forEach((field) => {
+    configFields.forEach((field) => {
       const fieldLabel = document.createElement('label');
       fieldLabel.className = 'field-label';
       fieldLabel.textContent = field.label[state.lang];
@@ -2455,12 +2456,38 @@ function appendTileDesignEditor(container, button, open = false) {
   details.append(summary);
   const controls = document.createElement('div');
   controls.className = 'tile-design-controls';
+  const action = button.actionId ? definition(button.actionId) : null;
+  const accentField = action?.configSchema?.find((field) => field.key === 'accentColor');
+  if (accentField) appendTileAccentEditor(controls, button, accentField, action.config?.accentColor);
   appendKeyTitleEditor(controls, button);
   appendKeyImageEditor(controls, button);
   appendTextSizeEditor(controls, button);
   appendButtonSizeEditor(controls, button);
   details.append(controls);
   container.append(details);
+}
+
+function appendTileAccentEditor(container, button, field, defaultValue) {
+  const fieldLabel = document.createElement('label');
+  fieldLabel.className = 'field-label';
+  fieldLabel.textContent = field.label[state.lang] || field.label.es;
+  const select = document.createElement('select');
+  select.className = 'text-input';
+  for (const option of field.options || []) {
+    const choice = document.createElement('option');
+    choice.value = option.value;
+    choice.textContent = option.label[state.lang] || option.label.es || option.value;
+    select.append(choice);
+  }
+  select.value = button.config?.accentColor || defaultValue || 'auto';
+  select.addEventListener('change', () => {
+    button.config ||= {};
+    button.config.accentColor = select.value;
+    saveProfile();
+    renderGrid();
+  });
+  fieldLabel.append(select);
+  container.append(fieldLabel);
 }
 
 function appendSwitchActionEditor(container, button) {
