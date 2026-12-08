@@ -5,7 +5,7 @@
 - Se rediseñó la distribución con el perfil y conexión en el lateral izquierdo, la cuadrícula del SS-550 en el centro y un inspector lateral con pestañas para acciones y propiedades. El diagnóstico queda plegado para dar prioridad al deck. La interfaz adapta el inspector debajo del deck en ventanas estrechas.
 - Se añadieron cuatro paletas (Nebula, Cyber, Sakura y Matrix) y colores personalizados para fondo, panel y acento. La selección se conserva en las preferencias del host, el respaldo local y la exportación del perfil; se puede importar con el perfil.
 - Las acciones secuenciales ahora se representan como bloques numerados conectados en el editor. Conservan el esquema de configuración existente para mantener compatibles los perfiles.
-- **Revisión visual:** la interfaz cargó en Edge en modo aplicación, mantuvo el SS-550 conectado y mostró el deck, el inspector, las métricas y el reloj. Se abrió y revisó el diálogo de ajustes y su selector de paleta; no se cambió la preferencia ni se enviaron imágenes al hardware. Falta validar la selección de tema personalizado y observar el editor de bloques con una secuencia configurada.
+- **Revisión visual:** la interfaz cargó en Edge en modo aplicación, mantuvo el SS-550 conectado y mostró el deck, el inspector, las métricas y el reloj. Se abrió «Personalizado» y aparecieron los tres selectores de color; el tema «Cyber · Cian» quedó restaurado. En la página 2 se asignó temporalmente «Acción múltiple» a una tecla vacía y se añadieron dos pasos: las tarjetas numeradas y su conector se vieron en el inspector. Se quitó la asignación temporal, la tecla de la página 2 volvió a estar vacía y se restauró la página 1 en el deck.
 
 ## Etapa actual: salida SS-550 experimental
 
