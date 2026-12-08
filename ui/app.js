@@ -16,7 +16,7 @@ const words = {
   es: {
     switchTaskRan: 'Ejecutada la tarea {n} de 2',
     brightness: 'Brillo del SS-550', brightnessDesc: 'Ajusta el brillo de la pantalla del deck.', applications: 'APLICACIONES', chooseApplication: 'Elegir aplicación', searchApplications: 'Buscar aplicaciones', loadingApplications: 'Cargando aplicaciones instaladas…', noInstalledApplications: 'No encontré aplicaciones en el menú Inicio.', applicationListFailed: 'No se pudo cargar la lista de aplicaciones.', captureHotkey: 'Capturar tecla', hotkeyCaptureHint: 'Pulsa «Capturar» y luego la combinación deseada.', pressShortcutNow: 'Pulsa la combinación…', workflow: 'FLUJO DE ACCIONES',
-    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. La salida solo se inicia al enviar explícitamente una imagen.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
+    device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
@@ -24,13 +24,13 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next actualiza la página activa automáticamente al conectar y, si está activado, al cambiar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
-    testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', autoPageImages: 'Sincronizar el deck automáticamente', autoPageImagesDesc: 'Al conectar el SS-550 borra el arte retenido y aplica la página activa. Si activas esta opción, también sincroniza cada edición y cambio de página.', confirmEnableAutoPageImages: 'Cada edición del perfil o cambio de página reemplazará automáticamente las imágenes de las 15 teclas. Las vacías quedarán oscuras. ¿Activar la sincronización automática?', autoPageImagesOn: 'Sincronización automática del deck activada', autoPageImagesOff: 'Sincronización automática del deck desactivada', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
+    pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
-    selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tileTextSize: 'Tamaño del texto', tileTextSizeHint: 'Ajusta el texto y los datos en tiles de 1×1.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
+    selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tilePartTitleSize: 'Tamaño del título', tilePartValueSize: 'Tamaño del valor', tilePartDetailSize: 'Tamaño del detalle', tilePartLocationSize: 'Tamaño de la ciudad', tilePartConditionSize: 'Tamaño de la condición', tilePartIconSize: 'Tamaño del icono', tilePartSizeHint: 'Ajusta cada parte por separado. 100 % conserva el tamaño base.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
     deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
@@ -47,7 +47,7 @@ const words = {
   en: {
     switchTaskRan: 'Ran task {n} of 2',
     brightness: 'SS-550 brightness', brightnessDesc: 'Adjust the deck display brightness.', applications: 'APPLICATIONS', chooseApplication: 'Choose application', searchApplications: 'Search applications', loadingApplications: 'Loading installed applications…', noInstalledApplications: 'No applications were found in the Start Menu.', applicationListFailed: 'Could not load the application list.', captureHotkey: 'Capture key', hotkeyCaptureHint: 'Choose Capture, then press the desired combination.', pressShortcutNow: 'Press the combination…', workflow: 'ACTION FLOW',
-    device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Output starts only when you explicitly send an image.',
+    device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Key images update automatically on connection and tile edits.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
     deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', deviceHostIssue: 'HID host error: {message}', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
     deviceAccessDenied: 'Windows denied HID access (CreateFile 5). Check that another app is not using the SS-550, then reconnect.',
@@ -56,13 +56,13 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next restores the active page on connection and, when enabled, keeps tile edits in sync. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
-    testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', autoPageImages: 'Sync the deck automatically', autoPageImagesDesc: 'Connecting the SS-550 clears retained key art and applies the active page. When enabled, edits and page changes also sync automatically.', confirmEnableAutoPageImages: 'Every profile edit or page change will automatically replace all 15 key images. Empty keys will be dark. Enable automatic sync?', autoPageImagesOn: 'Automatic deck sync enabled', autoPageImagesOff: 'Automatic deck sync disabled', preferencesSaveError: 'Could not save the setting on this PC.',
+    pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
-    selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tileTextSize: 'Text size', tileTextSizeHint: 'Scales labels and data on 1×1 tiles.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
+    selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
     deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
@@ -138,7 +138,7 @@ function readLanguagePreference() {
 function writeLanguagePreference(language) {
   if (language !== 'es' && language !== 'en') return false;
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language, physicalActionsEnabled: state.physicalActionsEnabled, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
@@ -152,21 +152,7 @@ function readPhysicalActionsPreference() {
 
 function writePhysicalActionsPreference(enabled) {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
-  } catch { /* The Windows host remains the primary preference store. */ }
-  return true;
-}
-
-function readAutoApplyPageImagesPreference() {
-  try {
-    const preference = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
-    return preference?.version === 1 && preference.autoApplyPageImages === true;
-  } catch { return false; }
-}
-
-function writeAutoApplyPageImagesPreference(enabled) {
-  try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: enabled, theme: state.theme }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: enabled, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
@@ -174,7 +160,7 @@ function writeAutoApplyPageImagesPreference(enabled) {
 function writeThemePreference(theme = state.theme) {
   state.theme = normalizeTheme(theme);
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, theme: state.theme }));
   } catch { /* The Windows host remains the primary preference store. */ }
   return true;
 }
@@ -197,7 +183,6 @@ const state = {
   lang: readLanguagePreference(),
   theme: readThemePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
-  autoApplyPageImages: readAutoApplyPageImagesPreference(),
   profiles: startupProfiles.profiles,
   activeProfileIndex: startupProfiles.activeProfileIndex,
   profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
@@ -327,6 +312,19 @@ function tileTextColor(button) {
   return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
 }
 
+function tilePartScale(button, part) {
+  const scale = Number(button?.tileSizes?.[part]);
+  return Number.isFinite(scale) && scale > 0 ? Math.max(0.5, Math.min(1.8, scale)) : 1;
+}
+
+function tileBaseTextScale(button) {
+  return Math.max(14, Math.min(36, Number(button?.textSize) || 22)) / 22;
+}
+
+function tilePartCssScale(button, part) {
+  return tilePartScale(button, part) * (part === 'icon' ? 1 : tileBaseTextScale(button));
+}
+
 function buttonHasAssignedContent(button) {
   if (!button || typeof button !== 'object') return false;
   const size = buttonSize(button);
@@ -433,6 +431,14 @@ function normalizeProfileButtonSizes(profile) {
     page.buttons = Array.from({ length: 15 }, (_, index) => page.buttons?.[index] || null);
     for (const button of page.buttons) {
       if (button && Number.isFinite(Number(button.textSize))) button.textSize = Math.max(14, Math.min(36, Number(button.textSize)));
+      if (button?.tileSizes && typeof button.tileSizes === 'object') {
+        for (const part of ['title', 'value', 'detail', 'location', 'condition', 'icon']) {
+          const scale = Number(button.tileSizes[part]);
+          if (Number.isFinite(scale)) button.tileSizes[part] = Math.max(0.5, Math.min(1.8, scale));
+          else delete button.tileSizes[part];
+        }
+        if (!Object.keys(button.tileSizes).length) delete button.tileSizes;
+      }
       if (!button || !['profile.nextPage', 'profile.previousPage'].includes(button.actionId)) continue;
       const step = button.actionId === 'profile.previousPage' ? -1 : 1;
       button.actionId = 'profile.gotoPage';
@@ -517,16 +523,22 @@ function weatherCodeLabel(code) {
   return state.lang === 'es' ? 'Clima' : 'Weather';
 }
 
-function weatherCodeSymbol(code) {
-  if (code === 0) return '☀️';
-  if ([1, 2].includes(code)) return '🌤️';
-  if (code === 3) return '☁️';
-  if ([45, 48].includes(code)) return '🌫️';
-  if ([51, 53, 55, 56, 57].includes(code)) return '🌦️';
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '🌧️';
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return '❄️';
-  if ([95, 96, 99].includes(code)) return '⛈️';
-  return '🌡️';
+function weatherIconName(code, isDay = true, windSpeed = null) {
+  if ([0, 1, 2, 3].includes(code) && Number.isFinite(windSpeed) && windSpeed >= 40) return 'viento';
+  if (code === 0) return isDay ? 'soleado' : 'noche-despejada';
+  if ([1, 2].includes(code)) return isDay ? 'parcialmente-nublado' : 'noche-nublada';
+  if (code === 3) return isDay ? 'nublado' : 'noche-nublada';
+  if ([45, 48].includes(code)) return 'niebla';
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'lluvia';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'nieve';
+  if ([95, 96, 99].includes(code)) return 'tormenta';
+  return 'parcialmente-nublado';
+}
+
+function weatherIconSrc(weather, button) {
+  const day = weatherSelectedDay(weather, button);
+  const name = weatherIconName(day?.code ?? weather?.code, day ? true : weather?.isDay !== false, day?.windSpeed ?? weather?.windSpeed);
+  return `/icons/weather_solo/svg/${name}.svg`;
 }
 
 function weatherCodeAccent(code) {
@@ -622,7 +634,7 @@ async function refreshWeatherTiles() {
       }
       if (!geo) throw new Error('weather_city_not_found');
       const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
-      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code,apparent_temperature', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code', forecast_days: '7', temperature_unit: 'celsius', timezone: 'auto' });
+      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code,apparent_temperature,is_day,wind_speed_10m', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code,wind_speed_10m_max', forecast_days: '7', temperature_unit: 'celsius', timezone: 'auto' });
       const forecastResponse = await fetch(forecastUrl, { cache: 'no-store' });
       if (!forecastResponse.ok) throw new Error('weather_unavailable');
       const forecast = await forecastResponse.json();
@@ -637,6 +649,8 @@ async function refreshWeatherTiles() {
         temperature: Number(current.temperature_2m),
         apparentTemperature: Number.isFinite(current.apparent_temperature) ? current.apparent_temperature : null,
         humidity: current.relative_humidity_2m,
+        isDay: current.is_day !== 0,
+        windSpeed: Number.isFinite(current.wind_speed_10m) ? current.wind_speed_10m : null,
         high: Number.isFinite(daily?.temperature_2m_max?.[0]) ? daily.temperature_2m_max[0] : null,
         low: Number.isFinite(daily?.temperature_2m_min?.[0]) ? daily.temperature_2m_min[0] : null,
         precipitationProbability: Number.isFinite(daily?.precipitation_probability_max?.[0]) ? daily.precipitation_probability_max[0] : null,
@@ -648,13 +662,14 @@ async function refreshWeatherTiles() {
           low: Number.isFinite(daily.temperature_2m_min?.[dayIndex]) ? daily.temperature_2m_min[dayIndex] : null,
           precipitationProbability: Number.isFinite(daily.precipitation_probability_max?.[dayIndex]) ? daily.precipitation_probability_max[dayIndex] : null,
           uvIndex: Number.isFinite(daily.uv_index_max?.[dayIndex]) ? daily.uv_index_max[dayIndex] : null,
+          windSpeed: Number.isFinite(daily.wind_speed_10m_max?.[dayIndex]) ? daily.wind_speed_10m_max[dayIndex] : null,
           code: daily.weather_code?.[dayIndex] ?? null,
         })),
         fetchedAt: Date.now(),
       };
       state.weather.set(city, next);
       updateDynamicTileDisplays();
-      if (weatherDataSignature(previous) !== weatherDataSignature(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
+      if (weatherDataSignature(previous) !== weatherDataSignature(next) && state.hidDevice?.native) scheduleMetricImages();
     } catch {
       if (!cached) state.weather.set(city, { city, temperature: null, code: null, fetchedAt: Date.now() });
       updateDynamicTileDisplays();
@@ -702,7 +717,7 @@ function refreshClockTiles() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive || !pageHasClockTiles()) return;
   updateDynamicTileDisplays();
   const minute = (currentPage()?.buttons || []).filter((button) => button?.actionId === 'system.clock').map((button) => clockParts(button).minute).join('|');
-  if (minute && minute !== state.lastClockImageMinute && state.autoApplyPageImages && state.hidDevice?.native) {
+  if (minute && minute !== state.lastClockImageMinute && state.hidDevice?.native) {
     state.lastClockImageMinute = minute;
     scheduleMetricImages();
   }
@@ -742,7 +757,7 @@ async function refreshSystemMetrics() {
     state.metrics = nextMetrics;
     if (!visibleChanged) return;
     updateDynamicTileDisplays();
-    if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
+    if (state.hidDevice?.native) scheduleMetricImages();
   } catch { /* Keep the last available sample while the host is unavailable. */ }
   finally { state.metricsFetchBusy = false; }
 }
@@ -759,7 +774,7 @@ function scheduleMetricImages() {
 
 async function sendMetricKeyImages() {
   const page = currentPage();
-  if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.autoApplyPageImages || !state.hidDevice?.native) return;
+  if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native) return;
   if (state.deviceOutputBusy || state.metricImagesBusy) {
     state.metricImagesPending = true;
     return;
@@ -846,7 +861,7 @@ function updateDynamicTileDisplays() {
       const weather = state.weather.get(String(button.config?.city || '').trim());
       tile.style.setProperty('--tile-accent', tileAccentColor(button));
       const symbol = tile.querySelector('.weather-symbol');
-      if (symbol) symbol.textContent = weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code);
+      if (symbol) symbol.src = weatherIconSrc(weather, button);
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
       if (value) value.textContent = weatherTemperature(weather, button);
@@ -1259,10 +1274,6 @@ function scheduleAutomaticPageImages() {
   clearTimeout(automaticPageSyncTimer);
   automaticPageSyncTimer = null;
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
-  if (!state.autoApplyPageImages && !deviceConnectSyncPending) {
-    state.pageImagesPending = false;
-    return;
-  }
   if (!state.hidDevice?.native) return;
   automaticPageSyncTimer = setTimeout(() => {
     automaticPageSyncTimer = null;
@@ -1337,7 +1348,6 @@ async function persistProfiles(value) {
       preferences: {
         language: state.lang,
         physicalActionsEnabled: state.physicalActionsEnabled,
-        autoApplyPageImages: state.autoApplyPageImages,
         theme: state.theme
       }
     };
@@ -1389,7 +1399,6 @@ function applyProfileSnapshot(saved) {
   const preferences = saved.preferences;
   if (preferences?.language === 'es' || preferences?.language === 'en') state.lang = preferences.language;
   if (typeof preferences?.physicalActionsEnabled === 'boolean') state.physicalActionsEnabled = preferences.physicalActionsEnabled;
-  if (typeof preferences?.autoApplyPageImages === 'boolean') state.autoApplyPageImages = preferences.autoApplyPageImages;
   if (preferences?.theme && typeof preferences.theme === 'object') state.theme = normalizeTheme(preferences.theme);
 }
 
@@ -1422,7 +1431,7 @@ async function hydrateProfiles() {
     if (saved?.version === 1 && hasValidProfileCollection(saved)) {
       applyProfileSnapshot(saved);
       try {
-        localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme }));
+        localStorage.setItem(PREF_KEY, JSON.stringify({ version: 1, language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, theme: state.theme }));
       } catch { /* Host storage is authoritative. */ }
       void queueStoredProfiles({
         profiles: state.profiles,
@@ -1430,7 +1439,6 @@ async function hydrateProfiles() {
         preferences: saved.preferences || {
           language: state.lang,
           physicalActionsEnabled: state.physicalActionsEnabled,
-          autoApplyPageImages: state.autoApplyPageImages,
           theme: state.theme
         },
         ...(typeof revision === 'string' ? { revision } : {})
@@ -1510,7 +1518,6 @@ function localizePage() {
   document.querySelector('#languageSelect option[value="es"]').textContent = t('languageSpanish');
   document.querySelector('#languageSelect option[value="en"]').textContent = t('languageEnglish');
   document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
-  document.querySelector('#autoApplyPageImages').checked = state.autoApplyPageImages;
   document.querySelector('#themeSelect').value = state.theme.preset;
   document.querySelector('#themeBackground').value = state.theme.background;
   document.querySelector('#themePanel').value = state.theme.panel;
@@ -1608,7 +1615,12 @@ function renderGrid() {
     const titleSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
     el.style.setProperty('--key-title-size', `${(titleSize / 2.2).toFixed(1)}px`);
     if (tileTextColor(button)) el.style.setProperty('--tile-text-color', tileTextColor(button));
-    el.style.setProperty('--tile-content-scale', (titleSize / 22).toFixed(3));
+    el.style.setProperty('--tile-title-scale', tilePartCssScale(button, 'title').toFixed(3));
+    el.style.setProperty('--tile-value-scale', tilePartCssScale(button, 'value').toFixed(3));
+    el.style.setProperty('--tile-detail-scale', tilePartCssScale(button, 'detail').toFixed(3));
+    el.style.setProperty('--tile-location-scale', tilePartCssScale(button, 'location').toFixed(3));
+    el.style.setProperty('--tile-condition-scale', tilePartCssScale(button, 'condition').toFixed(3));
+    el.style.setProperty('--tile-icon-scale', tilePartScale(button, 'icon').toFixed(3));
     el.style.setProperty('--tile-icon-size', `${Math.min(44, 30 + 6 * (visualScale - 1))}px`);
     el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
     el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
@@ -1709,9 +1721,11 @@ function renderGrid() {
         if (button.config?.layout === 'forecast') el.classList.add('weather-forecast-layout');
         if (button.config?.layout === 'thermal') el.classList.add('weather-thermal-layout');
         const weather = state.weather.get(String(button.config?.city || '').trim());
-        const symbol = document.createElement('span');
+        const symbol = document.createElement('img');
         symbol.className = 'weather-symbol';
-        symbol.textContent = weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code);
+        symbol.src = weatherIconSrc(weather, button);
+        symbol.alt = '';
+        symbol.setAttribute('aria-hidden', 'true');
         const value = document.createElement('span');
         value.className = 'weather-value';
         value.textContent = weatherTemperature(weather, button);
@@ -1857,7 +1871,7 @@ function updateDeviceOutputButtons() {
 
 function flushPendingMetricImages() {
   if (!state.metricImagesPending || state.deviceOutputBusy || state.metricImagesBusy
-    || state.deckScreenSleeping || state.deckScreenSaverActive || !state.autoApplyPageImages || !state.hidDevice?.native) return;
+    || state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native) return;
   state.metricImagesPending = false;
   scheduleMetricImages();
 }
@@ -1922,13 +1936,29 @@ function paintTileBackground(context, button, tileWidth = 1, tileHeight = 1, til
   context.restore();
 }
 
+async function drawWeatherIcon(context, weather, button, centerX, centerY, size) {
+  const icon = new Image();
+  try {
+    icon.src = weatherIconSrc(weather, button);
+    await icon.decode();
+    context.drawImage(icon, centerX - size / 2, centerY - size / 2, size, size);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    icon.src = '';
+  }
+}
+
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
   const faceTitle = buttonDeckDisplayText(button).trim();
   const faceTextColor = tileTextColor(button);
-  const faceTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
-  const scaledFont = (pixels) => Math.round(pixels * faceTextSize / 22);
+  const scaledFont = (pixels, part = 'value') => Math.round(pixels * tileBaseTextScale(button) * tilePartScale(button, part));
+  const titleFont = (pixels) => scaledFont(pixels, 'title');
+  const detailFont = (pixels) => scaledFont(pixels, 'detail');
+  const iconFont = (pixels) => scaledFont(pixels, 'icon');
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
   const resized = tileWidth > 1 || tileHeight > 1;
   const tileX = (physicalKey - 1) % 5 - (tileAnchor % 5);
@@ -1993,7 +2023,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.textBaseline = 'middle';
       if (label) {
         context.fillStyle = faceTextColor || '#cbd4e2';
-        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
         context.fillText(label.slice(0, 22), 150, 62, 270);
       }
       context.fillStyle = faceTextColor || accent;
@@ -2008,7 +2038,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       }
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
       }
       return canvas;
@@ -2020,7 +2050,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillStyle = faceTextColor || '#f1f4f8';
-      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 43, 270);
       context.lineWidth = 16;
       context.lineCap = 'round';
@@ -2033,7 +2063,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillText(formatMetricValue(metric), centerX, centerY, 132);
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
@@ -2042,11 +2072,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
       context.fillStyle = accent;
-      context.font = 'bold 27px "Segoe UI", sans-serif';
+      context.font = `bold ${iconFont(27)}px "Segoe UI", sans-serif`;
       context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
     }
     context.fillStyle = faceTextColor || '#f1f4f8';
-    context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 16), 67, 42, 205);
     context.fillStyle = faceTextColor || accent;
     context.font = `bold ${scaledFont(58)}px "Segoe UI", sans-serif`;
@@ -2076,7 +2106,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     if (imageTitle) {
       context.textAlign = 'center';
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2093,7 +2123,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const accent = tileAccentColor(button);
       context.textAlign = 'center'; context.textBaseline = 'middle';
       context.fillStyle = faceTextColor || '#f1f4f8';
-      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 39, 270);
       context.fillStyle = '#090d16'; context.strokeStyle = accent; context.lineWidth = 5;
       context.beginPath(); context.arc(centerX, centerY, radius, 0, Math.PI * 2); context.fill(); context.stroke();
@@ -2114,12 +2144,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(minuteAngle) * 53, centerY + Math.sin(minuteAngle) * 53); context.stroke();
       context.fillStyle = '#f6f8fc'; context.beginPath(); context.arc(centerX, centerY, 5, 0, Math.PI * 2); context.fill();
       if (button.config?.showZone === true) {
-        context.fillStyle = '#aab6c6'; context.font = `bold ${scaledFont(18)}px "Segoe UI", sans-serif`;
+        context.fillStyle = '#aab6c6'; context.font = `bold ${detailFont(18)}px "Segoe UI", sans-serif`;
         context.fillText(parts.zone.slice(0, 24), 150, 246, 270);
       }
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
@@ -2127,7 +2157,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || '#f1f4f8';
-    context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 22), 150, 82, 270);
     context.fillStyle = faceTextColor || tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
@@ -2136,12 +2166,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
     if (button.config?.showZone === true && displayMode === 'time') {
       context.fillStyle = faceTextColor || '#aab6c6';
-      context.font = `bold ${scaledFont(21)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${detailFont(21)}px "Segoe UI", sans-serif`;
       context.fillText(parts.zone.slice(0, 24), 150, 224, 270);
     }
     if (imageTitle) {
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2157,26 +2187,29 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || tileAccentColor(button);
-    context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
     if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 35 : 54, 270);
     if (iconLayout) {
-      context.font = `bold ${scaledFont(48)}px "Segoe UI Emoji", sans-serif`;
-      context.fillText(weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code), 150, 95, 100);
+      const iconSize = 48 * tilePartScale(button, 'icon');
+      if (!await drawWeatherIcon(context, weather, button, 150, 95, iconSize)) {
+        context.font = `bold ${iconFont(48)}px "Segoe UI Emoji", sans-serif`;
+        context.fillText('☁', 150, 95, 100);
+      }
     }
     context.fillStyle = faceTextColor || tileAccentColor(button);
     context.font = `bold ${scaledFont(iconLayout ? 57 : 76)}px "Segoe UI", sans-serif`;
     context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 162 : 142, 260);
     context.fillStyle = faceTextColor || '#c5d2e2';
-    context.font = `bold ${scaledFont(iconLayout ? 18 : 23)}px "Segoe UI", sans-serif`;
+    context.font = `bold ${scaledFont(iconLayout ? 18 : 23, 'location')}px "Segoe UI", sans-serif`;
     context.fillText(weatherTileLocationLabel(weather, button).slice(0, 24), 150, iconLayout ? 220 : 205, 270);
     if (!compact && !iconLayout) {
       context.fillStyle = faceTextColor || '#91a2b7';
-      context.font = `bold ${scaledFont(extendedDetails ? 17 : 21)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${scaledFont(extendedDetails ? 17 : 21, 'condition')}px "Segoe UI", sans-serif`;
       context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
     }
     if (imageTitle) {
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
       context.fillText(title.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2184,7 +2217,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = `${resized ? 132 : 96}px "Segoe UI Emoji", sans-serif`;
+  context.font = `${iconFont(resized ? 132 : 96)}px "Segoe UI Emoji", sans-serif`;
   if (!asset?.mimeType?.startsWith('image/')) {
     context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
   }
@@ -2197,12 +2230,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     else line = candidate;
   }
   if (line) lines.push(line);
-  context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
+  context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
   context.fillStyle = faceTextColor || '#e6ebf2';
   if (asset?.mimeType?.startsWith('image/')) {
     context.fillText(lines.join(' ').slice(0, 22), 150, 264, 270);
   } else {
-    const lineHeight = Math.max(25, faceTextSize + 8);
+    const lineHeight = Math.max(25, titleFont(22) + 8);
     const firstLine = 268 - (Math.min(3, lines.length) - 1) * lineHeight;
     lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, firstLine + index * lineHeight, 270));
   }
@@ -2341,7 +2374,7 @@ function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
     const selectedDay = weatherSelectedDay(weather, button);
-    return [weatherTileLocationLabel(weather, button), weatherTemperature(weather, button), selectedDay?.code ?? weather?.code, selectedDay?.high, selectedDay?.low, selectedDay?.precipitationProbability, selectedDay?.uvIndex, weather?.humidity, weather?.apparentTemperature, weather?.high, weather?.low, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
+    return [weatherTileLocationLabel(weather, button), weatherTemperature(weather, button), selectedDay?.code ?? weather?.code, selectedDay?.windSpeed ?? weather?.windSpeed, weather?.isDay, selectedDay?.high, selectedDay?.low, selectedDay?.precipitationProbability, selectedDay?.uvIndex, weather?.humidity, weather?.apparentTemperature, weather?.high, weather?.low, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
   }
   return null;
 }
@@ -2369,6 +2402,7 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     button?.icon || '',
     JSON.stringify(normalizeTileBackground(button?.background)),
     button?.textSize || 22,
+    JSON.stringify(button?.tileSizes || {}),
     buttonSize(button),
     assetId,
     action?.icon,
@@ -2410,7 +2444,7 @@ async function sendCurrentPageImages(clearBeforeSync = false, forceRestore = fal
   if (!state.hidDevice?.native) return;
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (state.deviceOutputBusy) {
-    if (forceRestore || state.autoApplyPageImages) state.pageImagesPending = true;
+    state.pageImagesPending = true;
     return;
   }
   const assets = state.profile.legacy?.assets ?? null;
@@ -2767,7 +2801,7 @@ function appendTileDesignEditor(container, button, open = false) {
   appendTileTextColorEditor(controls, button);
   appendKeyTitleEditor(controls, button);
   appendKeyImageEditor(controls, button);
-  appendTextSizeEditor(controls, button);
+  appendTilePartSizeEditors(controls, button);
   appendButtonSizeEditor(controls, button);
   details.append(controls);
   container.append(details);
@@ -2900,7 +2934,7 @@ function persistButtonAppearance(button) {
   if (!page) return;
   const hasAction = Boolean(button.actionId);
   const size = buttonSize(button);
-  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || tileTextColor(button) || normalizeTileBackground(button.background) || size.width > 1 || size.height > 1);
+  const hasAppearance = Boolean((typeof button.title === 'string' && button.title.trim()) || (typeof button.icon === 'string' && button.icon.trim()) || button.imageRef || tileTextColor(button) || normalizeTileBackground(button.background) || (button.tileSizes && Object.keys(button.tileSizes).length) || size.width > 1 || size.height > 1);
   page.buttons[state.selectedKey] = hasAction || hasAppearance ? button : null;
   saveProfile();
   renderGrid();
@@ -2941,39 +2975,58 @@ function appendKeyTitleEditor(container, button) {
   });
 }
 
-function appendTextSizeEditor(container, button) {
-  if (buttonSize(button).width > 1 || buttonSize(button).height > 1) return;
-  const label = document.createElement('label');
-  label.className = 'field-label text-size-editor';
-  label.textContent = t('tileTextSize');
-  const range = document.createElement('input');
-  range.type = 'range';
-  range.className = 'text-size-range';
-  range.min = '14';
-  range.max = '36';
-  range.step = '2';
-  range.value = String(Math.max(14, Math.min(36, Number(button.textSize) || 22)));
-  const value = document.createElement('output');
-  value.className = 'text-size-value';
-  value.textContent = `${range.value}px`;
+function appendTilePartSizeEditors(container, button) {
+  const sizes = document.createElement('div');
+  sizes.className = 'tile-part-sizes';
+  const size = buttonSize(button);
+  const weatherTile = button.actionId === 'system.weather';
+  const metricTile = button.actionId === 'system.metric';
+  const clockTile = button.actionId === 'system.clock';
+  const titleVisible = size.width === 1 && size.height === 1 && button.showTitle !== false && Boolean(buttonDeckDisplayText(button).trim());
+  const iconVisible = !button.imageRef && (weatherTile
+    ? button.config?.layout === 'icon'
+    : metricTile
+      ? button.config?.presentation !== 'compact' && button.config?.presentation !== 'ring'
+      : !clockTile);
+  const detailVisible = clockTile && button.config?.showZone === true && button.config?.displayMode !== 'date' && button.config?.showDate !== true;
+  const parts = [
+    ...(titleVisible ? [['title', t('tilePartTitleSize')]] : []),
+    ...((weatherTile || metricTile || clockTile) ? [['value', t('tilePartValueSize')]] : []),
+    ...(weatherTile && button.config?.layout !== 'compact' && button.config?.layout !== 'icon' ? [['condition', t('tilePartConditionSize')]] : []),
+    ...(weatherTile ? [['location', t('tilePartLocationSize')]] : []),
+    ...(detailVisible ? [['detail', t('tilePartDetailSize')]] : []),
+    ...(iconVisible ? [['icon', t('tilePartIconSize')]] : []),
+  ];
+  for (const [part, labelText] of parts) {
+    const label = document.createElement('label');
+    label.className = 'field-label text-size-editor';
+    label.textContent = labelText;
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.className = 'text-size-range';
+    range.min = '50';
+    range.max = '180';
+    range.step = '10';
+    range.value = String(Math.round(tilePartScale(button, part) * 100));
+    const value = document.createElement('output');
+    value.className = 'text-size-value';
+    value.textContent = `${range.value}%`;
+    label.append(range, value);
+    sizes.append(label);
+    range.addEventListener('input', () => {
+      button.tileSizes ||= {};
+      button.tileSizes[part] = Number(range.value) / 100;
+      value.textContent = `${range.value}%`;
+      const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
+      if (tile) tile.style.setProperty(`--tile-${part}-scale`, tilePartCssScale(button, part).toFixed(3));
+    });
+    range.addEventListener('change', () => persistButtonAppearance(button));
+  }
   const hint = document.createElement('small');
   hint.className = 'image-hint';
-  hint.textContent = t('tileTextSizeHint');
-  label.append(range, value, hint);
-  container.append(label);
-  range.addEventListener('input', () => {
-    value.textContent = `${range.value}px`;
-    button.textSize = Number(range.value);
-    const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
-    if (tile) {
-      tile.style.setProperty('--key-title-size', `${(Number(range.value) / 2.2).toFixed(1)}px`);
-      tile.style.setProperty('--tile-content-scale', (Number(range.value) / 22).toFixed(3));
-    }
-  });
-  range.addEventListener('change', () => {
-    button.textSize = Number(range.value);
-    persistButtonAppearance(button);
-  });
+  hint.textContent = t('tilePartSizeHint');
+  sizes.append(hint);
+  container.append(sizes);
 }
 
 function appendMultiActionEditor(container, button) {
@@ -4161,7 +4214,7 @@ function exportProfilesBackup() {
     version: 1,
     exportedAt: new Date().toISOString(),
     activeProfileIndex: state.activeProfileIndex,
-    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, autoApplyPageImages: state.autoApplyPageImages, theme: state.theme },
+    preferences: { language: state.lang, physicalActionsEnabled: state.physicalActionsEnabled, theme: state.theme },
     profiles: structuredClone(state.profiles)
   };
   const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -4222,10 +4275,6 @@ async function importProfile(file) {
       if (typeof incoming.preferences?.physicalActionsEnabled === 'boolean') {
         state.physicalActionsEnabled = incoming.preferences.physicalActionsEnabled;
         languagePreferenceSaveFailed = !writePhysicalActionsPreference(state.physicalActionsEnabled) || languagePreferenceSaveFailed;
-      }
-      if (typeof incoming.preferences?.autoApplyPageImages === 'boolean') {
-        state.autoApplyPageImages = incoming.preferences.autoApplyPageImages;
-        languagePreferenceSaveFailed = !writeAutoApplyPageImagesPreference(state.autoApplyPageImages) || languagePreferenceSaveFailed;
       }
       state.profile = state.profiles[state.activeProfileIndex];
       state.selectedKey = 0;
@@ -4466,28 +4515,6 @@ async function init() {
       showToast(t(state.physicalActionsEnabled ? 'physicalActionsOn' : 'physicalActionsOff'));
     }
   });
-  document.querySelector('#autoApplyPageImages').addEventListener('change', (event) => {
-    const enabled = event.target.checked;
-    if (enabled && !state.autoApplyPageImages && !window.confirm(t('confirmEnableAutoPageImages'))) {
-      event.target.checked = false;
-      return;
-    }
-    state.autoApplyPageImages = enabled;
-    if (!enabled) {
-      clearTimeout(automaticPageSyncTimer);
-      automaticPageSyncTimer = null;
-      state.pageImagesPending = false;
-      if (deviceConnectSyncPending) scheduleAutomaticPageImages();
-    }
-    if (!writeAutoApplyPageImagesPreference(enabled)) {
-      state.autoApplyPageImages = !enabled;
-      event.target.checked = state.autoApplyPageImages;
-      showToast(t('preferencesSaveError'));
-      return;
-    }
-    void saveProfile();
-    showToast(t(enabled ? 'autoPageImagesOn' : 'autoPageImagesOff'));
-  });
   let brightnessTimer = null;
   document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
     const value = Math.trunc(Number(event.target.value));
@@ -4618,4 +4645,3 @@ init().catch((error) => {
   setTimeout(() => document.querySelector('#startupOverlay')?.classList.add('startup-complete'), 1800);
   console.error('Stream Station Next failed to initialize', error);
 });
-
