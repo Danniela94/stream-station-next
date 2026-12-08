@@ -846,7 +846,8 @@ function launchWindowsOpenTarget(target) {
   const extension = path.extname(target).toLowerCase();
   if (['.cmd', '.bat'].includes(extension)) return launchWindowsScript(target);
   if (extension === '.ps1') return launchWindowsPowerShellScript(target);
-  return launchDetached(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), [target]);
+  // Use Start-Process in the interactive session and activate its window.
+  // Explorer can accept the file but leave GUI applications behind Next.
 
   // Start-Process attaches GUI applications to the interactive desktop. A
   // detached child_process spawn can leave GUI apps alive but invisible.
