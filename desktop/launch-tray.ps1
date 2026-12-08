@@ -459,14 +459,6 @@ if (-not $ready) {
 Write-LauncherLog "Servidor preparado en $serverUrl; propio=$ownsServer; Node=$nodePath"
 Write-LauncherLog "Servidor disponible en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms desde el inicio del launcher."
 Update-LauncherSplash 76 'Conectando con el SS-550…'
-try {
-  $connectHeaders = @{ Origin = $serverUrl }
-  $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
-  Write-LauncherLog "Lector HID solicitado al iniciar la bandeja; estado=$($connectResult.state)."
-} catch {
-  Write-LauncherLog "No se pudo iniciar el lector HID al abrir la bandeja: $($_.Exception.Message)"
-}
-
 $browserCandidates = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
@@ -691,6 +683,21 @@ $null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
 Update-LauncherSplash 88 'Abriendo Stream Station Next…'
 Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
+$windowLaunchDeadline = [DateTime]::UtcNow.AddSeconds(2)
+while ([DateTime]::UtcNow -lt $windowLaunchDeadline) {
+  [System.Windows.Forms.Application]::DoEvents()
+  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
+  Start-Sleep -Milliseconds 100
+}
+Close-LauncherSplash
+Write-LauncherLog "Se dejó visible la ventana en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms; Edge continúa cargando la interfaz."
+try {
+  $connectHeaders = @{ Origin = $serverUrl }
+  $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
+  Write-LauncherLog "Lector HID solicitado al iniciar la bandeja; estado=$($connectResult.state)."
+} catch {
+  Write-LauncherLog "No se pudo iniciar el lector HID al abrir la bandeja: $($_.Exception.Message)"
+}
 $windowDeadline = [DateTime]::UtcNow.AddSeconds(18)
 while ([DateTime]::UtcNow -lt $windowDeadline) {
   [System.Windows.Forms.Application]::DoEvents()
@@ -732,3 +739,4 @@ try {
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
   $trayMutex.Dispose()
 }
+

@@ -10,7 +10,7 @@ const FAVORITES_KEY = 'stream-station-next.favorite-actions.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
 const weatherRefreshIntervalMs = 15 * 60_000;
-const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, command: 20000, action: 185000, image: 20000, imageBatch: 240000, targetPicker: 610000 };
+const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, command: 20000, action: 185000, imageBatch: 240000, targetPicker: 610000 };
 
 const words = {
   es: {
@@ -24,7 +24,7 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico, no el contenido físico actual: el SS-550 no informa qué imagen hay en cada tecla. Al conectar, Next borra el arte retenido y aplica la página activa. «Sincronizar 15 teclas» envía la página manualmente. Evita que Stream Station original y Next escriban al dispositivo a la vez.', sendKeyImage: 'Enviar esta tecla', sendPageImages: 'Sincronizar 15 teclas', sendingPageImages: 'Sincronizando página…', confirmSendPageImages: 'Se reemplazarán las imágenes de las 15 teclas físicas con la página «{page}». Las teclas sin acción quedarán vacías. ¿Continuar?', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', confirmSendKeyImage: 'Se reemplazará la imagen de {count} tecla(s) física(s) del SS-550. ¿Enviar esta imagen?', imageSent: 'Informes HID enviados a {count} tecla(s) física(s) · pantalla no confirmada', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next actualiza la página activa automáticamente al conectar y, si está activado, al cambiar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     testPendingKeys: 'Probar salida en teclas 4–15', testPendingKeysDesc: 'Envía temporalmente cada número a su tecla física. No guarda imágenes ni modifica el perfil.', confirmTestPendingKeys: 'Se reemplazarán las imágenes actuales de las teclas físicas 4–15 por sus números. ¿Continuar?', sendingTestImages: 'Enviando prueba…', testImagesSent: 'Informes HID enviados a 12 teclas · revisa sus pantallas', testImagesPartial: 'Prueba parcial: {sent} de 12; falló la tecla {key}.', pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
@@ -56,7 +56,7 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile, not current device images: the SS-550 does not report its displayed keys. On connection, Next clears retained key art and applies the active page. “Sync 15 keys” sends the page manually. Do not let Stream Station original and Next write to the device at the same time.', sendKeyImage: 'Send this key', sendPageImages: 'Sync 15 keys', sendingPageImages: 'Syncing page…', confirmSendPageImages: 'Images on all 15 physical keys will be replaced with page “{page}”. Keys without actions will be left blank. Continue?', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', confirmSendKeyImage: 'The image on {count} physical SS-550 key(s) will be replaced. Send this image?', imageSent: 'HID reports sent to {count} physical key(s) · display not confirmed', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next restores the active page on connection and, when enabled, keeps tile edits in sync. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     testPendingKeys: 'Test output on keys 4–15', testPendingKeysDesc: 'Temporarily sends each number to its matching physical key. It does not save images or change the profile.', confirmTestPendingKeys: 'This replaces the current images on physical keys 4–15 with their numbers. Continue?', sendingTestImages: 'Sending test…', testImagesSent: 'HID reports sent to 12 keys · check their displays', testImagesPartial: 'Partial test: {sent} of 12; key {key} failed.', pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
@@ -317,7 +317,7 @@ function tileAccentColor(button) {
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
-    return weatherCodeAccent(weather?.code);
+    return weatherCodeAccent(weatherSelectedDay(weather, button)?.code ?? weather?.code);
   }
   return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
 }
@@ -540,10 +540,32 @@ function weatherCodeAccent(code) {
 }
 
 function weatherTemperature(weather, button) {
-  if (!Number.isFinite(weather?.temperature)) return '—°';
+  const day = weatherSelectedDay(weather, button);
+  const temperature = Number.isFinite(day?.high) ? day.high : weather?.temperature;
+  if (!Number.isFinite(temperature)) return '—°';
   const fahrenheit = button?.config?.temperatureUnit === 'fahrenheit';
-  const value = Math.round(fahrenheit ? weather.temperature * 9 / 5 + 32 : weather.temperature);
+  const value = Math.round(fahrenheit ? temperature * 9 / 5 + 32 : temperature);
   return `${value}°${fahrenheit ? 'F' : 'C'}`;
+}
+
+function weatherSelectedDay(weather, button) {
+  if (button?.config?.layout !== 'forecast' || !Array.isArray(weather?.daily)) return null;
+  const offset = Math.max(0, Math.min(6, Number(button.config?.forecastOffset) || 0));
+  return weather.daily[offset] || null;
+}
+
+function weatherTileLocationLabel(weather, button) {
+  const city = weather?.city || String(button?.config?.city || '');
+  const day = weatherSelectedDay(weather, button);
+  if (!day) return city;
+  const offset = Math.max(0, Math.min(6, Number(button.config?.forecastOffset) || 0));
+  const date = day.date ? new Date(`${day.date}T12:00:00`) : null;
+  const dayLabel = offset === 0
+    ? (state.lang === 'es' ? 'Hoy' : 'Today')
+    : date && Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat(state.lang === 'es' ? 'es' : 'en', { weekday: 'short' }).format(date)
+      : (state.lang === 'es' ? `Día ${offset + 1}` : `Day ${offset + 1}`);
+  return `${city} · ${dayLabel}`;
 }
 
 function weatherTemperatureValue(value, button) {
@@ -556,10 +578,10 @@ function weatherTemperatureValue(value, button) {
 function weatherDetailLabel(weather, button) {
   if (!weather) return state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…';
   if (button?.config?.layout === 'forecast') {
-    const high = weatherTemperatureValue(weather.high, button);
-    const low = weatherTemperatureValue(weather.low, button);
-    const precipitation = Number.isFinite(weather.precipitationProbability) ? `${Math.round(weather.precipitationProbability)}%` : '—%';
-    return `↑${high} ↓${low} · ☂${precipitation}`;
+    const day = weatherSelectedDay(weather, button) || weather;
+    const low = weatherTemperatureValue(day.low, button);
+    const precipitation = Number.isFinite(day.precipitationProbability) ? `${Math.round(day.precipitationProbability)}%` : '—%';
+    return `↓${low} · ☂${precipitation}`;
   }
   if (button?.config?.layout === 'thermal') {
     const feelsLike = weatherTemperatureValue(weather.apparentTemperature, button);
@@ -572,6 +594,12 @@ function weatherDetailLabel(weather, button) {
   return weatherCodeLabel(weather.code);
 }
 
+function weatherDataSignature(weather) {
+  if (!weather) return '';
+  const { fetchedAt, ...data } = weather;
+  return JSON.stringify(data);
+}
+
 async function refreshWeatherTiles() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   const tiles = pageWeatherTiles();
@@ -582,14 +610,19 @@ async function refreshWeatherTiles() {
     if (cached && Date.now() - cached.fetchedAt < weatherRefreshIntervalMs) return;
     state.weatherBusy.add(city);
     try {
-      const geocodeUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
-      geocodeUrl.search = new URLSearchParams({ name: city, count: '1', language: state.lang, format: 'json' });
-      const geoResponse = await fetch(geocodeUrl, { cache: 'no-store' });
-      if (!geoResponse.ok) throw new Error('weather_unavailable');
-      const geo = (await geoResponse.json()).results?.[0];
+      let geo = Number.isFinite(cached?.latitude) && Number.isFinite(cached?.longitude)
+        ? { latitude: cached.latitude, longitude: cached.longitude, name: cached.city }
+        : null;
+      if (!geo) {
+        const geocodeUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+        geocodeUrl.search = new URLSearchParams({ name: city, count: '1', language: state.lang, format: 'json' });
+        const geoResponse = await fetch(geocodeUrl, { cache: 'no-store' });
+        if (!geoResponse.ok) throw new Error('weather_unavailable');
+        geo = (await geoResponse.json()).results?.[0];
+      }
       if (!geo) throw new Error('weather_city_not_found');
       const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
-      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code,apparent_temperature', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max', forecast_days: '1', temperature_unit: 'celsius', timezone: 'auto' });
+      forecastUrl.search = new URLSearchParams({ latitude: String(geo.latitude), longitude: String(geo.longitude), current: 'temperature_2m,relative_humidity_2m,weather_code,apparent_temperature', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code', forecast_days: '7', temperature_unit: 'celsius', timezone: 'auto' });
       const forecastResponse = await fetch(forecastUrl, { cache: 'no-store' });
       if (!forecastResponse.ok) throw new Error('weather_unavailable');
       const forecast = await forecastResponse.json();
@@ -599,6 +632,8 @@ async function refreshWeatherTiles() {
       const previous = state.weather.get(city);
       const next = {
         city: geo.name || city,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
         temperature: Number(current.temperature_2m),
         apparentTemperature: Number.isFinite(current.apparent_temperature) ? current.apparent_temperature : null,
         humidity: current.relative_humidity_2m,
@@ -607,11 +642,19 @@ async function refreshWeatherTiles() {
         precipitationProbability: Number.isFinite(daily?.precipitation_probability_max?.[0]) ? daily.precipitation_probability_max[0] : null,
         uvIndex: Number.isFinite(daily?.uv_index_max?.[0]) ? daily.uv_index_max[0] : null,
         code: current.weather_code,
+        daily: Array.from({ length: Math.min(7, daily?.time?.length || 0) }, (_, dayIndex) => ({
+          date: daily.time[dayIndex],
+          high: Number.isFinite(daily.temperature_2m_max?.[dayIndex]) ? daily.temperature_2m_max[dayIndex] : null,
+          low: Number.isFinite(daily.temperature_2m_min?.[dayIndex]) ? daily.temperature_2m_min[dayIndex] : null,
+          precipitationProbability: Number.isFinite(daily.precipitation_probability_max?.[dayIndex]) ? daily.precipitation_probability_max[dayIndex] : null,
+          uvIndex: Number.isFinite(daily.uv_index_max?.[dayIndex]) ? daily.uv_index_max[dayIndex] : null,
+          code: daily.weather_code?.[dayIndex] ?? null,
+        })),
         fetchedAt: Date.now(),
       };
       state.weather.set(city, next);
       updateDynamicTileDisplays();
-      if (JSON.stringify(previous) !== JSON.stringify(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
+      if (weatherDataSignature(previous) !== weatherDataSignature(next) && state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
     } catch {
       if (!cached) state.weather.set(city, { city, temperature: null, code: null, fetchedAt: Date.now() });
       updateDynamicTileDisplays();
@@ -803,13 +846,13 @@ function updateDynamicTileDisplays() {
       const weather = state.weather.get(String(button.config?.city || '').trim());
       tile.style.setProperty('--tile-accent', tileAccentColor(button));
       const symbol = tile.querySelector('.weather-symbol');
-      if (symbol) symbol.textContent = weatherCodeSymbol(weather?.code);
+      if (symbol) symbol.textContent = weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code);
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
       if (value) value.textContent = weatherTemperature(weather, button);
       if (condition) condition.textContent = weatherDetailLabel(weather, button);
       const city = tile.querySelector('.weather-city');
-      if (city) city.textContent = weather?.city || String(button.config?.city || '');
+      if (city) city.textContent = weatherTileLocationLabel(weather, button);
       tile.classList.toggle('weather-compact', button.config?.layout === 'compact');
       tile.classList.toggle('weather-icon-layout', button.config?.layout === 'icon');
       tile.classList.toggle('weather-forecast-layout', button.config?.layout === 'forecast');
@@ -1005,7 +1048,7 @@ function handleNativeDeviceEvent(event) {
     state.deckScreenSleeping = false;
     state.physicalImageCache.clear();
     updateMetricPolling();
-    if (state.hidDevice?.native) void sendCurrentPageImages(false, false, true);
+    if (state.hidDevice?.native) void sendCurrentPageImages(false, true);
     return;
   }
   if (event.event === 'screensaver-start') {
@@ -1035,7 +1078,7 @@ function handleNativeDeviceEvent(event) {
     state.screenSaverTimer = null;
     state.physicalImageCache.clear();
     updateMetricPolling();
-    if (state.hidDevice?.native) void sendCurrentPageImages(false, false, true);
+    if (state.hidDevice?.native) void sendCurrentPageImages(false, true);
     return;
   }
   if (event.event === 'screen-wake-error') {
@@ -1230,7 +1273,7 @@ function scheduleAutomaticPageImages() {
     }
     const clearBeforeSync = deviceConnectSyncPending;
     deviceConnectSyncPending = false;
-    void sendCurrentPageImages(false, clearBeforeSync);
+    void sendCurrentPageImages(clearBeforeSync);
   }, automaticPageSyncDelayMs);
 }
 
@@ -1479,9 +1522,6 @@ function localizePage() {
   document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
   const deviceButton = document.querySelector('#identifyDeviceButton');
   deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
-  const sendImageButton = document.querySelector('#sendKeyImageButton');
-  sendImageButton.textContent = t('sendKeyImage');
-  sendImageButton.disabled = !state.hidDevice?.native;
   const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
   copyDiagnostics.textContent = t('copyDeviceDiagnostics');
   copyDiagnostics.hidden = !state.deviceIdentity;
@@ -1671,7 +1711,7 @@ function renderGrid() {
         const weather = state.weather.get(String(button.config?.city || '').trim());
         const symbol = document.createElement('span');
         symbol.className = 'weather-symbol';
-        symbol.textContent = weatherCodeSymbol(weather?.code);
+        symbol.textContent = weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code);
         const value = document.createElement('span');
         value.className = 'weather-value';
         value.textContent = weatherTemperature(weather, button);
@@ -1680,7 +1720,7 @@ function renderGrid() {
         condition.textContent = weatherDetailLabel(weather, button);
         const weatherCity = document.createElement('span');
         weatherCity.className = 'weather-city';
-        weatherCity.textContent = weather?.city || String(button.config?.city || '');
+        weatherCity.textContent = weatherTileLocationLabel(weather, button);
         content.classList.add('tile-content', 'weather-content');
         const cityLabel = document.createElement('span');
         cityLabel.className = 'tile-label';
@@ -1808,19 +1848,8 @@ function renderGrid() {
 
 function updateDeviceOutputButtons() {
   const connected = state.hidDevice?.native === true;
-  const pageButton = document.querySelector('#sendPageImagesButton');
-  const configuredCount = (currentPage()?.buttons || []).filter((button) => button?.actionId || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || button?.imageRef || normalizeTileBackground(button?.background)).length;
-  const sendImageButton = document.querySelector('#sendKeyImageButton');
   const clearDeviceButton = document.querySelector('#clearDeviceKeysButton');
   const brightnessSlider = document.querySelector('#deviceBrightness');
-  if (sendImageButton) {
-    sendImageButton.textContent = t('sendKeyImage');
-    sendImageButton.disabled = !connected || state.deviceOutputBusy;
-  }
-  if (pageButton) {
-    pageButton.textContent = t(state.deviceOutputBusy ? 'sendingPageImages' : 'sendPageImages');
-    pageButton.disabled = !connected || state.deviceOutputBusy || configuredCount === 0;
-  }
   if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
   if (brightnessSlider) brightnessSlider.disabled = !connected || state.deviceOutputBusy;
   flushPendingMetricImages();
@@ -2132,14 +2161,14 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 35 : 54, 270);
     if (iconLayout) {
       context.font = `bold ${scaledFont(48)}px "Segoe UI Emoji", sans-serif`;
-      context.fillText(weatherCodeSymbol(weather?.code), 150, 95, 100);
+      context.fillText(weatherCodeSymbol(weatherSelectedDay(weather, button)?.code ?? weather?.code), 150, 95, 100);
     }
     context.fillStyle = faceTextColor || tileAccentColor(button);
     context.font = `bold ${scaledFont(iconLayout ? 57 : 76)}px "Segoe UI", sans-serif`;
     context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 162 : 142, 260);
     context.fillStyle = faceTextColor || '#c5d2e2';
     context.font = `bold ${scaledFont(iconLayout ? 18 : 23)}px "Segoe UI", sans-serif`;
-    context.fillText(String(weather?.city || button.config?.city || '').slice(0, 24), 150, iconLayout ? 220 : 205, 270);
+    context.fillText(weatherTileLocationLabel(weather, button).slice(0, 24), 150, iconLayout ? 220 : 205, 270);
     if (!compact && !iconLayout) {
       context.fillStyle = faceTextColor || '#91a2b7';
       context.font = `bold ${scaledFont(extendedDetails ? 17 : 21)}px "Segoe UI", sans-serif`;
@@ -2188,24 +2217,6 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function sendSelectedKeyImage() {
-  const button = currentButton();
-  if (!state.hidDevice?.native) return;
-  const keys = button ? physicalKeysForButton(currentPage(), state.selectedKey) : [state.selectedKey];
-  if (!window.confirm(t('confirmSendKeyImage', { count: String(keys.length) }))) return;
-  state.deviceOutputBusy = true;
-  updateDeviceOutputButtons();
-  try {
-    for (const key of keys) await sendKeyImage(key + 1, button, state.profile.legacy?.assets ?? null, !button, button ? state.selectedKey : key);
-    showToast(t('imageSent', { count: String(keys.length) }));
-  } catch {
-    showToast(t('imageSendFailed'));
-  } finally {
-    state.deviceOutputBusy = false;
-    updateDeviceOutputButtons();
-  }
-}
-
 async function prepareKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
   const face = await keyFaceAsset(button, physicalKey, profileAssets, blank, tileAnchor);
   try {
@@ -2215,22 +2226,6 @@ async function prepareKeyImage(physicalKey, button, profileAssets, blank = false
     face.width = 0;
     face.height = 0;
   }
-}
-
-async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
-  const image = await prepareKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
-  const { response, data: result } = await requestJsonWithTimeout('/api/device/image', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(image)
-  }, localRequestTimeouts.image);
-  if (!response.ok) {
-    const error = new Error(result?.error || 'image_send_failed');
-    error.physicalKey = physicalKey;
-    throw error;
-  }
-  state.physicalImageCache.set(physicalKey, image.jpegBase64);
-  return result;
 }
 
 async function showScreensaverFrame(frameIndex, clearFirst) {
@@ -2345,7 +2340,8 @@ function dynamicKeyImageSignature(button) {
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
-    return [weather?.city, weatherTemperature(weather, button), weather?.code, weather?.humidity, weather?.high, weather?.low, weather?.apparentTemperature, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
+    const selectedDay = weatherSelectedDay(weather, button);
+    return [weatherTileLocationLabel(weather, button), weatherTemperature(weather, button), selectedDay?.code ?? weather?.code, selectedDay?.high, selectedDay?.low, selectedDay?.precipitationProbability, selectedDay?.uvIndex, weather?.humidity, weather?.apparentTemperature, weather?.high, weather?.low, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
   }
   return null;
 }
@@ -2410,11 +2406,11 @@ async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly
   return { ...result, sent: changedImages.length, total: changedImages.length, skipped: images.length - changedImages.length };
 }
 
-async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync = false, forceRestore = false) {
+async function sendCurrentPageImages(clearBeforeSync = false, forceRestore = false) {
   if (!state.hidDevice?.native) return;
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (state.deviceOutputBusy) {
-    if (forceRestore || (!confirmBeforeSend && state.autoApplyPageImages)) state.pageImagesPending = true;
+    if (forceRestore || state.autoApplyPageImages) state.pageImagesPending = true;
     return;
   }
   const assets = state.profile.legacy?.assets ?? null;
@@ -2424,9 +2420,6 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
     return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, assets, blank: !button, cachePage: currentPage() };
   });
   const page = currentPage();
-  const pageName = page.name || String(state.profile.activePage + 1);
-  if (confirmBeforeSend && !window.confirm(t('confirmSendPageImages', { count: String(entries.length), page: pageName }))) return;
-
   state.deviceOutputBusy = true;
   updateDeviceOutputButtons();
   let sent = 0;
@@ -2434,9 +2427,9 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
   try {
     const result = await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
       button, physicalKey, tileAnchor, profileAssets, blank, cachePage: page,
-    })), { clearBeforeSync, changedOnly: !confirmBeforeSend && !clearBeforeSync });
+    })), { clearBeforeSync, changedOnly: !clearBeforeSync });
     sent = result.sent;
-    if (confirmBeforeSend || sent > 0 || clearBeforeSync) showToast(t('pageImagesSent', { count: String(sent) }));
+    if (sent > 0 || clearBeforeSync) showToast(t('pageImagesSent', { count: String(sent) }));
   } catch (error) {
     sent = Number.isInteger(error?.batchSent) ? error.batchSent : (Number.isInteger(error?.sent) ? error.sent : sent);
     failedKey = Number.isInteger(error?.failedKey) && error.failedKey > 0
@@ -2451,7 +2444,7 @@ async function sendCurrentPageImages(confirmBeforeSend = true, clearBeforeSync =
     if (state.pageImagesPending) {
       state.pageImagesPending = false;
       state.physicalImageCache.clear();
-      queueMicrotask(() => void sendCurrentPageImages(false));
+      queueMicrotask(() => void sendCurrentPageImages());
     }
   }
 }
@@ -2720,6 +2713,7 @@ function renderEditor() {
       if (field.key === 'hourFormat') fieldLabel.hidden = dateMode;
       if (field.key === 'clockStyle') fieldLabel.hidden = dateMode;
       if (field.key === 'showZone') fieldLabel.hidden = dateMode;
+      if (button.actionId === 'system.weather' && field.key === 'forecastOffset') fieldLabel.hidden = button.config?.layout !== 'forecast';
       const update = () => {
         button.config ||= {};
         if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
@@ -2737,6 +2731,7 @@ function renderEditor() {
         saveProfile();
         if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
         if (button.actionId === 'system.weather' && field.key === 'city') { renderGrid(); updateMetricPolling(); }
+        if (button.actionId === 'system.weather' && field.key === 'layout') { renderEditor(); renderGrid(); updateMetricPolling(); return; }
         if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
         else if (button.actionId === 'system.metric' && field.key === 'metric') { renderEditor(); renderGrid(); updateMetricPolling(); }
         else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
@@ -4493,8 +4488,6 @@ async function init() {
     void saveProfile();
     showToast(t(enabled ? 'autoPageImagesOn' : 'autoPageImagesOff'));
   });
-  document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
-  document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
   let brightnessTimer = null;
   document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
     const value = Math.trunc(Number(event.target.value));
@@ -4625,3 +4618,4 @@ init().catch((error) => {
   setTimeout(() => document.querySelector('#startupOverlay')?.classList.add('startup-complete'), 1800);
   console.error('Stream Station Next failed to initialize', error);
 });
+

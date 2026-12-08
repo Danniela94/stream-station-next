@@ -258,12 +258,6 @@ button{
   color:#b9c0ca}
 .quiet-button:hover{
   border-color:#596474}
-.output-actions{
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  align-items:center}
 .quiet-button:disabled{
   opacity:.45;
   cursor:not-allowed}
@@ -1326,3 +1320,4 @@ button{
 @keyframes startup-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.startup-overlay,.startup-progress-fill{transition:none}.startup-progress-fill::after{animation:none}}
 @media(max-width:760px){.workflow-dialog{width:96vw}.workflow-dialog .multi-action-editor{max-height:68vh;padding:10px 6px}.workflow-node-canvas{min-width:1080px}}
+
