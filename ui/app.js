@@ -1,4 +1,5 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
+import { requestJsonWithTimeout } from './local-api.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
@@ -386,19 +387,6 @@ function refreshClockTiles() {
   if (minute && minute !== state.lastClockImageMinute && state.autoApplyPageImages && state.hidDevice?.native) {
     state.lastClockImageMinute = minute;
     scheduleMetricImages();
-  }
-}
-
-async function requestJsonWithTimeout(url, options = {}, timeoutMs = localRequestTimeouts.status) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    let data = null;
-    try { data = await response.json(); } catch { /* Preserve the HTTP status for callers. */ }
-    return { response, data };
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
