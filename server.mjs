@@ -14,6 +14,7 @@ import {
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
+import { createSerialQueue } from './server/serial-queue.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
@@ -84,7 +85,7 @@ let deviceReconnectTimer = null;
 let deviceReconnectDelayMs = 1000;
 let nextDeviceWriteId = 0;
 let nextDeviceActionId = 0;
-let deviceOutputQueue = Promise.resolve();
+const deviceOutputQueue = createSerialQueue();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 let desktopPickerRequest = null;
 const types = new Map([
@@ -1193,8 +1194,7 @@ async function sendDeviceImage(request, response) {
     if (!slot) throw new Error('invalid_image_slot');
     const jpeg = decodeSs550Jpeg(payload?.jpegBase64);
     const reports = createSs550WindowsHidImageSequenceCandidate(slot, jpeg);
-    const queuedSequence = deviceOutputQueue.then(() => writeDeviceReports(reports));
-    deviceOutputQueue = queuedSequence.catch(() => {});
+    const queuedSequence = deviceOutputQueue.enqueue(() => writeDeviceReports(reports));
     await queuedSequence;
     sendJson(response, 200, { ok: true, physicalKey, imageSlot: slot, reports: reports.length });
   } catch (error) {
@@ -1240,7 +1240,7 @@ async function sendDeviceImages(request, response) {
       return { physicalKey, slot, reports: createSs550WindowsHidImageSequenceCandidate(slot, decodeSs550Jpeg(image?.jpegBase64)) };
     });
 
-    const queuedSequence = deviceOutputQueue.then(async () => {
+    const queuedSequence = deviceOutputQueue.enqueue(async () => {
       if (payload.clearBeforeSync) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
         await writeDeviceReports(reports);
@@ -1251,7 +1251,6 @@ async function sendDeviceImages(request, response) {
         sent += 1;
       }
     });
-    deviceOutputQueue = queuedSequence.catch(() => {});
     await queuedSequence;
     sendJson(response, 200, { ok: true, sent, total: sequences.length, physicalKeys: sequences.map(({ physicalKey }) => physicalKey) });
   } catch (error) {
@@ -1281,8 +1280,7 @@ async function sendDeviceCommand(request, response, createReports, successPayloa
     const payload = await readJsonRequest(request, 4096);
     const reports = createReports(payload);
     if (!Array.isArray(reports) || reports.length === 0) throw new Error('empty_device_command');
-    const queuedSequence = deviceOutputQueue.then(() => writeDeviceReports(reports));
-    deviceOutputQueue = queuedSequence.catch(() => {});
+    const queuedSequence = deviceOutputQueue.enqueue(() => writeDeviceReports(reports));
     await queuedSequence;
     sendJson(response, 200, { ok: true, reports: reports.length, ...successPayload(payload) });
   } catch (error) {
