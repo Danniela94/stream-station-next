@@ -73,7 +73,7 @@ const defaultProfile = () => ({
   pages: [{ name: '1', buttons: Array(15).fill(null) }]
 });
 
-const savedProfiles = readProfiles();
+const startupProfiles = { profiles: [defaultProfile()], activeProfileIndex: 0 };
 
 function readLanguagePreference() {
   try {
@@ -125,9 +125,9 @@ const state = {
   lang: readLanguagePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
   autoApplyPageImages: readAutoApplyPageImagesPreference(),
-  profiles: savedProfiles.profiles,
-  activeProfileIndex: savedProfiles.activeProfileIndex,
-  profile: savedProfiles.profiles[savedProfiles.activeProfileIndex],
+  profiles: startupProfiles.profiles,
+  activeProfileIndex: startupProfiles.activeProfileIndex,
+  profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
   selectedKey: 0,
   category: 'all',
   query: '',
@@ -942,11 +942,14 @@ async function hydrateProfiles() {
       if (hostStoreAvailable) await saveProfile();
       return;
     }
-    await saveProfile();
   } catch {
-    if (hostStoreAvailable) await saveProfile().catch(() => {});
-    // Keep the localStorage/default snapshot loaded before app startup.
+    // Continue to the synchronous browser fallback only after the host and IndexedDB fail.
   }
+  const browserSaved = readProfiles();
+  state.profiles = browserSaved.profiles;
+  state.activeProfileIndex = browserSaved.activeProfileIndex;
+  state.profile = state.profiles[state.activeProfileIndex];
+  if (hostStoreAvailable) await saveProfile().catch(() => {});
 }
 
 function showToast(message) {
