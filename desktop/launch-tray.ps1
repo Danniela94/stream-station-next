@@ -319,7 +319,13 @@ $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($openItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($exitItem)
-$tray.Icon = [System.Drawing.SystemIcons]::Application
+$appIconPath = Join-Path $projectRoot 'icons\app\app-icon.ico'
+$appTrayIcon = $null
+if (Test-Path -LiteralPath $appIconPath -PathType Leaf) {
+  try { $appTrayIcon = New-Object System.Drawing.Icon -ArgumentList $appIconPath } catch { }
+}
+$defaultTrayIcon = if ($appTrayIcon) { $appTrayIcon } else { [System.Drawing.SystemIcons]::Application }
+$tray.Icon = $defaultTrayIcon
 $tray.Text = 'Stream Station Next · host activo'
 $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
@@ -346,7 +352,7 @@ $statusTimer.add_Tick(({
       'connected' {
         $statusItem.Text = 'SS-550: conectado'
         $tray.Text = 'Stream Station Next · SS-550 conectado'
-        $tray.Icon = [System.Drawing.SystemIcons]::Application
+        $tray.Icon = $defaultTrayIcon
       }
       'starting' {
         $statusItem.Text = 'SS-550: conectando…'
@@ -364,7 +370,7 @@ $statusTimer.add_Tick(({
       default {
         $statusItem.Text = 'SS-550: desconectado'
         $tray.Text = 'Stream Station Next · host activo'
-        $tray.Icon = [System.Drawing.SystemIcons]::Application
+        $tray.Icon = $defaultTrayIcon
       }
     }
   } catch {
@@ -448,6 +454,7 @@ try {
   $statusTimer.Dispose()
   $openRequestEvent.Dispose()
   $tray.Dispose()
+  if ($appTrayIcon) { $appTrayIcon.Dispose() }
   $menu.Dispose()
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
   $trayMutex.Dispose()

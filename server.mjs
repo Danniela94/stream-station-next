@@ -2,7 +2,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +88,7 @@ const types = new Map([
   ['.json', 'application/json; charset=utf-8'],
   ['.webmanifest', 'application/manifest+json; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
+  ['.png', 'image/png'],
 ]);
 
 function extractZipFile(buffer, wantedName) {
@@ -1340,8 +1341,46 @@ async function importStreamDockDirectoryProfile(request, response) {
   }
 }
 
+async function listBuiltinKeyIcons() {
+  const iconRoot = path.join(root, 'icons', 'keys');
+  const colorDirectories = await readdir(iconRoot, { withFileTypes: true });
+  const icons = [];
+  for (const colorDirectory of colorDirectories) {
+    const color = colorDirectory.name;
+    if (!colorDirectory.isDirectory() || !/^[a-z0-9-]{1,32}$/i.test(color)) continue;
+    for (const format of ['svg', 'png']) {
+      const formatDirectory = path.join(iconRoot, color, format);
+      let files;
+      try { files = await readdir(formatDirectory, { withFileTypes: true }); }
+      catch (error) { if (error?.code === 'ENOENT') continue; throw error; }
+      for (const file of files) {
+        if (!file.isFile() || path.extname(file.name).toLowerCase() !== `.${format}`) continue;
+        const name = path.basename(file.name, path.extname(file.name)).toLowerCase();
+        if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(name)) continue;
+        icons.push({
+          name,
+          color: color.toLowerCase(),
+          format,
+          mimeType: format === 'svg' ? 'image/svg+xml' : 'image/png',
+          src: `/icons/keys/${encodeURIComponent(color)}/${format}/${encodeURIComponent(file.name)}`,
+        });
+      }
+    }
+  }
+  return icons.sort((left, right) => left.color.localeCompare(right.color) || left.name.localeCompare(right.name) || left.format.localeCompare(right.format));
+}
+
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'GET' && pathname === '/api/icons/catalog') {
+    if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
+      sendJson(response, 403, { error: 'origin_rejected' });
+      return;
+    }
+    try { sendJson(response, 200, { icons: await listBuiltinKeyIcons() }); }
+    catch (error) { sendJson(response, 500, { error: error.message || 'icon_catalog_unavailable' }); }
+    return;
+  }
   if (request.method === 'GET' && pathname === '/api/internal/desktop-picker') {
     await pollDesktopTargetPicker(request, response);
     return;
@@ -1527,7 +1566,8 @@ const server = http.createServer(async (request, response) => {
   const isPublicDirectoryAsset = (
     (relativeFile.startsWith(`ui${path.sep}`) && ['.js', '.css'].includes(extension)) ||
     (relativeFile.startsWith(`plugins${path.sep}`) && extension === '.json') ||
-    (relativeFile.startsWith(`device${path.sep}`) && extension === '.js')
+    (relativeFile.startsWith(`device${path.sep}`) && extension === '.js') ||
+    (relativeFile.startsWith(`icons${path.sep}`) && ['.png', '.svg'].includes(extension))
   );
   if (!['index.html', 'manifest.webmanifest'].includes(relativeFile) && !isPublicDirectoryAsset) {
     response.writeHead(404).end('Not found');

@@ -31,7 +31,7 @@ const words = {
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
-    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
@@ -61,9 +61,19 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
     closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
+};
+
+const builtInIconLabels = {
+  es: { bolt: 'Rayo', camera: 'Cámara', chat: 'Chat', folder: 'Carpeta', home: 'Inicio', live: 'En directo', macro: 'Macro', mic: 'Micrófono', 'mic-off': 'Micrófono silenciado', mixer: 'Mezclador', mute: 'Silenciar', 'open-app': 'Abrir aplicación', pause: 'Pausa', play: 'Reproducir', record: 'Grabar', scene: 'Escena', 'volume-down': 'Bajar volumen', 'volume-up': 'Subir volumen' },
+  en: { bolt: 'Bolt', camera: 'Camera', chat: 'Chat', folder: 'Folder', home: 'Home', live: 'Live', macro: 'Macro', mic: 'Microphone', 'mic-off': 'Microphone off', mixer: 'Mixer', mute: 'Mute', 'open-app': 'Open app', pause: 'Pause', play: 'Play', record: 'Record', scene: 'Scene', 'volume-down': 'Volume down', 'volume-up': 'Volume up' }
+};
+
+const builtInIconColorLabels = {
+  es: { cyan: 'Cian', green: 'Verde', magenta: 'Magenta', orange: 'Naranja', purple: 'Morado', red: 'Rojo', white: 'Blanco', yellow: 'Amarillo' },
+  en: { cyan: 'Cyan', green: 'Green', magenta: 'Magenta', orange: 'Orange', purple: 'Purple', red: 'Red', white: 'White', yellow: 'Yellow' }
 };
 
 const defaultProfile = () => ({
@@ -156,6 +166,7 @@ const state = {
   metricsFetchBusy: false,
   metricImagesBusy: false,
   metricImagesPending: false,
+  builtInIconCatalog: null,
   tileDeletionBound: false
 };
 let saveRevision = 0;
@@ -170,6 +181,7 @@ let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
 let deviceRuntimeSyncPending = false;
+let iconPickerTarget = null;
 const automaticPageSyncDelayMs = 140;
 const deviceRuntimeSyncDelayMs = 50;
 const profilePersistenceDelayMs = 120;
@@ -208,6 +220,10 @@ function buttonDeckText(button) {
   }
   const action = definition(button.actionId);
   return action?.name?.[state.lang] || action?.name?.es || button.legacy?.label || '';
+}
+
+function buttonDeckDisplayText(button) {
+  return button?.showTitle === false ? '' : buttonDeckText(button);
 }
 
 function buttonSize(button) {
@@ -1086,7 +1102,7 @@ function renderGrid() {
     const action = hasAction ? definition(button.actionId) : null;
     const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
     const hasImage = Boolean(asset?.mimeType?.startsWith('image/'));
-    const hasVisual = Boolean(hasAction || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || hasImage || size.width > 1 || size.height > 1);
+    const hasVisual = Boolean(hasAction || buttonDeckDisplayText(button).trim() || (typeof button?.icon === 'string' && button.icon.trim()) || hasImage || size.width > 1 || size.height > 1);
     const el = document.createElement('button');
     const resized = size.width > 1 || size.height > 1;
     const metricTile = button?.actionId === 'system.metric';
@@ -1130,7 +1146,7 @@ function renderGrid() {
       icon.className = 'key-icon';
       const title = document.createElement('span');
       title.className = 'key-title';
-      title.textContent = buttonDeckText(button);
+      title.textContent = buttonDeckDisplayText(button);
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
@@ -1139,7 +1155,7 @@ function renderGrid() {
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = buttonDeckText(button);
+        tileLabel.textContent = buttonDeckDisplayText(button);
         const value = document.createElement('span');
         value.className = `metric-value${metric === 'net' ? ' metric-net-value' : ''}`;
         value.textContent = formatMetricValue(metric);
@@ -1162,7 +1178,7 @@ function renderGrid() {
         el.style.setProperty('--tile-accent', '#74b6ff');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = buttonDeckText(button);
+        tileLabel.textContent = buttonDeckDisplayText(button);
         const value = document.createElement('span');
         const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
@@ -1353,7 +1369,7 @@ async function clearDeviceKeys() {
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
-  const faceTitle = buttonDeckText(button).trim();
+  const faceTitle = buttonDeckDisplayText(button).trim();
   const faceTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
   const resized = tileWidth > 1 || tileHeight > 1;
@@ -1399,7 +1415,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = buttonDeckText(button);
+    const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895';
@@ -1453,7 +1469,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = buttonDeckText(button);
+    const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
@@ -1600,7 +1616,7 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     physicalKey,
     tileAnchor,
     blank,
-    buttonDeckText(button),
+    buttonDeckDisplayText(button),
     button?.icon || '',
     button?.textSize || 22,
     buttonSize(button),
@@ -1979,13 +1995,29 @@ function appendKeyTitleEditor(container, button) {
   input.value = buttonDeckText(button);
   input.setAttribute('aria-label', t('actionTitle'));
   const label = document.createElement('label');
-  label.className = 'field-label';
+  label.className = 'field-label title-input-label';
   label.textContent = t('actionTitle');
   label.append(input);
-  container.append(label);
+  const visibility = document.createElement('label');
+  visibility.className = 'deck-text-toggle';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = button.showTitle !== false;
+  checkbox.setAttribute('aria-label', t('showDeckText'));
+  const visibilityText = document.createElement('span');
+  visibilityText.textContent = t('showDeckText');
+  visibility.append(checkbox, visibilityText);
+  const row = document.createElement('div');
+  row.className = 'title-editor-row';
+  row.append(label, visibility);
+  container.append(row);
   input.addEventListener('input', () => {
     button.title = input.value;
     button.titleCleared = !input.value.trim();
+    persistButtonAppearance(button);
+  });
+  checkbox.addEventListener('change', () => {
+    button.showTitle = checkbox.checked;
     persistButtonAppearance(button);
   });
 }
@@ -2144,6 +2176,118 @@ function appendMultiActionEditor(container, button) {
   container.append(section);
 }
 
+function builtInIconDisplayName(name) {
+  return builtInIconLabels[state.lang]?.[name]
+    || name.split('-').map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`).join(' ');
+}
+
+async function loadBuiltInIconCatalog() {
+  if (Array.isArray(state.builtInIconCatalog)) return state.builtInIconCatalog;
+  const { response, data } = await requestJsonWithTimeout('/api/icons/catalog', { cache: 'no-store' }, 5000);
+  if (!response.ok || !Array.isArray(data?.icons)) throw new Error('icon_catalog_unavailable');
+  state.builtInIconCatalog = data.icons.filter((icon) => icon
+    && /^[a-z0-9][a-z0-9-]{0,63}$/.test(icon.name)
+    && /^[a-z0-9-]{1,32}$/.test(icon.color)
+    && ['svg', 'png'].includes(icon.format)
+    && icon.src === `/icons/keys/${encodeURIComponent(icon.color)}/${icon.format}/${encodeURIComponent(`${icon.name}.${icon.format}`)}`);
+  return state.builtInIconCatalog;
+}
+
+function renderBuiltInIconChoices(color) {
+  const grid = document.querySelector('#builtInIconGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+  const byName = new Map();
+  for (const icon of state.builtInIconCatalog || []) {
+    if (icon.color !== color) continue;
+    const existing = byName.get(icon.name);
+    if (!existing || (existing.format === 'png' && icon.format === 'svg')) byName.set(icon.name, icon);
+  }
+  const icons = [...byName.values()].sort((left, right) => left.name.localeCompare(right.name));
+  if (!icons.length) {
+    const empty = document.createElement('p');
+    empty.className = 'built-in-icon-empty';
+    empty.textContent = t('noBuiltInIcons');
+    grid.append(empty);
+    return;
+  }
+  for (const icon of icons) {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'built-in-icon-choice';
+    choice.setAttribute('role', 'option');
+    choice.setAttribute('aria-label', builtInIconDisplayName(icon.name));
+    const preview = document.createElement('img');
+    preview.src = icon.src;
+    preview.alt = '';
+    preview.loading = 'lazy';
+    const label = document.createElement('span');
+    label.textContent = builtInIconDisplayName(icon.name);
+    choice.append(preview, label);
+    choice.addEventListener('click', async () => {
+      if (!iconPickerTarget) return;
+      choice.disabled = true;
+      const selectedButton = iconPickerTarget;
+      try {
+        await applyBuiltInKeyIcon(selectedButton, icon);
+        document.querySelector('#builtInIconDialog').close();
+      } catch {
+        choice.disabled = false;
+        showToast(t('builtInIconsUnavailable'));
+      }
+    });
+    grid.append(choice);
+  }
+}
+
+async function applyBuiltInKeyIcon(button, icon) {
+  const ref = `builtin-${icon.color}-${icon.name}`.toLowerCase();
+  state.profile.legacy ||= {};
+  state.profile.legacy.assets ||= {};
+  if (!state.profile.legacy.assets[ref]) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(icon.src, { cache: 'force-cache', signal: controller.signal });
+      if (!response.ok) throw new Error('icon_asset_unavailable');
+      const blob = await response.blob();
+      if (blob.type !== icon.mimeType || blob.size > 512 * 1024) throw new Error('invalid_icon_asset');
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      state.profile.legacy.assets[ref] = { mimeType: blob.type, data: bytesToBase64(bytes), size: blob.size };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  button.imageRef = ref;
+  persistButtonAppearance(button);
+  renderEditor();
+  showToast(t('builtInIconSaved'));
+}
+
+async function openBuiltInIconPicker(button) {
+  const dialog = document.querySelector('#builtInIconDialog');
+  const select = document.querySelector('#builtInIconColor');
+  try {
+    const catalog = await loadBuiltInIconCatalog();
+    if (!catalog.length) throw new Error('empty_icon_catalog');
+    const colors = [...new Set(catalog.map((icon) => icon.color))].sort();
+    select.replaceChildren();
+    for (const color of colors) {
+      const option = document.createElement('option');
+      option.value = color;
+      option.textContent = builtInIconColorLabels[state.lang]?.[color] || color;
+      select.append(option);
+    }
+    select.value = colors.includes('white') ? 'white' : colors[0];
+    select.onchange = () => renderBuiltInIconChoices(select.value);
+    iconPickerTarget = button;
+    renderBuiltInIconChoices(select.value);
+    if (!dialog.open) dialog.showModal();
+  } catch {
+    showToast(t('builtInIconsUnavailable'));
+  }
+}
+
 function appendKeyImageEditor(container, button) {
   const section = document.createElement('section');
   section.className = 'key-image-editor';
@@ -2161,6 +2305,12 @@ function appendKeyImageEditor(container, button) {
     section.append(preview);
   }
 
+  const builtIn = document.createElement('button');
+  builtIn.type = 'button';
+  builtIn.className = 'mini-button';
+  builtIn.textContent = t('browseBuiltInIcons');
+  builtIn.addEventListener('click', () => { void openBuiltInIconPicker(button); });
+
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = 'image/png,image/jpeg,image/gif,image/webp';
@@ -2173,7 +2323,7 @@ function appendKeyImageEditor(container, button) {
   const hint = document.createElement('small');
   hint.className = 'image-hint';
   hint.textContent = t('keyImageTypes');
-  section.append(choose, hint);
+  section.append(builtIn, choose, hint);
   if (button.imageRef) {
     const remove = document.createElement('button');
     remove.type = 'button';
@@ -2798,6 +2948,10 @@ async function init() {
   document.querySelector('#clearKeyButton').addEventListener('click', clearSelectedKey);
   document.querySelector('#sendKeyImageButton').addEventListener('click', sendSelectedKeyImage);
   document.querySelector('#sendPageImagesButton').addEventListener('click', sendCurrentPageImages);
+  const builtInIconDialog = document.querySelector('#builtInIconDialog');
+  document.querySelector('#builtInIconCloseButton').addEventListener('click', () => builtInIconDialog.close());
+  document.querySelector('#builtInIconCancelButton').addEventListener('click', () => builtInIconDialog.close());
+  builtInIconDialog.addEventListener('close', () => { iconPickerTarget = null; });
   document.querySelector('#testPendingKeysButton').addEventListener('click', sendPendingKeyTests);
   document.querySelector('#deviceBrightness').addEventListener('input', (event) => {
     document.querySelector('#deviceBrightnessValue').value = `${event.target.value} %`;

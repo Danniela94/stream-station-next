@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101318">
     <title>Stream Station Next</title>
+    <link rel="icon" type="image/svg+xml" href="/icons/app/app-icon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/app/app-icon-512.png">
+    <link rel="apple-touch-icon" href="/icons/app/app-icon-512.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/ui/styles.css">
   </head>
@@ -93,6 +96,15 @@
         <div id="profileList" class="profile-list"></div>
         <div class="dialog-footer profile-manager-footer"><button class="quiet-button" id="importStreamDockDirectoryButton" type="button" data-i18n="importStreamDockDirectory">Importar carpeta Stream Dock</button><button class="quiet-button" id="backupProfilesButton" type="button" data-i18n="backupProfiles">Exportar respaldo</button><button class="primary-button" id="managerNewProfileButton" type="button" data-i18n="newProfile">Nuevo perfil</button></div>
       </form>
+    </dialog>
+
+    <dialog id="builtInIconDialog" class="settings-dialog icon-picker-dialog">
+      <div class="icon-picker-content">
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="keyImage">Imagen de la tecla</div><h2 data-i18n="builtInIconTitle">Elegir icono integrado</h2></div><button class="close-button" id="builtInIconCloseButton" type="button" data-i18n-aria-label="closeDialog">×</button></div>
+        <div class="icon-picker-toolbar"><label class="field-label" for="builtInIconColor" data-i18n="builtInIconColor">Color</label><select id="builtInIconColor" class="text-input"></select><small class="image-hint" data-i18n="builtInIconHint">Elige un color y selecciona un icono.</small></div>
+        <div id="builtInIconGrid" class="built-in-icon-grid" role="listbox" data-i18n-aria-label="builtInIconTitle"></div>
+        <div class="dialog-footer"><button class="quiet-button" id="builtInIconCancelButton" type="button" data-i18n="cancel">Cancelar</button></div>
+      </div>
     </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

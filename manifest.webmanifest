@@ -5,5 +5,19 @@
   "display": "standalone",
   "background_color": "#101318",
   "theme_color": "#101318",
-  "description": "Control local y extensible para stream decks"
+  "description": "Control local y extensible para stream decks",
+  "icons": [
+    {
+      "src": "/icons/app/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/app/app-icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
