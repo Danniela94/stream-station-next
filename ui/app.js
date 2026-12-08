@@ -978,7 +978,8 @@ function renderGrid() {
     const hasAction = Boolean(button?.actionId);
     const action = hasAction ? definition(button.actionId) : null;
     const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
-    const hasVisual = Boolean(hasAction || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || asset?.mimeType?.startsWith('image/') || size.width > 1 || size.height > 1);
+    const hasImage = Boolean(asset?.mimeType?.startsWith('image/'));
+    const hasVisual = Boolean(hasAction || (typeof button?.title === 'string' && button.title.trim()) || (typeof button?.icon === 'string' && button.icon.trim()) || hasImage || size.width > 1 || size.height > 1);
     const el = document.createElement('button');
     const resized = size.width > 1 || size.height > 1;
     const metricTile = button?.actionId === 'system.metric';
@@ -1008,7 +1009,7 @@ function renderGrid() {
     const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
     if (hasVisual) {
-      if (asset?.mimeType?.startsWith('image/')) {
+      if (hasImage) {
         el.classList.add('has-key-background');
         const background = document.createElement('img');
         background.className = 'key-background';
@@ -1022,21 +1023,23 @@ function renderGrid() {
       icon.className = 'key-icon';
       const title = document.createElement('span');
       title.className = 'key-title';
-      title.textContent = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || action?.name?.es || button?.legacy?.Name || button?.actionId || '';
+      title.textContent = button?.title || '';
       if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
         el.style.setProperty('--tile-accent', ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895');
-        icon.textContent = (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
+        icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = button.title || t(`metric.${metric}`);
+        tileLabel.textContent = button.title || '';
         const value = document.createElement('span');
         value.className = `metric-value${metric === 'net' ? ' metric-net-value' : ''}`;
         value.textContent = formatMetricValue(metric);
         content.classList.add('tile-content');
-        content.append(icon, tileLabel, value);
+        if (!hasImage) content.append(icon);
+        if (tileLabel.textContent) content.append(tileLabel);
+        content.append(value);
         if (metric !== 'net') {
           const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
           const meter = document.createElement('span');
@@ -1049,20 +1052,20 @@ function renderGrid() {
       } else if (clockTile) {
         el.classList.add('clock-key');
         const parts = clockParts(button);
-        const configured = button.config?.timeZone || 'local';
         el.style.setProperty('--tile-accent', '#74b6ff');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
-        tileLabel.textContent = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
+        tileLabel.textContent = button.title || '';
         const value = document.createElement('span');
         const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
         value.className = `clock-value${displayMode === 'date' ? ' clock-date-value' : ''}`;
         value.textContent = displayMode === 'date' ? parts.date : parts.time;
         content.classList.add('tile-content', 'clock-content');
-        content.append(tileLabel, value);
+        if (tileLabel.textContent) content.append(tileLabel);
+        content.append(value);
       } else {
-        icon.textContent = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
-        content.append(icon);
+        icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
+        if (!hasImage) content.append(icon);
         if (title.textContent && !resized) content.append(title);
       }
       if (hasAction && !action) el.classList.add('unknown-action');
@@ -1243,7 +1246,7 @@ async function clearDeviceKeys() {
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
   const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
   const action = button ? definition(button.actionId) : null;
-  const faceTitle = (button?.title || action?.name?.[state.lang] || action?.name?.es || (button?.actionId ? String(physicalKey) : '')).trim();
+  const faceTitle = (button?.title || '').trim();
   const faceTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
   const resized = tileWidth > 1 || tileHeight > 1;
@@ -1272,15 +1275,6 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         const width = image.width * scale;
         const height = image.height * scale;
         context.drawImage(image, (compositeWidth - width) / 2, (compositeHeight - height) / 2, width, height);
-        const overlayIcon = (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || '';
-        if (overlayIcon) {
-          context.fillStyle = '#f1f4f8';
-          context.textAlign = 'center';
-          context.textBaseline = 'middle';
-          const iconScale = Math.min(2.4, Math.sqrt(tileWidth * tileHeight));
-          context.font = `${96 * iconScale}px "Segoe UI Emoji", sans-serif`;
-          context.fillText(overlayIcon, compositeWidth / 2, compositeHeight / 2, compositeWidth * 0.88);
-        }
         return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
       }
       const imageHeight = faceTitle ? 228 : 300;
@@ -1297,15 +1291,17 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = button.title || t(`metric.${metric}`);
+    const tileTitle = button.title || '';
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = ({ cpu: '#59d895', gpu: '#a987ff', ram: '#54c8ee', net: '#ffb454' })[metric] || '#59d895';
     context.textAlign = 'left';
     context.textBaseline = 'middle';
-    context.fillStyle = accent;
-    context.font = 'bold 27px "Segoe UI", sans-serif';
-    context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
+    if (!asset?.mimeType?.startsWith('image/')) {
+      context.fillStyle = accent;
+      context.font = 'bold 27px "Segoe UI", sans-serif';
+      context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
+    }
     context.fillStyle = '#f1f4f8';
     context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 16), 67, 42, 205);
@@ -1348,9 +1344,8 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   }
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
-    const configured = button.config?.timeZone || 'local';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
-    const tileTitle = button.title || (configured === 'local' ? t('clockPc') : timeZoneLabel(configured));
+    const tileTitle = button.title || '';
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
@@ -1374,7 +1369,9 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = `${resized ? 132 : 96}px "Segoe UI Emoji", sans-serif`;
-  context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+  if (!asset?.mimeType?.startsWith('image/')) {
+    context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+  }
   if (resized) return { mimeType: 'image/png', data: canvas.toDataURL('image/png').split(',')[1] };
   const lines = [];
   let line = '';
@@ -1825,6 +1822,7 @@ function appendKeyTitleEditor(container, button) {
   input.className = 'text-input';
   input.maxLength = 40;
   input.value = button.title || '';
+  input.placeholder = t('actionTitle');
   input.setAttribute('aria-label', t('actionTitle'));
   const label = document.createElement('label');
   label.className = 'field-label';
