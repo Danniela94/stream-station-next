@@ -1924,6 +1924,7 @@ function renderActions() {
 function renderEditor() {
   const editor = document.querySelector('#selectionEditor');
   const button = currentButton();
+  setInspectorTab(state.inspectorTab);
   if (!button) {
     editor.hidden = true;
     editor.replaceChildren();
@@ -1972,7 +1973,19 @@ function renderEditor() {
     run.type = 'button';
     run.className = 'mini-button';
     run.textContent = t('testAction');
-    run.addEventListener('click', () => executeConfiguredAction(button));
+    let testActionBusy = false;
+    run.addEventListener('click', async () => {
+      if (testActionBusy) return;
+      testActionBusy = true;
+      run.disabled = true;
+      try { await executeConfiguredAction(button); }
+      finally {
+        setTimeout(() => {
+          testActionBusy = false;
+          if (run.isConnected) run.disabled = false;
+        }, 300);
+      }
+    });
     actions.append(kind, run);
   } else {
     actions.append(kind);
@@ -2109,6 +2122,7 @@ function persistButtonAppearance(button) {
   page.buttons[state.selectedKey] = hasAction || hasAppearance ? button : null;
   saveProfile();
   renderGrid();
+  setInspectorTab(state.inspectorTab);
 }
 
 function appendKeyTitleEditor(container, button) {
@@ -2692,7 +2706,10 @@ async function chooseApplicationTarget(button, control) {
 }
 
 function setInspectorTab(tabName) {
-  state.inspectorTab = tabName === 'properties' ? 'properties' : 'actions';
+  const canShowProperties = buttonHasAssignedContent(currentButton());
+  const propertiesTab = document.querySelector('#propertiesTab');
+  propertiesTab.hidden = !canShowProperties;
+  state.inspectorTab = tabName === 'properties' && canShowProperties ? 'properties' : 'actions';
   document.querySelectorAll('[data-inspector-tab]').forEach((tab) => {
     const active = tab.dataset.inspectorTab === state.inspectorTab;
     tab.classList.toggle('active', active);

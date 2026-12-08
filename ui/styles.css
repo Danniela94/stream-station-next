@@ -529,6 +529,7 @@ button{
 .tab.active{
   color:var(--text);
   border-color:var(--accent)}
+.tab[hidden]{display:none}
 .search-wrap{
   display:flex;
   align-items:center;

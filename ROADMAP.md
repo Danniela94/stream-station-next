@@ -46,6 +46,9 @@
 - Las operaciones locales de comandos HID, «Probar acción» y selector de archivos ahora usan límites de espera: 20 s para comandos, 185 s para secuencias de acción y 610 s para el selector de Windows (que tiene un límite de 600 s en el servidor). Esto evita que la interfaz quede esperando indefinidamente sin interrumpir los tiempos máximos configurados.
 - **Recuperación de escrituras HID:** si `WriteFile` falla o entrega un informe incompleto, el host cierra el handle de salida inválido; el servidor trata el fallo como pérdida de comunicación, recicla el lector y usa la reconexión existente. La interfaz recibirá el evento de desconexión, invalidará su caché física y reaplicará la página activa al reconectar. La ruta está implementada; queda validarla desconectando el SS-550 durante una sincronización.
 - **Editor de acciones múltiples:** los pasos multimedia no requieren campos de configuración; al seleccionarlos, el editor conserva las opciones de pausa, quitar paso y añadir paso en vez de intentar crear controles para una configuración inexistente.
+- **Protección contra ejecuciones repetidas:** «Probar» se bloquea durante la ejecución y por 300 ms después; la misma tecla física no inicia acciones simultáneas y descarta repeticiones durante 300 ms. Falta comprobar con el usuario que una sola prueba o pulsación abre una sola instancia.
+- **Selector de archivos:** el host ofrece cada solicitud una sola vez mientras el diálogo está abierto; solo vuelve a ofrecerla si el lanzador informa un fallo. Esto evita que el sondeo periódico abra diálogos adicionales durante una selección larga. Falta comprobarlo en Windows manteniendo el selector abierto más de 15 segundos y cancelándolo.
+- La pestaña «Propiedades» se oculta cuando el tile no contiene acción ni apariencia. La X de eliminar usa el mismo criterio para distinguir una tecla vacía.
 
 ### Verificación del respaldo del navegador
 

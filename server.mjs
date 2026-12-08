@@ -67,6 +67,9 @@ const mediaVirtualKeys = Object.freeze({
 });
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
+const physicalActionsInFlight = new Set();
+const lastPhysicalActionAt = new Map();
+const physicalActionRepeatGuardMs = 300;
 const pendingDeviceWrites = new Map();
 const pendingDeviceActions = new Map();
 let deviceHostProcess = null;
@@ -633,25 +636,35 @@ function stopDeviceHost() {
 async function executePhysicalAction(physicalKey) {
   const button = deviceProfileSnapshot.buttons[physicalKey - 1];
   const actionId = button?.actionId;
-  if (actionId === 'profile.gotoPage') {
-    const targetPage = Number(button?.config?.pageIndex);
-    if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < 10) {
-      broadcastDeviceEvent({ event: 'page-navigation', physicalKey, targetPage });
-    }
-    return;
-  }
-  if (actionId === 'profile.nextPage' || actionId === 'profile.previousPage') {
-    broadcastDeviceEvent({ event: 'page-navigation', physicalKey, direction: actionId === 'profile.previousPage' ? 'previous' : 'next' });
-    return;
-  }
-  if (!deviceProfileSnapshot.physicalActionsEnabled) return;
-  const config = button?.config && typeof button.config === 'object' ? button.config : {};
-  if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+  if (!actionId) return;
+  const now = Date.now();
+  if (physicalActionsInFlight.has(physicalKey)
+    || now - (lastPhysicalActionAt.get(physicalKey) || 0) < physicalActionRepeatGuardMs) return;
+  lastPhysicalActionAt.set(physicalKey, now);
+  physicalActionsInFlight.add(physicalKey);
   try {
-    await runConfiguredAction(actionId, config);
-    broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
-  } catch (error) {
-    broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
+    if (actionId === 'profile.gotoPage') {
+      const targetPage = Number(button?.config?.pageIndex);
+      if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < 10) {
+        broadcastDeviceEvent({ event: 'page-navigation', physicalKey, targetPage });
+      }
+      return;
+    }
+    if (actionId === 'profile.nextPage' || actionId === 'profile.previousPage') {
+      broadcastDeviceEvent({ event: 'page-navigation', physicalKey, direction: actionId === 'profile.previousPage' ? 'previous' : 'next' });
+      return;
+    }
+    if (!deviceProfileSnapshot.physicalActionsEnabled) return;
+    const config = button?.config && typeof button.config === 'object' ? button.config : {};
+    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+    try {
+      await runConfiguredAction(actionId, config);
+      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true });
+    } catch (error) {
+      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.message || 'action_failed' });
+    }
+  } finally {
+    physicalActionsInFlight.delete(physicalKey);
   }
 }
 
@@ -915,7 +928,7 @@ async function requestDesktopTarget(request, response) {
   }
   const id = randomUUID();
   const result = await new Promise((resolve) => {
-    const entry = { id, offered: false, offeredAt: 0, resolve, timeout: null };
+    const entry = { id, offered: false, resolve, timeout: null };
     entry.timeout = setTimeout(() => {
       if (desktopPickerRequest !== entry) return;
       desktopPickerRequest = null;
@@ -931,12 +944,11 @@ async function pollDesktopTargetPicker(request, response) {
     sendJson(response, 403, { error: 'picker_not_authorized' });
     return;
   }
-  if (!desktopPickerRequest || (desktopPickerRequest.offered && Date.now() - desktopPickerRequest.offeredAt < 15_000)) {
+  if (!desktopPickerRequest || desktopPickerRequest.offered) {
     sendJson(response, 200, { pending: false });
     return;
   }
   desktopPickerRequest.offered = true;
-  desktopPickerRequest.offeredAt = Date.now();
   sendJson(response, 200, { pending: true, id: desktopPickerRequest.id });
 }
 
@@ -963,6 +975,25 @@ async function completeDesktopTargetPicker(request, response) {
     sendJson(response, 200, { ok: true });
   } catch (error) {
     sendJson(response, 400, { error: error.message || 'invalid_picker_result' });
+  }
+}
+
+async function releaseDesktopTargetPicker(request, response) {
+  if (!isLoopbackRequest(request)) {
+    sendJson(response, 403, { error: 'picker_not_authorized' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request, 4096);
+    const entry = desktopPickerRequest;
+    if (!entry || payload?.id !== entry.id) {
+      sendJson(response, 404, { error: 'picker_request_missing' });
+      return;
+    }
+    entry.offered = false;
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'invalid_picker_release' });
   }
 }
 
@@ -1403,6 +1434,10 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/internal/desktop-picker/result') {
     await completeDesktopTargetPicker(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/internal/desktop-picker/release') {
+    await releaseDesktopTargetPicker(request, response);
     return;
   }
   if (request.method === 'POST' && pathname === '/api/desktop/pick-target') {

@@ -436,7 +436,15 @@ $statusTimer.add_Tick(({
       $pickerBody = [ordered]@{ id = [string]$picker.id; target = $selectedTarget } | ConvertTo-Json -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/result" -Method Post -ContentType 'application/json' -Body $pickerBody -TimeoutSec 4
     }
-  } catch { Write-LauncherLog "Selector de archivos; etapa=$pickerStage; id=$pickerId; error=$($_.Exception.Message)" }
+  } catch {
+    if ($pickerId -and $pickerStage -ne 'sondeo') {
+      try {
+        $releaseBody = [ordered]@{ id = $pickerId } | ConvertTo-Json -Compress
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/release" -Method Post -ContentType 'application/json' -Body $releaseBody -TimeoutSec 4
+      } catch { }
+    }
+    Write-LauncherLog "Selector de archivos; etapa=$pickerStage; id=$pickerId; error=$($_.Exception.Message)"
+  }
   if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 2) {
     $lastStatsUpdate = [DateTime]::Now
     $gpu = $null
