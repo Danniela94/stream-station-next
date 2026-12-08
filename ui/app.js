@@ -451,6 +451,7 @@ async function sendMetricKeyImages() {
       button,
       profileAssets: state.profile.legacy?.assets ?? null,
       tileAnchor: anchor,
+      cachePage: page,
     })), { changedOnly: true });
     state.lastMetricImageAt = Date.now();
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
@@ -1638,8 +1639,33 @@ async function prepareKeyImageBatch(entries) {
   return images;
 }
 
+function dynamicKeyImageSignature(button) {
+  if (button?.actionId === 'system.metric') {
+    const metric = button.config?.metric || 'cpu';
+    const barPixels = (value) => Math.round(248 * Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100);
+    if (metric === 'net') {
+      const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+      const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+      const total = Math.max(down, up, 1);
+      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total)];
+    }
+    const value = state.metrics[metric];
+    const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(value);
+    const detail = metric === 'ram' && state.metrics.ram
+      ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`
+      : t('metricLive');
+    return [metric, formatMetricValue(metric), barPixels(numeric), detail];
+  }
+  if (button?.actionId === 'system.clock') {
+    const parts = clockParts(button);
+    const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
+    return [displayMode, displayMode === 'date' ? parts.date : parts.time];
+  }
+  return null;
+}
+
 function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, tileAnchor, cachePage }) {
-  if (!cachePage || ['system.metric', 'system.clock'].includes(button?.actionId)) return null;
+  if (!cachePage) return null;
   const ref = typeof button?.imageRef === 'string' ? button.imageRef.toLowerCase() : '';
   const asset = ref ? profileAssets?.[ref] : null;
   let assetId = 0;
@@ -1662,7 +1688,8 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     button?.textSize || 22,
     buttonSize(button),
     assetId,
-    action?.icon
+    action?.icon,
+    dynamicKeyImageSignature(button)
   ]);
   let images = state.keyImageRenderCache.get(cachePage);
   if (!images) {
