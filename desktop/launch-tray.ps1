@@ -70,6 +70,11 @@ namespace StreamStationNext {
       return true;
     }
 
+    public static IntPtr FindExistingNextWindowHandle() {
+      var windows = FindNextWindows();
+      return windows.Count == 0 ? IntPtr.Zero : windows[0];
+    }
+
     public static bool CloseNextWindows(int timeoutMilliseconds) {
       foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
       var deadline = DateTime.UtcNow.AddMilliseconds(Math.Max(0, timeoutMilliseconds));
@@ -430,7 +435,19 @@ $statusTimer.add_Tick(({
       $dialog.Multiselect = $false
       $dialog.RestoreDirectory = $true
       $selectedTarget = ''
-      if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $selectedTarget = $dialog.FileName }
+      $nextWindowHandle = [StreamStationNext.WindowController]::FindExistingNextWindowHandle()
+      $dialogOwner = $null
+      try {
+        if ($nextWindowHandle -ne [IntPtr]::Zero) {
+          $dialogOwner = New-Object System.Windows.Forms.NativeWindow
+          $dialogOwner.AssignHandle($nextWindowHandle)
+          if ($dialog.ShowDialog($dialogOwner) -eq [System.Windows.Forms.DialogResult]::OK) { $selectedTarget = $dialog.FileName }
+        } elseif ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+          $selectedTarget = $dialog.FileName
+        }
+      } finally {
+        if ($dialogOwner) { $dialogOwner.ReleaseHandle() }
+      }
       $dialog.Dispose()
       $pickerStage = 'entregar resultado'
       $pickerBody = [ordered]@{ id = [string]$picker.id; target = $selectedTarget } | ConvertTo-Json -Compress
