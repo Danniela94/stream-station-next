@@ -27,6 +27,8 @@
 
 ## Compatibilidad con SS-550
 
+- **Launcher sin consola:** `launch-tray.cmd` delega en Windows Script Host y `launch-tray.vbs` abre PowerShell oculto. Tras el reinicio con este cambio, el usuario confirmó que la ventana CMD ya no queda abierta.
+
 ### Verificación del respaldo del navegador
 
 - En Edge, DevTools > Application confirmó IndexedDB `stream-station-next` (versión 1), almacén `state` y clave `profiles`. El registro contiene el perfil `Funciones Windows`, la página activa 0 y dos páginas. La consola de DevTools bloqueó el pegado por protección contra self-XSS; no se desactivó ni se introdujo código. Tras cerrar DevTools, Next quedó abierto en una sola ventana. En el ciclo de reinicio más reciente, el usuario confirmó que el SS-550 recuperó la página 1 y sus tiles, y que la actualización se siente más fluida. La comprobación no midió latencia exacta ni incluyó una sesión prolongada.
