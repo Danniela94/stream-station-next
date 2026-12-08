@@ -1277,6 +1277,8 @@ button{
 .weather-icon-layout .weather-value{font-size:calc(clamp(20px,4vw,30px) * var(--tile-content-scale,1))}
 .weather-icon-layout .weather-city{font-size:calc(8px * var(--tile-content-scale,1))}
 .weather-icon-layout .weather-condition{display:none}
+.weather-forecast-layout .weather-condition,.weather-thermal-layout .weather-condition{font-size:calc(8px * var(--tile-content-scale,1));letter-spacing:-.035em}
+.weather-forecast-layout .weather-content,.weather-thermal-layout .weather-content{gap:3px}
 .switch-task-card{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,var(--accent))}.switch-task-card .field-label{margin-top:10px}
 .workflow-dialog{width:min(1160px,96vw);max-height:90vh;overflow:auto}
 .workflow-open-button{width:100%;margin-top:14px}
