@@ -346,7 +346,7 @@ function timeZoneLabel(timeZone) {
 
 function refreshClockTiles() {
   if (!pageHasClockTiles()) return;
-  renderGrid();
+  updateDynamicTileDisplays();
   const minute = (currentPage()?.buttons || []).filter((button) => button?.actionId === 'system.clock').map((button) => clockParts(button).minute).join('|');
   if (minute && minute !== state.lastClockImageMinute && state.autoApplyPageImages && state.hidDevice?.native) {
     state.lastClockImageMinute = minute;
@@ -362,7 +362,7 @@ async function refreshSystemMetrics() {
     if (!response.ok) return;
     const metrics = await response.json();
     state.metrics = { ...state.metrics, ...metrics };
-    renderGrid();
+    updateDynamicTileDisplays();
     if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
   } catch { /* Keep the last available sample while the host is unavailable. */ }
   finally { state.metricsFetchBusy = false; }
@@ -414,6 +414,30 @@ function updateMetricPolling() {
     refreshClockTiles();
     state.clockPollTimer = setInterval(refreshClockTiles, 1000);
   }
+}
+
+function updateDynamicTileDisplays() {
+  const buttons = currentPage()?.buttons || [];
+  document.querySelectorAll('#keyGrid .deck-key[data-key-index]').forEach((tile) => {
+    const button = buttons[Number(tile.dataset.keyIndex)];
+    if (!button) return;
+    if (button.actionId === 'system.metric') {
+      const metric = button.config?.metric || 'cpu';
+      const value = tile.querySelector('.metric-value');
+      if (value) value.textContent = formatMetricValue(metric);
+      const fill = tile.querySelector('.metric-meter > span');
+      if (fill) {
+        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+        fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
+      }
+    } else if (button.actionId === 'system.clock') {
+      const value = tile.querySelector('.clock-value');
+      if (!value) return;
+      const parts = clockParts(button);
+      const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
+      value.textContent = isDate ? parts.date : parts.time;
+    }
+  });
 }
 
 function appendButtonSizeEditor(container, button) {
