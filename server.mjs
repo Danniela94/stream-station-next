@@ -28,6 +28,7 @@ const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 let previousCpuSample = null;
 let hostProvidedStats = { gpu: null, down: null, up: null, sampledAt: 0 };
+let appStateWriteQueue = Promise.resolve();
 
 function cpuUsagePercent() {
   const sample = os.cpus().map(({ times }) => ({ idle: times.idle, total: Object.values(times).reduce((sum, value) => sum + value, 0) }));
@@ -1043,6 +1044,12 @@ async function writeAppState(state) {
   }
 }
 
+function queueAppStateWrite(state) {
+  const write = appStateWriteQueue.then(() => writeAppState(state));
+  appStateWriteQueue = write.catch(() => {});
+  return write;
+}
+
 async function updateAppState(request, response) {
   if (!allowedOrigins.has(request.headers.origin)) {
     sendJson(response, 403, { error: 'origin_rejected' });
@@ -1054,7 +1061,7 @@ async function updateAppState(request, response) {
   }
   try {
     const state = await readJsonRequest(request, maxAppStateBytes);
-    const revision = await writeAppState(state);
+    const revision = await queueAppStateWrite(state);
     sendJson(response, 200, { ok: true, revision });
   } catch (error) {
     const status = error.message === 'request_too_large' || error.message === 'app_state_too_large' ? 413

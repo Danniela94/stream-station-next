@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,7 +46,7 @@ function appState(profileName) {
   };
 }
 
-test('app-state revision follows the atomically written profile', async (t) => {
+test('app-state writes stay atomic and valid under concurrent requests', async (t) => {
   const dataRoot = await mkdtemp(path.join(os.tmpdir(), 'stream-station-next-revision-'));
   const port = await reservePort();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -90,4 +90,21 @@ test('app-state revision follows the atomically written profile', async (t) => {
   const saved = await fullState.json();
   assert.equal(saved.revision, secondRevision);
   assert.equal(saved.state.profiles[0].name, 'Perfil B');
+
+  const concurrentNames = Array.from({ length: 8 }, (_, index) => `Perfil concurrente ${index + 1}`);
+  const concurrentResponses = await Promise.all(concurrentNames.map((name) => fetch(`${baseUrl}/api/app-state`, {
+    method: 'POST', headers, body: JSON.stringify(appState(name))
+  })));
+  assert.deepEqual(concurrentResponses.map((response) => response.status), Array(8).fill(200));
+  const concurrentResults = await Promise.all(concurrentResponses.map((response) => response.json()));
+  assert.ok(concurrentResults.every((result) => typeof result.revision === 'string'));
+
+  const finalStateResponse = await fetch(`${baseUrl}/api/app-state`);
+  assert.equal(finalStateResponse.status, 200);
+  const finalState = await finalStateResponse.json();
+  assert.ok(concurrentNames.includes(finalState.state.profiles[0].name));
+
+  const storedFile = path.join(dataRoot, 'Stream Station Next', 'app-state.json');
+  const backup = JSON.parse(await readFile(`${storedFile}.bak`, 'utf8'));
+  assert.ok(concurrentNames.concat('Perfil B').includes(backup.profiles[0].name));
 });
