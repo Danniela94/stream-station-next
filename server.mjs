@@ -511,7 +511,7 @@ function startDeviceHost() {
       pendingDeviceActions.delete(id);
     }
     if (deviceReconnectRequested) {
-      if (code !== 0) {
+      if (code !== 0 && !deviceHostLastError) {
         const detail = summarizeDeviceHostError(stderr || 'Native host exited with code ' + code + '.');
         deviceHostLastError = detail.message;
         deviceHostErrorCode = detail.code;
@@ -545,6 +545,16 @@ function scheduleDeviceReconnect() {
   deviceReconnectTimer.unref?.();
 }
 
+function recycleDeviceHostAfterTimeout(errorCode, message) {
+  if (!deviceReconnectRequested || !deviceHostProcess) return;
+  const child = deviceHostProcess;
+  deviceHostLastError = message;
+  deviceHostErrorCode = errorCode;
+  deviceHostState = 'error';
+  broadcastDeviceEvent({ event: 'status', state: 'error', errorCode, message });
+  try { child.kill(); } catch { /* The close handler still owns reconnect state. */ }
+}
+
 function writeDeviceReports(reports) {
   if (!deviceHostProcess || deviceHostState !== 'connected') return Promise.reject(new Error('device_not_connected'));
   if (!Array.isArray(reports) || reports.length === 0) return Promise.reject(new Error('empty_device_write'));
@@ -555,6 +565,7 @@ function writeDeviceReports(reports) {
     const timeout = setTimeout(() => {
       pendingDeviceWrites.delete(id);
       reject(new Error('hid_write_timeout'));
+      recycleDeviceHostAfterTimeout('hid_write_timeout', 'La escritura HID excedió el tiempo límite; reiniciando el lector.');
     }, Math.max(15000, Math.min(120000, reports.length * 10)));
     pendingDeviceWrites.set(id, { resolve, reject, timeout });
     deviceHostProcess.stdin.write(`writeBatch:${id}:${packedReports.toString('base64')}\r\n`, (error) => {
@@ -578,6 +589,7 @@ function runDeviceHostAction(kind, payload) {
     const timeout = setTimeout(() => {
       pendingDeviceActions.delete(id);
       reject(new Error('action_timeout'));
+      recycleDeviceHostAfterTimeout('action_timeout', 'La acción HID excedió el tiempo límite; reiniciando el lector.');
     }, 5000);
     pendingDeviceActions.set(id, { resolve, reject, timeout });
     deviceHostProcess.stdin.write(`action:${id}:${kind}:${encoded}\r\n`, (error) => {
