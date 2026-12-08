@@ -516,13 +516,14 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'connected') {
+    const wasConnected = state.hidDevice?.native === true;
     state.hidDevice = { native: true, opened: true };
     state.deviceError = '';
     state.deviceErrorCode = '';
     state.deviceIdentity = nativeDeviceIdentity(event);
     localizePage();
     renderHidReports();
-    scheduleDeviceConnectSync();
+    if (!wasConnected) scheduleDeviceConnectSync();
     return;
   }
   if (event.event === 'key' && state.hidDevice?.native) {
@@ -2333,10 +2334,14 @@ async function init() {
   }
   renderAll();
   void syncDeviceRuntime();
+  // Subscribe before reading status so a host that is still starting cannot
+  // connect in the gap and leave the UI stuck in demo mode.
+  attachNativeEventStream();
   try {
     const response = await fetch('/api/device/status', { cache: 'no-store' });
     const status = await response.json();
     if (status.state === 'connected') {
+      const wasConnected = state.hidDevice?.native === true;
       state.hidDevice = { native: true, opened: true };
       state.deviceIdentity = nativeDeviceIdentity(status.device);
       if (Array.isArray(status.pressedKeys)) {
@@ -2346,9 +2351,8 @@ async function init() {
           if (Number.isInteger(physicalKey) && physicalKey >= 1 && physicalKey <= 15) state.physicalKeysDown.add(physicalKey);
         }
       }
-      attachNativeEventStream();
       localizePage();
-      scheduleDeviceConnectSync();
+      if (!wasConnected) scheduleDeviceConnectSync();
     } else if (status.error) {
       state.deviceError = String(status.error).slice(-1200);
       state.deviceErrorCode = String(status.errorCode || '');
