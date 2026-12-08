@@ -1909,11 +1909,6 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillStyle = accent;
       context.font = `bold ${scaledFont(54)}px "Segoe UI", sans-serif`;
       context.fillText(formatMetricValue(metric), centerX, centerY, 132);
-      if (metric === 'ram' && state.metrics.ram) {
-        context.fillStyle = '#bac4d1';
-        context.font = `${scaledFont(17)}px "Segoe UI", sans-serif`;
-        context.fillText(`${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`, 150, 253, 260);
-      }
       if (imageTitle) {
         context.fillStyle = '#e6ebf2';
         context.font = `bold ${faceTextSize}px "Segoe UI", sans-serif`;
@@ -1955,10 +1950,6 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillRect(26, 214, 248, 12);
       context.fillStyle = accent;
       context.fillRect(26, 214, 248 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 12);
-      const detail = metric === 'ram' && state.metrics.ram ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}` : t('metricLive');
-      context.fillStyle = '#d4dbe5';
-      context.font = `${scaledFont(18)}px "Segoe UI", sans-serif`;
-      context.fillText(detail.slice(0, 29), 26, imageTitle ? 242 : 262, 248);
     }
     if (imageTitle) {
       context.textAlign = 'center';
