@@ -7,7 +7,7 @@ const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
-const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000 };
+const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state: 15000, image: 20000, imageBatch: 240000 };
 
 const words = {
   es: {
@@ -1607,14 +1607,13 @@ async function prepareKeyImage(physicalKey, button, profileAssets, blank = false
 
 async function sendKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
   const image = await prepareKeyImage(physicalKey, button, profileAssets, blank, tileAnchor);
-  const response = await fetch('/api/device/image', {
+  const { response, data: result } = await requestJsonWithTimeout('/api/device/image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(image)
-  });
-  const result = await response.json();
+  }, localRequestTimeouts.image);
   if (!response.ok) {
-    const error = new Error(result.error || 'image_send_failed');
+    const error = new Error(result?.error || 'image_send_failed');
     error.physicalKey = physicalKey;
     throw error;
   }
@@ -1716,18 +1715,17 @@ async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly
     : images;
   if (!changedImages.length) return { sent: 0, total: 0, skipped: images.length, physicalKeys: [] };
   if (clearBeforeSync) state.physicalImageCache.clear();
-  const response = await fetch('/api/device/images', {
+  const { response, data: result } = await requestJsonWithTimeout('/api/device/images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ images: changedImages, ...(clearBeforeSync ? { clearBeforeSync: true } : {}) })
-  });
-  const result = await response.json();
+  }, localRequestTimeouts.imageBatch);
   if (!response.ok) {
-    if (!clearBeforeSync && Number.isInteger(result.sent) && result.sent > 0) {
+    if (!clearBeforeSync && Number.isInteger(result?.sent) && result.sent > 0) {
       changedImages.slice(0, result.sent).forEach((image) => state.physicalImageCache.set(image.physicalKey, image.jpegBase64));
     }
-    const error = new Error(result.error || 'image_send_failed');
-    Object.assign(error, result, { batchTotal: changedImages.length, batchSent: Number.isInteger(result.sent) ? result.sent : 0 });
+    const error = new Error(result?.error || 'image_send_failed');
+    Object.assign(error, result || {}, { batchTotal: changedImages.length, batchSent: Number.isInteger(result?.sent) ? result.sent : 0 });
     throw error;
   }
   changedImages.forEach((image) => state.physicalImageCache.set(image.physicalKey, image.jpegBase64));
