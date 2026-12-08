@@ -1,6 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
+import { markNativeHostUnavailable } from './native-device-state.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
@@ -712,10 +713,23 @@ async function refreshNativeDeviceStatus() {
   state.deviceStatusBusy = true;
   try {
     const { response, data } = await requestJsonWithTimeout('/api/device/status', { cache: 'no-store' }, localRequestTimeouts.status);
-    if (!response.ok || !data || typeof data !== 'object') return;
+    if (!response.ok || !data || typeof data !== 'object') {
+      showNativeHostUnavailable();
+      return;
+    }
     handleNativeDeviceEvent({ event: 'status', ...data });
-  } catch { /* EventSource will retry; keep the UI usable while the host is offline. */ }
+  } catch {
+    showNativeHostUnavailable();
+  }
   finally { state.deviceStatusBusy = false; }
+}
+
+function showNativeHostUnavailable() {
+  const changed = markNativeHostUnavailable(state, t('deviceConnectionLost'));
+  if (!changed) return;
+  document.querySelector('#deviceCard').classList.remove('verified');
+  renderHidReports();
+  localizePage();
 }
 
 function handleNativeDeviceEvent(event) {
