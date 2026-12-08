@@ -414,7 +414,17 @@ async function refreshSystemMetrics() {
   try {
     const { response, data: metrics } = await requestJsonWithTimeout('/api/system/stats', { cache: 'no-store' }, localRequestTimeouts.metrics);
     if (!response.ok || !metrics || typeof metrics !== 'object') return;
-    state.metrics = { ...state.metrics, ...metrics };
+    const nextMetrics = { ...state.metrics, ...metrics };
+    const previous = state.metrics;
+    const unchanged = previous.cpu === nextMetrics.cpu
+      && previous.gpu === nextMetrics.gpu
+      && previous.down === nextMetrics.down
+      && previous.up === nextMetrics.up
+      && previous.ram?.used === nextMetrics.ram?.used
+      && previous.ram?.total === nextMetrics.ram?.total
+      && previous.ram?.percent === nextMetrics.ram?.percent;
+    if (unchanged) return;
+    state.metrics = nextMetrics;
     updateDynamicTileDisplays();
     if (state.autoApplyPageImages && state.hidDevice?.native) scheduleMetricImages();
   } catch { /* Keep the last available sample while the host is unavailable. */ }
