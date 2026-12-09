@@ -1345,7 +1345,8 @@ button{
 .deck-key.selected{border-color:color-mix(in srgb,var(--accent) 90%,white);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 0 24px color-mix(in srgb,var(--accent) 30%,transparent),inset 0 1px 0 #ffffff30}
 .deck-key:hover{border-color:color-mix(in srgb,var(--accent2) 72%,white 28%)}
 .deck-key.has-key-background{border-color:#3a3e44}
-.clock-date-value{letter-spacing:-.02em;transform:none}
+.clock-value{width:100%;box-sizing:border-box;font-size:calc(var(--clock-value-size,30px) * var(--clock-fit,1) * var(--tile-value-scale,1));text-overflow:clip}
+.clock-date-value{font-size:calc(var(--clock-value-size,17px) * var(--clock-fit,1) * var(--tile-value-scale,1));letter-spacing:-.02em;transform:none}
 .metric-net-value{font-variant-numeric:tabular-nums;font-size:calc(var(--metric-net-size,9px) * var(--tile-value-scale,1));letter-spacing:-.02em}
 
 @media(max-width:1050px){
