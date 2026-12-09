@@ -307,6 +307,11 @@ function tileAccentColor(button) {
   return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
 }
 
+function tileActionIconColor(button, action) {
+  if (button?.actionId && !action) return '#e5b964';
+  return getComputedStyle(document.body).getPropertyValue('--accent2').trim() || '#c4b5fd';
+}
+
 function tileTextColor(button) {
   const color = typeof button?.textColor === 'string' ? button.textColor.trim() : '';
   return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
@@ -2269,10 +2274,10 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     return canvas;
   }
-  context.fillStyle = '#f1f4f8';
+  context.fillStyle = tileActionIconColor(button, action);
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = `${iconFont(previewSizes.keyIcon)}px "Segoe UI Emoji", sans-serif`;
+  context.font = `${iconFont(previewSizes.keyIcon)}px "Segoe UI", Arial, sans-serif`;
   if (!asset?.mimeType?.startsWith('image/')) {
     context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
   }
