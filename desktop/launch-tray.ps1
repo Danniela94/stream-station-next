@@ -31,6 +31,7 @@ Add-Type -AssemblyName System.Drawing
 $windowControllerSource = @'
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -43,6 +44,8 @@ namespace StreamStationNext {
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
@@ -75,6 +78,24 @@ namespace StreamStationNext {
     public static IntPtr FindExistingNextWindowHandle() {
       var windows = FindNextWindows();
       return windows.Count == 0 ? IntPtr.Zero : windows[0];
+    }
+
+    public static string[] GetForegroundApplicationInfo() {
+      var window = GetForegroundWindow();
+      var title = new System.Text.StringBuilder(512);
+      if (window != IntPtr.Zero) GetWindowText(window, title, title.Capacity);
+      var isNextWindow = title.ToString().IndexOf("Stream Station Next", StringComparison.OrdinalIgnoreCase) >= 0;
+      uint processId;
+      GetWindowThreadProcessId(window, out processId);
+      var target = "";
+      if (processId > 0) {
+        try {
+          using (var process = Process.GetProcessById((int)processId)) {
+            target = process.MainModule == null ? "" : process.MainModule.FileName;
+          }
+        } catch { }
+      }
+      return new[] { target, isNextWindow ? "true" : "false" };
     }
 
     public static void CloseNextWindows() {
@@ -504,6 +525,9 @@ Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
 $lastStatsUpdate = [DateTime]::MinValue
 $lastStatsDiagnosticAt = [DateTime]::MinValue
+$lastPublishedForegroundKey = $null
+$lastForegroundPublishAttempt = [DateTime]::MinValue
+$lastForegroundDiagnosticAt = [DateTime]::MinValue
 $lastNetworkTotals = $null
 $lastNetworkSampleAt = [DateTime]::UtcNow
 $trayStartupState = @{
@@ -555,6 +579,26 @@ $statusTimer.add_Tick(({
     $statusItem.Text = 'Host local: sin respuesta'
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
+  }
+  if ($ownsServer -and ([DateTime]::UtcNow - $lastForegroundPublishAttempt).TotalSeconds -ge 2) {
+    $lastForegroundPublishAttempt = [DateTime]::UtcNow
+    try {
+      $foregroundInfo = [StreamStationNext.WindowController]::GetForegroundApplicationInfo()
+      $foregroundTarget = [string]$foregroundInfo[0]
+      $foregroundIsNext = [string]$foregroundInfo[1] -eq 'true'
+      $foregroundKey = $foregroundTarget.ToLowerInvariant() + '|' + [string]$foregroundIsNext
+      if ($foregroundKey -ne $lastPublishedForegroundKey) {
+        $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+        $body = [ordered]@{ target = $foregroundTarget; isNextWindow = $foregroundIsNext } | ConvertTo-Json -Compress
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/system/foreground-app/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
+        $lastPublishedForegroundKey = $foregroundKey
+      }
+    } catch {
+      if (([DateTime]::UtcNow - $lastForegroundDiagnosticAt).TotalSeconds -ge 30) {
+        $lastForegroundDiagnosticAt = [DateTime]::UtcNow
+        Write-LauncherLog "No se pudo publicar la aplicación activa: $($_.Exception.Message)"
+      }
+    }
   }
   $pickerStage = 'sondeo'
   $pickerId = ''
