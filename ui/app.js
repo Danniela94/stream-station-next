@@ -214,6 +214,7 @@ const state = {
   pageImagesPending: false,
   nativeEventSource: null,
   metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
+  metricHistory: [],
   weather: new Map(),
   weatherBusy: new Set(),
   weatherPollTimer: null,
@@ -397,8 +398,9 @@ function fitClockPreviewText(tile) {
   if (!value || tile.classList.contains('clock-analog-layout')) return;
   tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
   if (!tileTextMeasureContext) return;
-  // Measure from the base size each time; otherwise the last fit factor feeds
-  // into the next calculation and makes clock/date text oscillate.
+  // Always measure at the unscaled size. Measuring after applying the previous
+  // fit value feeds the shrink factor back into the next calculation and makes
+  // clock/date text oscillate as the preview refreshes.
   value.style.setProperty('--clock-fit', '1');
   const computed = getComputedStyle(value);
   tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
@@ -581,16 +583,96 @@ function formatMetricValue(metric) {
   return formatMetricValueFrom(state.metrics, metric);
 }
 
+const metricHistoryLimit = 60;
+const metricSvgNamespace = 'http://www.w3.org/2000/svg';
+
+function metricHistoryDatasets(metric, history = state.metricHistory, accent = '#59d895') {
+  if (metric === 'net') return [
+    { values: history.map((sample) => sample.down), color: accent },
+    { values: history.map((sample) => sample.up), color: '#54c8ee' },
+  ];
+  const key = metric === 'ram' ? 'ram' : metric;
+  return [{ values: history.map((sample) => sample[key]), color: accent }];
+}
+
+function metricHistorySignature(metric, history = state.metricHistory) {
+  return JSON.stringify(metricHistoryDatasets(metric, history).map(({ values }) => values));
+}
+
+function metricHistoryPoints(values, maxValue, width, height, padding = 3) {
+  const points = values.length ? values : [0];
+  return points.map((value, index) => {
+    const x = padding + (points.length < 2 ? width - padding * 2 : index * (width - padding * 2) / (points.length - 1));
+    const y = height - padding - Math.max(0, Math.min(1, Number(value) / maxValue)) * (height - padding * 2);
+    return [x, y];
+  });
+}
+
+function updateMetricHistoryChart(chart, metric, accent) {
+  if (!chart) return;
+  const svg = document.createElementNS(metricSvgNamespace, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 42');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const y of [4, 21, 38]) {
+    const grid = document.createElementNS(metricSvgNamespace, 'line');
+    grid.setAttribute('x1', '0'); grid.setAttribute('x2', '120');
+    grid.setAttribute('y1', String(y)); grid.setAttribute('y2', String(y));
+    grid.setAttribute('stroke', '#ffffff'); grid.setAttribute('stroke-opacity', '.13');
+    grid.setAttribute('stroke-width', '1'); svg.append(grid);
+  }
+  const datasets = metricHistoryDatasets(metric, state.metricHistory, accent);
+  const maxValue = metric === 'net'
+    ? Math.max(1, ...datasets.flatMap(({ values }) => values))
+    : 100;
+  for (const dataset of datasets) {
+    const points = metricHistoryPoints(dataset.values, maxValue, 120, 42, 3);
+    const line = document.createElementNS(metricSvgNamespace, 'polyline');
+    line.setAttribute('points', points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', dataset.color);
+    line.setAttribute('stroke-width', '2.2'); line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('stroke-linejoin', 'round'); svg.append(line);
+  }
+  chart.replaceChildren(svg);
+}
+
+function drawMetricHistoryChart(context, metric, x, y, width, height, accent) {
+  const datasets = metricHistoryDatasets(metric, state.metricHistory, accent);
+  const maxValue = metric === 'net'
+    ? Math.max(1, ...datasets.flatMap(({ values }) => values))
+    : 100;
+  context.save();
+  context.strokeStyle = '#ffffff24'; context.lineWidth = 2;
+  for (const fraction of [0, 0.5, 1]) {
+    const lineY = y + height * fraction;
+    context.beginPath(); context.moveTo(x, lineY); context.lineTo(x + width, lineY); context.stroke();
+  }
+  for (const dataset of datasets) {
+    const points = metricHistoryPoints(dataset.values, maxValue, width, height, 4);
+    context.beginPath();
+    points.forEach(([pointX, pointY], index) => {
+      if (index === 0) context.moveTo(x + pointX, y + pointY);
+      else context.lineTo(x + pointX, y + pointY);
+    });
+    context.strokeStyle = dataset.color; context.lineWidth = 5;
+    context.lineCap = 'round'; context.lineJoin = 'round';
+    context.shadowColor = dataset.color; context.shadowBlur = 8;
+    context.stroke(); context.shadowBlur = 0;
+  }
+  context.restore();
+}
+
 function metricTileDisplaySignature(metrics) {
   const buttons = currentPage()?.buttons || [];
   return JSON.stringify(buttons.flatMap((button, anchor) => {
     if (button?.actionId !== 'system.metric') return [];
     const metric = button.config?.metric || 'cpu';
+    const presentation = button.config?.presentation || 'dashboard';
     if (metric === 'net') {
       const down = Number.isFinite(metrics.down) ? metrics.down : 0;
       const up = Number.isFinite(metrics.up) ? metrics.up : 0;
       const total = Math.max(down, up, 1);
-      return [[anchor, metric, formatMetricValueFrom(metrics, metric), Math.round(248 * down / total)]];
+      return [[anchor, metric, presentation, formatMetricValueFrom(metrics, metric), Math.round(248 * down / total), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])]];
     }
     const value = metrics[metric];
     const numeric = metric === 'ram' ? Number(metrics.ram?.percent) : Number(value);
@@ -598,7 +680,7 @@ function metricTileDisplaySignature(metrics) {
     const detail = metric === 'ram' && metrics.ram
       ? `${formatBytes(metrics.ram.used)} / ${formatBytes(metrics.ram.total)}`
       : t('metricLive');
-    return [[anchor, metric, formatMetricValueFrom(metrics, metric), barPixels, detail]];
+    return [[anchor, metric, presentation, formatMetricValueFrom(metrics, metric), barPixels, detail, ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])]];
   }));
 }
 
@@ -863,16 +945,19 @@ async function refreshSystemMetrics() {
     if (!response.ok || !metrics || typeof metrics !== 'object') return;
     const nextMetrics = { ...state.metrics, ...metrics };
     const previous = state.metrics;
-    const unchanged = previous.cpu === nextMetrics.cpu
-      && previous.gpu === nextMetrics.gpu
-      && previous.down === nextMetrics.down
-      && previous.up === nextMetrics.up
-      && previous.ram?.used === nextMetrics.ram?.used
-      && previous.ram?.total === nextMetrics.ram?.total
-      && previous.ram?.percent === nextMetrics.ram?.percent;
-    if (unchanged) return;
-    const visibleChanged = metricTileDisplaySignature(previous) !== metricTileDisplaySignature(nextMetrics);
+    const previousSignature = metricTileDisplaySignature(previous);
+    const lastSample = state.metricHistory.at(-1);
+    const sampleValue = (value, prior) => value != null && Number.isFinite(Number(value)) ? Number(value) : prior ?? 0;
+    state.metricHistory.push({
+      cpu: sampleValue(nextMetrics.cpu, lastSample?.cpu),
+      gpu: sampleValue(nextMetrics.gpu, lastSample?.gpu),
+      ram: sampleValue(nextMetrics.ram?.percent, lastSample?.ram),
+      down: sampleValue(nextMetrics.down, lastSample?.down),
+      up: sampleValue(nextMetrics.up, lastSample?.up),
+    });
+    if (state.metricHistory.length > metricHistoryLimit) state.metricHistory.shift();
     state.metrics = nextMetrics;
+    const visibleChanged = previousSignature !== metricTileDisplaySignature(nextMetrics);
     if (!visibleChanged) return;
     updateDynamicTileDisplays();
     if (state.hidDevice?.native) scheduleMetricImages();
@@ -969,6 +1054,7 @@ function updateDynamicTileDisplays() {
           fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
         }
       }
+      updateMetricHistoryChart(tile.querySelector('.metric-history-chart'), metric, tileAccentColor(button));
     } else if (button.actionId === 'system.clock') {
       const value = tile.querySelector('.clock-value');
       const parts = clockParts(button);
@@ -1804,9 +1890,11 @@ function renderGrid() {
         const metric = button.config?.metric || 'cpu';
         const presentation = button.config?.presentation || 'dashboard';
         const ringPresentation = presentation === 'ring' && metric !== 'net';
+        const historyPresentation = presentation === 'history';
         if (presentation === 'compact') el.classList.add('metric-compact');
         if (presentation === 'minimal') el.classList.add('metric-minimal');
         if (ringPresentation) el.classList.add('metric-ring-layout');
+        if (historyPresentation) el.classList.add('metric-history-layout');
         if (metric === 'net' && !hasImage) {
           icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18m0 0-4-4m4 4 4-4M16 21V3m0 0 4 4m-4-4-4 4"/></svg>';
           icon.classList.add('metric-network-icon');
@@ -1822,7 +1910,17 @@ function renderGrid() {
         value.textContent = formatMetricValue(metric);
         const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
         content.classList.add('tile-content');
-        if (ringPresentation) {
+        if (historyPresentation) {
+          const header = document.createElement('span');
+          header.className = 'metric-header';
+          if (!hasImage) header.append(icon);
+          if (tileLabel.textContent) header.append(tileLabel);
+          content.append(header, value);
+          const chart = document.createElement('span');
+          chart.className = 'metric-history-chart';
+          updateMetricHistoryChart(chart, metric, tileAccentColor(button));
+          content.append(chart);
+        } else if (ringPresentation) {
           if (tileLabel.textContent) content.append(tileLabel);
           const ring = document.createElement('span');
           ring.className = 'metric-ring';
@@ -2189,6 +2287,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
+    const historyPresentation = button.config?.presentation === 'history';
     const compact = button.config?.presentation === 'compact';
     const minimal = button.config?.presentation === 'minimal';
     const ringPresentation = button.config?.presentation === 'ring' && metric !== 'net';
@@ -2197,6 +2296,50 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = tileAccentColor(button);
+    if (historyPresentation) {
+      context.textAlign = 'left';
+      context.textBaseline = 'middle';
+      if (!asset?.mimeType?.startsWith('image/')) {
+        context.fillStyle = accent;
+        if (label) {
+          if (metric === 'net') drawMetricNetworkIcon(context, 38, 50, iconFont(previewSizes.tileIcon), accent);
+          else {
+            context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+            context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 38, 50);
+          }
+        } else if (metric === 'net') drawMetricNetworkIcon(context, 150, 50, iconFont(previewSizes.tileIcon), accent);
+        else {
+          context.textAlign = 'center';
+          context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+          context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 150, 50);
+        }
+      }
+      if (label) {
+        context.textAlign = asset?.mimeType?.startsWith('image/') ? 'center' : 'left';
+        context.fillStyle = faceTextColor || '#f1f4f8';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(label.slice(0, 22), asset?.mimeType?.startsWith('image/') ? 150 : 70, 50, asset?.mimeType?.startsWith('image/') ? 270 : 194);
+      }
+      context.textAlign = 'center';
+      context.fillStyle = faceTextColor || accent;
+      if (metric === 'net') {
+        context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+        fillCanvasTextToWidth(context, `↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 91, 270);
+        context.fillStyle = faceTextColor || '#54c8ee';
+        fillCanvasTextToWidth(context, `↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 117, 270);
+        drawMetricHistoryChart(context, metric, 36, 141, 228, 96, accent);
+      } else {
+        context.font = `bold ${scaledFont(previewSizes.metricValue)}px "Segoe UI", sans-serif`;
+        context.fillText(formatMetricValue(metric), 150, 106, 270);
+        drawMetricHistoryChart(context, metric, 36, 148, 228, 90, accent);
+      }
+      if (imageTitle) {
+        context.fillStyle = faceTextColor || '#e6ebf2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
+      }
+      return canvas;
+    }
     if (minimal) {
       context.textAlign = 'center';
       context.textBaseline = 'middle';
@@ -2587,19 +2730,20 @@ async function prepareKeyImageBatch(entries) {
 function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
+    const presentation = button.config?.presentation || 'dashboard';
     const barPixels = (value) => Math.round(248 * Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100);
     if (metric === 'net') {
       const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
       const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
       const total = Math.max(down, up, 1);
-      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total), button.config?.presentation || 'dashboard', tileAccentColor(button)];
+      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total), presentation, tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])];
     }
     const value = state.metrics[metric];
     const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(value);
     const detail = metric === 'ram' && state.metrics.ram
       ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`
       : t('metricLive');
-    return [metric, formatMetricValue(metric), barPixels(numeric), detail, button.config?.presentation || 'dashboard', tileAccentColor(button)];
+    return [metric, formatMetricValue(metric), barPixels(numeric), detail, presentation, tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])];
   }
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
