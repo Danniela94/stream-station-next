@@ -353,6 +353,8 @@ if (-not $ready) {
   # Search the whole application port range before binding the first free one;
   # stale hosts can have moved to a higher port during an earlier restart.
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
+    # A free port cannot be serving Next, so skip a timed HTTP probe.
+    if (Test-LocalPortAvailable $candidatePort) { continue }
     $candidateUrl = "http://127.0.0.1:$candidatePort"
     $candidateIsNext = $false
     try {
@@ -370,17 +372,21 @@ if (-not $ready) {
   # the bind between the free-port check and Node's listen(), try the next port.
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
     $candidateUrl = "http://127.0.0.1:$candidatePort"
+    $portAvailable = Test-LocalPortAvailable $candidatePort
     $candidateIsNext = $false
-    try {
-      $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
-      $candidateIsNext = Test-NextServerStatus $candidateStatus
-    } catch { }
+    if (-not $portAvailable) {
+      try {
+        $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
+        $candidateIsNext = Test-NextServerStatus $candidateStatus
+      } catch { }
+    }
     if ($candidateIsNext) {
       $serverUrl = $candidateUrl
       $Port = $candidatePort
       Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port
+      $portAvailable = Test-LocalPortAvailable $candidatePort
     }
-    if (-not (Test-LocalPortAvailable $candidatePort)) { continue }
+    if (-not $portAvailable) { continue }
 
     $Port = $candidatePort
     $serverUrl = $candidateUrl
