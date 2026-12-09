@@ -344,13 +344,13 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
     keyIcon: Math.min(100, 50 + 12 * (visualScale - 1)),
     tileIcon: Math.min(44, 30 + 6 * (visualScale - 1)),
     metricValue: Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale),
-    metricNet: Math.min(22, 11 + 2 * visualScale),
+    metricNet: Math.min(20, 10 + 1.5 * visualScale),
     metricCompactValue: clampVw(27, 5.4, 48),
     metricCompactNet: clampVw(11, 2.2, 18),
     metricRingValue: clampVw(12, 2.4, 19),
     metricRingSize: clampVw(52, 11, 70),
     clockDial: Math.min(98, 70 + 8 * (visualScale - 1)),
-    clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
+    clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 10 + 2.5 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
     weatherValue: weatherLayout === 'compact' ? clampVw(29, 5.7, 48) : weatherLayout === 'icon' ? clampVw(20, 4, 30) : clampVw(24, 5, 42),
     weatherIcon: 42,
     weatherLocation: weatherLayout === 'icon' ? 8 : 9,
@@ -1819,8 +1819,15 @@ function renderGrid() {
         if (button.config?.layout === 'icon') content.append(symbol);
         content.append(value, weatherCity, condition);
       } else {
-        icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
-        if (!hasImage) content.append(icon);
+        const selectedApplicationIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' && typeof button.applicationIcon.data === 'string';
+        icon.textContent = hasImage || selectedApplicationIcon ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
+        if (!hasImage && selectedApplicationIcon) {
+          const appIcon = document.createElement('img');
+          appIcon.className = 'key-icon application-icon';
+          appIcon.alt = '';
+          appIcon.src = `data:${button.applicationIcon.mimeType};base64,${button.applicationIcon.data}`;
+          content.append(appIcon);
+        } else if (!hasImage) content.append(icon);
         if (title.textContent && !resized) content.append(title);
       }
       if (hasAction && !action) el.classList.add('unknown-action');
@@ -2300,7 +2307,19 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.textBaseline = 'middle';
   context.font = `${iconFont(previewSizes.keyIcon)}px "Segoe UI", Arial, sans-serif`;
   if (!asset?.mimeType?.startsWith('image/')) {
-    context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+    const appIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' ? button.applicationIcon : null;
+    if (appIcon?.data) {
+      const image = new Image();
+      try {
+        image.src = `data:${appIcon.mimeType};base64,${appIcon.data}`;
+        await image.decode();
+        const size = Math.min(174, previewSizes.keyIcon * 3 * tilePartScale(button, 'icon') / (resized ? tileHeight : 1));
+        context.drawImage(image, 150 - size / 2, (resized ? 145 : 105) - size / 2, size, size);
+      } catch { /* Fall back to the standard action symbol if the saved icon is invalid. */ }
+      finally { image.src = ''; }
+    } else {
+      context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+    }
   }
   if (resized) return canvas;
   const lines = [];
@@ -2812,6 +2831,7 @@ function renderEditor() {
         installed.textContent = t('chooseApplication');
         installed.addEventListener('click', () => openInstalledApplications(button, control));
         fieldLabel.append(installed);
+        control.addEventListener('change', () => refreshApplicationIcon(button, control.value.trim()));
       }
       if (field.key === 'shortcut' && button.actionId === 'system.hotkey') {
         control.readOnly = true;
@@ -2831,7 +2851,10 @@ function renderEditor() {
       if (button.actionId === 'system.weather' && field.key === 'forecastOffset') fieldLabel.hidden = button.config?.layout !== 'forecast';
       const update = () => {
         button.config ||= {};
-        if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
+        if (button.actionId === 'system.open' && field.key === 'target') {
+          delete button.config.applicationName;
+          delete button.applicationIcon;
+        }
         if (field.type === 'checkbox') {
           button.config[field.key] = control.checked;
         } else if (field.type === 'number') {
@@ -3934,6 +3957,28 @@ async function executeConfiguredAction(button) {
 }
 
 let installedApplicationCache = null;
+const applicationIconCache = new Map();
+
+async function refreshApplicationIcon(button, target) {
+  if (button?.actionId !== 'system.open' || typeof target !== 'string' || !target.trim()) return;
+  const normalized = target.trim();
+  if (!/\.exe$|\.lnk$/i.test(normalized)) return;
+  const cacheKey = normalized.toLocaleLowerCase();
+  try {
+    let icon = applicationIconCache.get(cacheKey);
+    if (icon === undefined) {
+      const query = new URLSearchParams({ target: normalized });
+      const { response, data } = await requestJsonWithTimeout(`/api/system/application-icon?${query}`, { cache: 'no-store' }, localRequestTimeouts.status);
+      icon = response.ok && data?.mimeType === 'image/png' && typeof data.data === 'string' ? data : null;
+      applicationIconCache.set(cacheKey, icon);
+    }
+    if (button.config?.target !== normalized || button.actionId !== 'system.open') return;
+    if (icon) button.applicationIcon = icon;
+    else delete button.applicationIcon;
+    saveProfile();
+    renderGrid();
+  } catch { /* The default action symbol remains when Windows cannot extract an icon. */ }
+}
 
 async function openInstalledApplications(button, control, targetConfig = null) {
   const dialog = document.querySelector('#installedApplicationsDialog');
@@ -3964,10 +4009,12 @@ async function openInstalledApplications(button, control, targetConfig = null) {
           config.target = app.target;
           config.applicationName = app.name;
           control.value = app.name;
+          if (!targetConfig) delete button.applicationIcon;
           saveProfile();
           renderGrid();
           renderEditor();
           dialog.close();
+          if (!targetConfig) void refreshApplicationIcon(button, app.target);
         });
         list.append(pick);
       }
@@ -4054,6 +4101,7 @@ async function chooseApplicationTarget(button, control) {
     if (!result.cancelled && typeof result.target === 'string' && result.target) {
       control.value = result.target;
       control.dispatchEvent(new Event('input', { bubbles: true }));
+      if (button?.actionId === 'system.open') void refreshApplicationIcon(button, result.target);
     }
   } catch {
     showToast(t('browseTargetFailed'));
