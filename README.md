@@ -1,5 +1,9 @@
 # Stream Station Next
 
+## Instalación sencilla en Windows
+
+En una copia instalada o extraída de la carpeta del proyecto, abre `desktop/Instalar Stream Station Next.vbs` una sola vez. Crea accesos directos con el icono de la aplicación en el escritorio y el menú Inicio. Después abre Next desde cualquiera de esos accesos, sin ejecutar el archivo `.cmd` en cada inicio. El lanzador usa el navegador en modo aplicación y conserva la bandeja para el host HID del SS-550. Si no encuentra Node.js, descarga y verifica un runtime portátil en la carpeta de datos del usuario; no requiere instalar Node en Windows.
+
 Prototipo local para reemplazar Stream Station en Windows, empezando por el SS-550. No depende de paquetes npm externos. El lanzador usa Node.js 18 o posterior si ya está disponible; si no, descarga y verifica una copia portátil de Node.js 24 LTS en `%LOCALAPPDATA%` sin instalarlo en Windows.
 
 ## Ejecutar

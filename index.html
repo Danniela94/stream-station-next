@@ -24,7 +24,7 @@
       </div>
     </section>
     <div class="app-shell">
-      <aside class="sidebar">
+      <aside class="sidebar" aria-hidden="true">
         <div class="brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b></span></div>
         <div class="device-card" id="deviceCard">
           <div class="device-label" data-i18n="device">DISPOSITIVO</div>
@@ -51,8 +51,13 @@
 
       <main class="workspace">
         <header class="topbar">
-          <div><h1 id="profileTitle">Funciones Windows</h1><div class="subline"><span data-i18n="savedLocally">Se guarda en este navegador</span><span class="sep">·</span><span id="saveState" data-i18n="saved">Guardado</span></div></div>
+          <div class="brand topbar-brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b><small><span id="profileTitle">Funciones Windows</span><span class="sep">·</span><span id="saveState" data-i18n="saved">Guardado</span></small></span></div>
+          <nav class="profile-nav" id="profileNav" aria-label="Perfiles"></nav>
           <div class="top-actions">
+            <details class="device-menu" id="deviceMenu">
+              <summary id="deviceMenuSummary"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceMenuBadge">DEMO</span></summary>
+            </details>
+            <button class="icon-button profile-manage-button" id="profileManagerButton" type="button" title="Gestionar perfiles" aria-label="Gestionar perfiles">⋯</button>
             <button class="icon-button" id="importButton" title="Importar perfil" data-i18n-title="import" data-i18n-aria-label="import">⇧</button>
             <input type="file" id="importInput" accept="application/json,.json,.streamDockProfile" hidden>
             <input type="file" id="importStreamDockDirectoryInput" webkitdirectory directory multiple hidden>

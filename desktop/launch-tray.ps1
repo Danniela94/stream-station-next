@@ -37,6 +37,7 @@ using System.Threading;
 namespace StreamStationNext {
   public static class WindowController {
     private const int SwRestore = 9;
+    private const uint WmClose = 0x0010;
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
@@ -44,6 +45,7 @@ namespace StreamStationNext {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     private static List<IntPtr> FindNextWindows() {
       var found = new List<IntPtr>();
@@ -75,6 +77,10 @@ namespace StreamStationNext {
       return windows.Count == 0 ? IntPtr.Zero : windows[0];
     }
 
+
+    public static void CloseNextWindows() {
+      foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
+    }
   }
 }
 '@
@@ -713,6 +719,19 @@ try {
   Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   if ($stopHostOnExit) {
+
+    try {
+      [StreamStationNext.WindowController]::CloseNextWindows()
+      $closeWindowDeadline = [DateTime]::UtcNow.AddSeconds(4)
+      while ([DateTime]::UtcNow -lt $closeWindowDeadline -and [StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) {
+        Start-Sleep -Milliseconds 100
+      }
+      if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) {
+        Write-LauncherLog 'La ventana no confirmó WM_CLOSE en 4 s; se detendrá el host sin finalizar el proceso del navegador.'
+      } else {
+        Write-LauncherLog 'Ventana de Next cerrada antes de detener el host.'
+      }
+    } catch { Write-LauncherLog "No se pudo cerrar la ventana de Next antes de apagar el host: $($_.Exception.Message)" }
     try {
       $currentStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 2
       if (Test-NextServerStatus $currentStatus) { Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port }

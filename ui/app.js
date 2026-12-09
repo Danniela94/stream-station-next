@@ -22,7 +22,7 @@ const words = {
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
-    import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
+    import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
@@ -56,7 +56,7 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
     backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    deck: 'Redragon SS-550', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
@@ -344,13 +344,13 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
     keyIcon: Math.min(100, 50 + 12 * (visualScale - 1)),
     tileIcon: Math.min(44, 30 + 6 * (visualScale - 1)),
     metricValue: Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale),
-    metricNet: Math.min(20, 10 + 1.5 * visualScale),
+    metricNet: Math.min(16, 8 + 1.1 * visualScale),
     metricCompactValue: clampVw(27, 5.4, 48),
     metricCompactNet: clampVw(11, 2.2, 18),
     metricRingValue: clampVw(12, 2.4, 19),
     metricRingSize: clampVw(52, 11, 70),
     clockDial: Math.min(98, 70 + 8 * (visualScale - 1)),
-    clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 10 + 2.5 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
+    clockValue: Math.min(clockDateMode ? 17 : 52, clockDateMode ? 11 + 1.2 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
     weatherValue: weatherLayout === 'compact' ? clampVw(29, 5.7, 48) : weatherLayout === 'icon' ? clampVw(20, 4, 30) : clampVw(24, 5, 42),
     weatherIcon: 42,
     weatherLocation: weatherLayout === 'icon' ? 8 : 9,
@@ -361,6 +361,18 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
 function tileCanvasFont(button, cssPixels, part = 'value', tileHeight = 1) {
   const scale = part === 'icon' ? tilePartScale(button, part) : tilePartCssScale(button, part);
   return Math.round(cssPixels * 3 * scale / Math.max(1, tileHeight));
+}
+
+function fillCanvasTextToWidth(context, text, x, y, maxWidth, minimumPixels = 12) {
+  const originalFont = context.font;
+  const parsedSize = Number.parseFloat(originalFont.match(/([\d.]+)px/)?.[1] || '16');
+  const measuredWidth = context.measureText(String(text)).width;
+  if (measuredWidth > maxWidth && measuredWidth > 0) {
+    const fittedSize = Math.max(minimumPixels, parsedSize * maxWidth / measuredWidth * 0.96);
+    context.font = originalFont.replace(/[\d.]+px/, fittedSize.toFixed(2) + 'px');
+  }
+  context.fillText(String(text), x, y);
+  context.font = originalFont;
 }
 
 let tilePreviewScaleObserver = null;
@@ -1590,12 +1602,17 @@ function localizePage() {
   document.querySelector('#profileTitle').textContent = state.profile.name;
   document.querySelector('#profileNameSide').textContent = state.profile.name;
   document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
+  document.querySelector('#deviceMenuBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
+  document.querySelector('#deviceMenuSummary').classList.toggle('is-disconnected', !state.hidDevice?.native);
   const deviceButton = document.querySelector('#identifyDeviceButton');
   deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
   const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
   copyDiagnostics.textContent = t('copyDeviceDiagnostics');
   copyDiagnostics.hidden = !state.deviceIdentity;
   document.querySelector('#profileButton').title = t('manageProfiles');
+  document.querySelector('#profileManagerButton').title = t('manageProfiles');
+  document.querySelector('#profileManagerButton').setAttribute('aria-label', t('manageProfiles'));
+  renderProfileNavigation();
   document.querySelector('#saveState').textContent = t('saved');
   if (state.deviceIdentity) {
     const { vendorId, productId, productName } = state.deviceIdentity;
@@ -2175,11 +2192,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const total = Math.max(down, up, 1);
       context.fillText('↓', 36, 137);
       context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
-      context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 84, 137, 180);
+      fillCanvasTextToWidth(context, Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 84, 137, 178);
       context.fillStyle = faceTextColor || '#bac4d1';
       context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
       context.fillText('↑', 36, 202);
-      context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 84, 202, 180);
+      fillCanvasTextToWidth(context, Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 84, 202, 178);
       context.fillStyle = '#6a7482';
       context.fillRect(36, imageTitle ? 222 : 252, 228, 15);
       context.fillStyle = accent;
@@ -2252,7 +2269,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = `bold ${scaledFont(previewSizes.clockValue)}px "Segoe UI", sans-serif`;
     const showZone = button.config?.showZone === true && displayMode === 'time';
-    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
+    fillCanvasTextToWidth(context, (displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
     if (button.config?.showZone === true && displayMode === 'time') {
       context.fillStyle = faceTextColor || '#aab6c6';
       context.font = `bold ${detailFont(9)}px "Segoe UI", sans-serif`;
@@ -4137,6 +4154,32 @@ function renderAll() {
   updateMetricPolling();
 }
 
+
+
+function renderProfileNavigation() {
+  const nav = document.querySelector('#profileNav');
+  if (!nav) return;
+  nav.replaceChildren();
+  state.profiles.forEach((profile, index) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'profile-tab' + (index === state.activeProfileIndex ? ' active' : '');
+    tab.textContent = profile.name || t('newProfile');
+    tab.title = profile.name || t('newProfile');
+    tab.setAttribute('aria-current', index === state.activeProfileIndex ? 'page' : 'false');
+    tab.addEventListener('click', () => selectProfile(index));
+    nav.append(tab);
+  });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'profile-tab profile-add';
+  add.textContent = '+';
+  add.title = t('newProfile');
+  add.setAttribute('aria-label', t('newProfile'));
+  add.addEventListener('click', () => document.querySelector('#newProfileButton').click());
+  nav.append(add);
+}
+
 function renderActivePage() {
   renderGrid();
   renderEditor();
@@ -4297,6 +4340,7 @@ function renameProfile(index) {
   if (!trimmed) return;
   profile.name = trimmed;
   if (index === state.activeProfileIndex) localizePage();
+  else renderProfileNavigation();
   saveProfile();
   renderProfileManager();
 }
@@ -4506,6 +4550,9 @@ async function importStreamDockDirectory(fileList) {
 }
 
 async function init() {
+  const deviceMenu = document.querySelector('#deviceMenu');
+  const deviceCard = document.querySelector('#deviceCard');
+  if (deviceMenu && deviceCard) deviceMenu.append(deviceCard);
   setStartupProgress('startupProfileLoading', 8, 1);
   await hydrateProfiles();
   setStartupProgress('startupActionsLoading', 36, 2);
@@ -4630,6 +4677,7 @@ async function init() {
     }
   });
   document.querySelector('#profileButton').addEventListener('click', openProfileManager);
+  document.querySelector('#profileManagerButton').addEventListener('click', openProfileManager);
   document.querySelector('#languageSelect').addEventListener('change', (event) => {
     state.lang = event.target.value;
     const preferenceSaved = writeLanguagePreference(state.lang);
