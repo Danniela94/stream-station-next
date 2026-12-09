@@ -4999,7 +4999,7 @@ async function init() {
   const deviceCard = document.querySelector('#deviceCard');
   if (deviceMenu && deviceCard) deviceMenu.append(deviceCard);
   setStartupProgress('startupProfileLoading', 8, 1);
-  await hydrateProfiles();
+  const profileHydration = hydrateProfiles();
   setStartupProgress('startupActionsLoading', 36, 2);
   try {
     const indexResponse = await fetch('/plugins/index.json', { cache: 'no-store' });
@@ -5028,6 +5028,7 @@ async function init() {
   } catch {
     state.actions = [];
   }
+  await profileHydration;
   setStartupProgress('startupUiPreparing', 64, 3);
   await new Promise((resolve) => requestAnimationFrame(resolve));
   renderAll();
