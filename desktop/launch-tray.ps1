@@ -48,6 +48,12 @@ namespace StreamStationNext {
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr window, bool altTab);
+    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint attachTo, bool attachInput);
+    [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     private static List<IntPtr> FindNextWindows() {
@@ -96,6 +102,55 @@ namespace StreamStationNext {
         } catch { }
       }
       return new[] { target, isNextWindow ? "true" : "false" };
+    }
+
+    public static bool ActivateProcessWindow(int processId) {
+      if (processId <= 0) return false;
+      var target = IntPtr.Zero;
+      EnumWindows(delegate(IntPtr window, IntPtr parameter) {
+        if (!IsWindowVisible(window)) return true;
+        uint ownerProcessId;
+        GetWindowThreadProcessId(window, out ownerProcessId);
+        if (ownerProcessId != (uint)processId) return true;
+        target = window;
+        return false;
+      }, IntPtr.Zero);
+      if (target == IntPtr.Zero) return false;
+
+      var foreground = GetForegroundWindow();
+      uint ignored;
+      var foregroundThread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out ignored);
+      var targetThread = GetWindowThreadProcessId(target, out ignored);
+      var currentThread = GetCurrentThreadId();
+      var attachedForeground = false;
+      var attachedTarget = false;
+      try {
+        if (foregroundThread != 0 && foregroundThread != currentThread) attachedForeground = AttachThreadInput(currentThread, foregroundThread, true);
+        if (targetThread != 0 && targetThread != currentThread) attachedTarget = AttachThreadInput(currentThread, targetThread, true);
+        AllowSetForegroundWindow(processId);
+        ShowWindow(target, SwRestore);
+        BringWindowToTop(target);
+        SetWindowPos(target, new IntPtr(-1), 0, 0, 0, 0, 0x43);
+        SetWindowPos(target, new IntPtr(-2), 0, 0, 0, 0, 0x43);
+        SwitchToThisWindow(target, true);
+        SetForegroundWindow(target);
+        return GetForegroundWindow() == target;
+      } finally {
+        if (attachedTarget) AttachThreadInput(currentThread, targetThread, false);
+        if (attachedForeground) AttachThreadInput(currentThread, foregroundThread, false);
+      }
+    }
+
+    public static bool ActivateProcessWindowByName(string processName) {
+      if (String.IsNullOrWhiteSpace(processName)) return false;
+      try {
+        foreach (var process in Process.GetProcessesByName(processName)) {
+          using (process) {
+            if (ActivateProcessWindow(process.Id)) return true;
+          }
+        }
+      } catch { }
+      return false;
     }
 
     public static void CloseNextWindows() {
@@ -534,6 +589,101 @@ $trayStartupState = @{
   ApplicationsPublished = $false
   LastApplicationPublishAttempt = [DateTime]::MinValue
 }
+$pendingDesktopForeground = New-Object System.Collections.ArrayList
+$lastDesktopLaunchDiagnosticAt = [DateTime]::MinValue
+
+function Start-DesktopActionTarget([string]$Target) {
+  if ($Target -match '^ssnext-appx:(?<AppId>[A-Za-z0-9._!+-]{1,240})$') {
+    $explorerPath = Join-Path $env:SystemRoot 'explorer.exe'
+    $process = Start-Process -FilePath $explorerPath -ArgumentList ('shell:AppsFolder\' + $Matches.AppId) -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $Target }
+  }
+  if ($Target -match '^https?://') {
+    $process = Start-Process -FilePath $Target -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $Target }
+  }
+
+  $launchPath = $Target.Trim().Trim([char]34, [char]39)
+  $launchArguments = ''
+  $workingDirectory = Split-Path -Parent $launchPath
+  if ([IO.Path]::GetExtension($launchPath) -ieq '.lnk') {
+    $shortcutShell = New-Object -ComObject WScript.Shell
+    $shortcut = $null
+    try {
+      $shortcut = $shortcutShell.CreateShortcut($launchPath)
+      if (-not $shortcut.TargetPath) { throw 'shortcut_target_missing' }
+      $launchPath = [string]$shortcut.TargetPath
+      $launchArguments = [string]$shortcut.Arguments
+      if ($shortcut.WorkingDirectory) { $workingDirectory = [string]$shortcut.WorkingDirectory }
+    } finally {
+      if ($shortcut) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut) }
+      if ($shortcutShell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcutShell) }
+    }
+  }
+  if ([IO.Path]::GetExtension($launchPath) -ieq '.ps1') {
+    $powerShellPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $arguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $launchPath + '"'
+    if ($launchArguments) { $arguments += ' ' + $launchArguments }
+    $process = Start-Process -FilePath $powerShellPath -ArgumentList $arguments -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $launchPath }
+  }
+  if ($launchArguments) {
+    $process = Start-Process -FilePath $launchPath -ArgumentList $launchArguments -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+  } else {
+    $process = Start-Process -FilePath $launchPath -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+  }
+  $processName = if ([IO.Path]::GetExtension($launchPath) -ieq '.exe') { [IO.Path]::GetFileNameWithoutExtension($launchPath) } else { '' }
+  return [pscustomobject]@{ Process = $process; ProcessName = $processName; Target = $launchPath }
+}
+
+$desktopActionTimer = New-Object System.Windows.Forms.Timer
+$desktopActionTimer.Interval = 250
+$desktopActionTimer.add_Tick(({
+  if (-not $ownsServer -or $serverProcess.HasExited) { return }
+  $now = [DateTime]::UtcNow
+  for ($index = $pendingDesktopForeground.Count - 1; $index -ge 0; $index--) {
+    $pending = $pendingDesktopForeground[$index]
+    if ($now -ge $pending.ExpiresAt -or [StreamStationNext.WindowController]::ActivateProcessWindowByName([string]$pending.ProcessName)) {
+      $pendingDesktopForeground.RemoveAt($index)
+    }
+  }
+  $launchId = ''
+  $launchStarted = $false
+  try {
+    $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+    $request = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/next" -Headers $headers -TimeoutSec 1
+    if (-not $request.pending) { return }
+    $launchId = [string]$request.id
+    $started = Start-DesktopActionTarget ([string]$request.target)
+    $launchStarted = $true
+    if ($started.ProcessName) {
+      $null = $pendingDesktopForeground.Add([pscustomobject]@{
+        ProcessName = [string]$started.ProcessName
+        ExpiresAt = [DateTime]::UtcNow.AddSeconds(12)
+      })
+    }
+    $resultBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
+    $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $resultBody -TimeoutSec 2
+  } catch {
+    if ($launchId) {
+      try {
+        $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+        if ($launchStarted) {
+          $successBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $successBody -TimeoutSec 2
+        } else {
+          $failureBody = [ordered]@{ id = $launchId; ok = $false; code = 'windows_start_failed'; detail = [string]$_.Exception.Message } | ConvertTo-Json -Compress
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $failureBody -TimeoutSec 2
+        }
+      } catch { }
+    } elseif (([DateTime]::UtcNow - $lastDesktopLaunchDiagnosticAt).TotalSeconds -ge 30) {
+      $lastDesktopLaunchDiagnosticAt = [DateTime]::UtcNow
+      Write-LauncherLog "No se pudo consultar la cola de aperturas: $($_.Exception.Message)"
+    }
+  }
+}).GetNewClosure())
+$desktopActionTimer.Start()
+
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
@@ -795,6 +945,8 @@ try {
   $tray.Visible = $false
   $statusTimer.Stop()
   $statusTimer.Dispose()
+  $desktopActionTimer.Stop()
+  $desktopActionTimer.Dispose()
   $openRequestEvent.Dispose()
   $tray.Dispose()
   if ($appTrayIcon) { $appTrayIcon.Dispose() }
