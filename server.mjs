@@ -10,6 +10,7 @@ import {
   createSs550WindowsHidBrightnessSequenceCandidate,
   createSs550WindowsHidClearAllSequenceCandidate,
   createSs550WindowsHidImageSequenceCandidate,
+  createSs550WindowsHidScreenOffSequenceCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
@@ -17,7 +18,6 @@ import { createSerialQueue } from './server/serial-queue.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
-const deviceScreenOffJpeg = await readFile(path.join(root, 'device', 'screen-off.jpg'));
 const host = '127.0.0.1';
 const port = Number(process.env.STREAM_STATION_PORT || 4174);
 const userDataRoot = process.env.LOCALAPPDATA
@@ -725,14 +725,8 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     deviceScreenSaverTimer = null;
     deviceScreenSleeping = true;
     try {
-      const reports = Array.from({ length: 15 }, (_, index) => {
-        const slot = ss550ReferenceImageSlot(index + 1);
-        return createSs550WindowsHidImageSequenceCandidate(slot, deviceScreenOffJpeg);
-      }).flat();
+      const reports = createSs550WindowsHidScreenOffSequenceCandidate();
       await deviceOutputQueue.enqueue(() => writeDeviceReports(reports));
-      await new Promise((resolve) => setTimeout(resolve, 120));
-      const brightnessReport = createSs550WindowsHidBrightnessSequenceCandidate(0).slice(-1);
-      await deviceOutputQueue.enqueue(() => writeDeviceReports(brightnessReport));
     } catch (error) {
       deviceScreenSleeping = false;
       throw error;
