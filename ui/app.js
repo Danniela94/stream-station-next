@@ -19,7 +19,7 @@ const words = {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
-    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
@@ -61,7 +61,7 @@ const words = {
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'Could not save the setting on this PC.',
-    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
+    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.', profileAutoSwitch: 'Switch profile by application', profileAutoSwitchHint: 'Activate this profile when its linked app comes to the foreground.', profileAutoSwitchEnable: 'Enable automatic switching', chooseExecutable: 'Choose .exe file…', removeExecutable: 'Remove link', profileAutoSwitchInvalid: 'Choose the application’s .exe file.', profileAutoSwitchConflict: 'That executable is already linked to another active profile.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
     deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
@@ -89,6 +89,8 @@ const defaultProfile = () => ({
   version: 1,
   device: { model: 'SS-550', keyCount: 15, columns: 5, rows: 3 },
   name: 'Funciones Windows',
+  autoSwitchApplication: '',
+  autoSwitchEnabled: false,
   activePage: 0,
   pages: [{ name: '1', buttons: Array(15).fill(null) }]
 });
@@ -224,7 +226,8 @@ const state = {
   metricImagesBusy: false,
   metricImagesPending: false,
   builtInIconCatalog: null,
-  tileDeletionBound: false
+  tileDeletionBound: false,
+  lastForegroundAppKey: ''
 };
 let saveRevision = 0;
 const keyFaceAssetIds = new WeakMap();
@@ -1136,6 +1139,23 @@ function showNativeHostUnavailable() {
 }
 
 function handleNativeDeviceEvent(event) {
+  if (event.event === 'foreground-app') {
+    if (event.isNextWindow === true || typeof event.target !== 'string' || !event.target) return;
+    const target = event.target.replaceAll('/', '\\').toLocaleLowerCase('en-US');
+    if (target === state.lastForegroundAppKey) return;
+    state.lastForegroundAppKey = target;
+    const profileIndex = state.profiles.findIndex((profile) => profile?.autoSwitchEnabled === true
+      && typeof profile.autoSwitchApplication === 'string'
+      && profile.autoSwitchApplication.replaceAll('/', '\\').toLocaleLowerCase('en-US') === target);
+    if (profileIndex < 0 || profileIndex === state.activeProfileIndex) return;
+    state.activeProfileIndex = profileIndex;
+    state.profile = state.profiles[profileIndex];
+    state.selectedKey = 0;
+    state.inspectorTab = 'actions';
+    void saveProfile();
+    renderAll();
+    return;
+  }
   if (event.event === 'page-navigation') {
     const count = state.profile.pages.length;
     if (count < 2) return;
@@ -4423,7 +4443,85 @@ function renderProfileManager() {
     name.textContent = profile.name || t('newProfile');
     const pages = document.createElement('small');
     pages.textContent = t('pagesCount', { count: String(profile.pages.length) });
-    info.append(name, pages);
+    const autoSwitch = document.createElement('details');
+    autoSwitch.className = 'profile-auto-switch';
+    const autoSwitchSummary = document.createElement('summary');
+    autoSwitchSummary.textContent = t('profileAutoSwitch');
+    const autoSwitchHint = document.createElement('small');
+    autoSwitchHint.className = 'profile-auto-switch-hint';
+    autoSwitchHint.textContent = t('profileAutoSwitchHint');
+    const autoSwitchToggle = document.createElement('label');
+    autoSwitchToggle.className = 'profile-auto-switch-toggle';
+    const autoSwitchCheckbox = document.createElement('input');
+    autoSwitchCheckbox.type = 'checkbox';
+    autoSwitchCheckbox.checked = profile.autoSwitchEnabled === true;
+    autoSwitchCheckbox.disabled = !profile.autoSwitchApplication;
+    autoSwitchCheckbox.setAttribute('aria-label', `${t('profileAutoSwitchEnable')}: ${name.textContent}`);
+    const autoSwitchToggleText = document.createElement('span');
+    autoSwitchToggleText.textContent = t('profileAutoSwitchEnable');
+    autoSwitchToggle.append(autoSwitchCheckbox, autoSwitchToggleText);
+    const executableRow = document.createElement('div');
+    executableRow.className = 'profile-auto-switch-executable';
+    const executableInput = document.createElement('input');
+    executableInput.className = 'text-input';
+    executableInput.type = 'text';
+    executableInput.readOnly = true;
+    executableInput.value = profile.autoSwitchApplication || '';
+    executableInput.placeholder = state.lang === 'es' ? 'Ninguna aplicación vinculada' : 'No application linked';
+    executableInput.title = executableInput.value;
+    executableInput.setAttribute('aria-label', t('profileAutoSwitch'));
+    const chooseExecutableButton = document.createElement('button');
+    chooseExecutableButton.type = 'button';
+    chooseExecutableButton.className = 'mini-button';
+    chooseExecutableButton.textContent = t('chooseExecutable');
+    const removeExecutableButton = document.createElement('button');
+    removeExecutableButton.type = 'button';
+    removeExecutableButton.className = 'mini-button danger';
+    removeExecutableButton.textContent = t('removeExecutable');
+    removeExecutableButton.disabled = !profile.autoSwitchApplication;
+    const autoSwitchButtonRow = document.createElement('div');
+    autoSwitchButtonRow.className = 'profile-auto-switch-buttons';
+    autoSwitchButtonRow.append(chooseExecutableButton, removeExecutableButton);
+    executableRow.append(executableInput, autoSwitchButtonRow);
+    autoSwitch.append(autoSwitchSummary, autoSwitchHint, autoSwitchToggle, executableRow);
+    info.append(name, pages, autoSwitch);
+    autoSwitchCheckbox.addEventListener('change', () => {
+      const target = profile.autoSwitchApplication.toLocaleLowerCase('en-US');
+      const conflict = autoSwitchCheckbox.checked && state.profiles.some((other, otherIndex) => otherIndex !== index
+        && other?.autoSwitchEnabled === true && other.autoSwitchApplication?.toLocaleLowerCase('en-US') === target);
+      if (conflict) {
+        autoSwitchCheckbox.checked = false;
+        showToast(t('profileAutoSwitchConflict'));
+        return;
+      }
+      profile.autoSwitchEnabled = autoSwitchCheckbox.checked;
+      void saveProfile();
+    });
+    executableInput.addEventListener('input', () => {
+      const target = executableInput.value.trim();
+      if (!/^(?:[a-z]:\\|\\\\)/i.test(target) || !/\.exe$/i.test(target)) {
+        executableInput.value = profile.autoSwitchApplication || '';
+        showToast(t('profileAutoSwitchInvalid'));
+        return;
+      }
+      profile.autoSwitchApplication = target;
+      executableInput.value = target;
+      executableInput.title = target;
+      autoSwitchCheckbox.disabled = false;
+      removeExecutableButton.disabled = false;
+      void saveProfile();
+    });
+    chooseExecutableButton.addEventListener('click', () => void chooseApplicationTarget(chooseExecutableButton, executableInput));
+    removeExecutableButton.addEventListener('click', () => {
+      profile.autoSwitchApplication = '';
+      profile.autoSwitchEnabled = false;
+      executableInput.value = '';
+      executableInput.title = '';
+      autoSwitchCheckbox.checked = false;
+      autoSwitchCheckbox.disabled = true;
+      removeExecutableButton.disabled = true;
+      void saveProfile();
+    });
     const actions = document.createElement('div');
     actions.className = 'profile-item-actions';
     const select = document.createElement('button');
@@ -4561,6 +4659,8 @@ function normalizeImportedProfile(profile) {
   normalizeProfileButtonSizes(profile);
   profile.activePage = Math.min(Math.max(0, Number(profile.activePage) || 0), profile.pages.length - 1);
   profile.name = String(profile.name || 'Perfil importado').slice(0, 48);
+  profile.autoSwitchApplication = typeof profile.autoSwitchApplication === 'string' && profile.autoSwitchApplication.length <= 2048 ? profile.autoSwitchApplication : '';
+  profile.autoSwitchEnabled = profile.autoSwitchEnabled === true && Boolean(profile.autoSwitchApplication);
   return profile;
 }
 
