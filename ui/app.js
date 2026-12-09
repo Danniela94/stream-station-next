@@ -3961,7 +3961,10 @@ const applicationIconCache = new Map();
 
 async function refreshApplicationIcon(button, target) {
   if (button?.actionId !== 'system.open' || typeof target !== 'string' || !target.trim()) return;
-  const normalized = target.trim();
+  const configuredTarget = target.trim();
+  const normalized = configuredTarget.length >= 2 && ((configuredTarget.startsWith('"') && configuredTarget.endsWith('"')) || (configuredTarget.startsWith("'") && configuredTarget.endsWith("'")))
+    ? configuredTarget.slice(1, -1).trim()
+    : configuredTarget;
   if (!/\.exe$|\.lnk$/i.test(normalized)) return;
   const cacheKey = normalized.toLocaleLowerCase();
   try {
@@ -3972,7 +3975,7 @@ async function refreshApplicationIcon(button, target) {
       icon = response.ok && data?.mimeType === 'image/png' && typeof data.data === 'string' ? data : null;
       applicationIconCache.set(cacheKey, icon);
     }
-    if (button.config?.target !== normalized || button.actionId !== 'system.open') return;
+    if (button.config?.target !== configuredTarget || button.actionId !== 'system.open') return;
     if (icon) button.applicationIcon = icon;
     else delete button.applicationIcon;
     saveProfile();

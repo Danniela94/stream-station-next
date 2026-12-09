@@ -810,6 +810,7 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
   else throw new Error('action_not_supported');
   if (typeof target !== 'string' || !target.trim() || target.length > 2048 || /[\0\r\n]/.test(target)) throw new Error('target_required');
   target = target.trim();
+  if (target.length >= 2 && ((target.startsWith('"') && target.endsWith('"')) || (target.startsWith("'") && target.endsWith("'")))) target = target.slice(1, -1).trim();
   if (actionId === 'system.website' || /^https?:\/\//i.test(target)) {
     let url;
     try { url = new URL(target); } catch { throw new Error('invalid_url'); }
@@ -1719,7 +1720,9 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     try {
-      const target = new URL(request.url, `http://${host}:${port}`).searchParams.get('target') || '';
+      let target = new URL(request.url, `http://${host}:${port}`).searchParams.get('target') || '';
+      target = target.trim();
+      if (target.length >= 2 && ((target.startsWith('"') && target.endsWith('"')) || (target.startsWith("'") && target.endsWith("'")))) target = target.slice(1, -1).trim();
       if (target.length > 2048 || !path.isAbsolute(target) || !['.exe', '.lnk'].includes(path.extname(target).toLowerCase())) {
         sendJson(response, 400, { error: 'invalid_application_target' });
         return;
