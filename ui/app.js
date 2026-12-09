@@ -397,6 +397,9 @@ function fitClockPreviewText(tile) {
   if (!value || tile.classList.contains('clock-analog-layout')) return;
   tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
   if (!tileTextMeasureContext) return;
+  // Measure from the base size each time; otherwise the last fit factor feeds
+  // into the next calculation and makes clock/date text oscillate.
+  value.style.setProperty('--clock-fit', '1');
   const computed = getComputedStyle(value);
   tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
   const text = value.textContent || '';
