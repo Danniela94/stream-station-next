@@ -3427,6 +3427,8 @@ function renderMultiActionEditorContents(container, button) {
               branchInput.addEventListener('input', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
               branchRow.append(branchInput);
               if (configKey === 'target') {
+                const browse = document.createElement('button'); browse.type = 'button'; browse.className = 'mini-button'; browse.textContent = t('browseTarget');
+                browse.addEventListener('click', () => chooseApplicationTarget(button, branchInput)); branchRow.append(browse);
                 const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'mini-button'; choose.textContent = t('chooseApplication');
                 choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); branchRow.append(choose);
               } else if (configKey === 'shortcut') {
@@ -3444,7 +3446,7 @@ function renderMultiActionEditorContents(container, button) {
                 branchRow.append(capture);
               }
             }
-            const removeBranchAction = document.createElement('button'); removeBranchAction.type = 'button'; removeBranchAction.className = 'mini-button danger'; removeBranchAction.textContent = t('removeStep'); removeBranchAction.setAttribute('aria-label', `${t('removeStep')}: ${branchName}`);
+            const removeBranchAction = document.createElement('button'); removeBranchAction.type = 'button'; removeBranchAction.className = 'mini-button danger'; removeBranchAction.textContent = t('removeAction'); removeBranchAction.setAttribute('aria-label', `${t('removeAction')}: ${branchName}`);
             removeBranchAction.addEventListener('click', () => { step[branch].splice(branchIndex, 1); saveProfile(); renderMultiActionEditorContents(container, button); });
             branchRow.append(removeBranchAction);
             branchSection.append(branchRow);
@@ -3454,6 +3456,8 @@ function renderMultiActionEditorContents(container, button) {
           const chooseAction = document.createElement('option'); chooseAction.value = ''; chooseAction.textContent = state.lang === 'es' ? '＋ Añadir acción…' : '＋ Add action…'; addBranchActionSelect.append(chooseAction);
           allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; addBranchActionSelect.append(option); });
           const addBranchAction = document.createElement('button'); addBranchAction.type = 'button'; addBranchAction.className = 'mini-button'; addBranchAction.textContent = state.lang === 'es' ? 'Añadir' : 'Add'; addBranchAction.disabled = step[branch].length >= 12;
+          addBranchAction.disabled ||= !addBranchActionSelect.value;
+          addBranchActionSelect.addEventListener('change', () => { addBranchAction.disabled = step[branch].length >= 12 || !addBranchActionSelect.value; });
           addBranchAction.addEventListener('click', () => {
             const actionId = addBranchActionSelect.value;
             if (!allowedActions.includes(actionId)) return;
