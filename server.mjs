@@ -725,7 +725,10 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     deviceScreenSaverTimer = null;
     deviceScreenSleeping = true;
     try {
-      await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidScreenOffSequenceCandidate()));
+      const reports = createSs550WindowsHidScreenOffSequenceCandidate();
+      await deviceOutputQueue.enqueue(() => writeDeviceReports(reports.slice(0, 2)));
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      await deviceOutputQueue.enqueue(() => writeDeviceReports([reports[2]]));
     } catch (error) {
       deviceScreenSleeping = false;
       throw error;
@@ -734,7 +737,10 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     deviceScreenSleepGuard = setInterval(() => {
       if (!deviceScreenSleeping || deviceHostState !== 'connected') return;
       void deviceOutputQueue.enqueue(() => {
-        if (deviceScreenSleeping) return writeDeviceReports(createSs550WindowsHidScreenOffSequenceCandidate());
+        if (deviceScreenSleeping) {
+          const brightnessReport = createSs550WindowsHidScreenOffSequenceCandidate()[2];
+          return writeDeviceReports([brightnessReport]);
+        }
       }).catch(() => {});
     }, 1500);
     broadcastDeviceEvent({ event: 'screen-sleep' });
