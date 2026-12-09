@@ -385,7 +385,7 @@ function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
   grid.querySelectorAll('.deck-key[data-key-index]').forEach((tile) => {
     const button = currentPage()?.buttons[Number(tile.dataset.keyIndex)];
     const size = buttonSize(button);
-    const bounds = tile.getBoundingClientRect();
+    const bounds = (tile.querySelector('.key-display') || tile).getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const scale = Math.max(0.25, Math.min(3, bounds.width / (100 * size.width), bounds.height / (100 * size.height)));
     tile.style.setProperty('--tile-preview-scale', scale.toFixed(3));
@@ -1838,7 +1838,9 @@ function renderGrid() {
     el.draggable = draggableTile;
     if (draggableTile) el.classList.add('draggable-key');
     const tileBackground = tileBackgroundCss(button?.background);
-    if (tileBackground) el.style.background = tileBackground;
+    const display = document.createElement('span');
+    display.className = 'key-display';
+    if (tileBackground) display.style.background = tileBackground;
     if (metricTile || clockTile || weatherTile) el.style.setProperty('--tile-accent', tileAccentColor(button));
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
@@ -1876,7 +1878,7 @@ function renderGrid() {
         background.className = 'key-background';
         background.alt = '';
         background.src = `data:${asset.mimeType};base64,${asset.data}`;
-        el.append(background);
+        display.append(background);
       }
       const content = document.createElement('span');
       content.className = 'key-content';
@@ -2021,7 +2023,7 @@ function renderGrid() {
         if (title.textContent && !resized) content.append(title);
       }
       if (hasAction && !action) el.classList.add('unknown-action');
-      el.append(content);
+      display.append(content);
     } else {
       const number = document.createElement('span');
       number.className = 'key-number';
@@ -2029,8 +2031,9 @@ function renderGrid() {
       const plus = document.createElement('span');
       plus.className = 'empty-plus';
       plus.textContent = '+';
-      el.append(number, plus);
+      display.append(number, plus);
     }
+    el.append(display);
     el.addEventListener('click', () => {
       state.selectedKey = i;
       state.inspectorTab = 'properties';
