@@ -77,10 +77,10 @@ namespace StreamStationNext {
       return windows.Count == 0 ? IntPtr.Zero : windows[0];
     }
 
-
     public static void CloseNextWindows() {
       foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
     }
+
   }
 }
 '@
@@ -687,14 +687,6 @@ $tray.ShowBalloonTip(1800)
 Update-LauncherSplash 88 'Abriendo Stream Station Next…'
 Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
-$windowLaunchDeadline = [DateTime]::UtcNow.AddSeconds(2)
-while ([DateTime]::UtcNow -lt $windowLaunchDeadline) {
-  [System.Windows.Forms.Application]::DoEvents()
-  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
-  Start-Sleep -Milliseconds 100
-}
-Close-LauncherSplash
-Write-LauncherLog "Se dejó visible la ventana en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms; Edge continúa cargando la interfaz."
 try {
   $connectHeaders = @{ Origin = $serverUrl }
   $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
@@ -702,16 +694,28 @@ try {
 } catch {
   Write-LauncherLog "No se pudo iniciar el lector HID al abrir la bandeja: $($_.Exception.Message)"
 }
-$windowDeadline = [DateTime]::UtcNow.AddSeconds(18)
+$windowWaitStartedAt = [DateTime]::UtcNow
+$windowDeadline = $windowWaitStartedAt.AddSeconds(18)
+$nextWindow = [IntPtr]::Zero
 while ([DateTime]::UtcNow -lt $windowDeadline) {
   [System.Windows.Forms.Application]::DoEvents()
-  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
+  $nextWindow = [StreamStationNext.WindowController]::FindExistingNextWindowHandle()
+  if ($nextWindow -ne [IntPtr]::Zero) { break }
+  $elapsed = ([DateTime]::UtcNow - $windowWaitStartedAt).TotalSeconds
+  Update-LauncherSplash ([Math]::Min(98, 88 + [int]($elapsed / 18 * 10))) 'Cargando la interfaz…'
   Start-Sleep -Milliseconds 100
 }
-Update-LauncherSplash 100 'Listo'
+if ($nextWindow -ne [IntPtr]::Zero) {
+  Update-LauncherSplash 100 'Listo'
+} else {
+  Update-LauncherSplash 100 'Next sigue iniciando en segundo plano…'
+  Write-LauncherLog 'No apareció una ventana Next en 18 s; el host sigue activo en la bandeja.'
+}
 Close-LauncherSplash
 [void][StreamStationNext.WindowController]::ActivateExistingNextWindow()
-Write-LauncherLog "Ventana abierta; tiempo hasta inicio visible=$([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
+if ($nextWindow -ne [IntPtr]::Zero) {
+  Write-LauncherLog "Ventana abierta; tiempo hasta inicio visible=$([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
+}
 
 try {
   [System.Windows.Forms.Application]::Run()
@@ -719,7 +723,6 @@ try {
   Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   if ($stopHostOnExit) {
-
     try {
       [StreamStationNext.WindowController]::CloseNextWindows()
       $closeWindowDeadline = [DateTime]::UtcNow.AddSeconds(4)
@@ -755,3 +758,4 @@ try {
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
   $trayMutex.Dispose()
 }
+
