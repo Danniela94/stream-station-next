@@ -227,7 +227,6 @@ const state = {
   metricImagesPending: false,
   builtInIconCatalog: null,
   tileDeletionBound: false,
-  lastForegroundAppKey: ''
 };
 let saveRevision = 0;
 const keyFaceAssetIds = new WeakMap();
@@ -1142,8 +1141,6 @@ function handleNativeDeviceEvent(event) {
   if (event.event === 'foreground-app') {
     if (event.isNextWindow === true || typeof event.target !== 'string' || !event.target) return;
     const target = event.target.replaceAll('/', '\\').toLocaleLowerCase('en-US');
-    if (target === state.lastForegroundAppKey) return;
-    state.lastForegroundAppKey = target;
     const profileIndex = state.profiles.findIndex((profile) => profile?.autoSwitchEnabled === true
       && typeof profile.autoSwitchApplication === 'string'
       && profile.autoSwitchApplication.replaceAll('/', '\\').toLocaleLowerCase('en-US') === target);
