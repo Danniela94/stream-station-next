@@ -323,7 +323,7 @@ button{
   height:100%;
   object-fit:cover;
   border-radius:inherit}
-.deck-key.has-key-background:not(.resized-key) .key-background{
+.deck-key.has-key-background.has-key-title:not(.resized-key) .key-background{
   inset:0 0 24%;
   height:76%;
   border-radius:inherit}

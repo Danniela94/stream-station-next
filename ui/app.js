@@ -1701,6 +1701,7 @@ function renderGrid() {
     if (hasVisual) {
       if (hasImage) {
         el.classList.add('has-key-background');
+        if (!resized && buttonDeckDisplayText(button).trim()) el.classList.add('has-key-title');
         const background = document.createElement('img');
         background.className = 'key-background';
         background.alt = '';
