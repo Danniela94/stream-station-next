@@ -451,6 +451,11 @@ button{
 .metric-compact .tile-icon,.metric-compact .metric-meter{display:none}
 .metric-compact .metric-value{font-size:calc(var(--metric-compact-value-size,clamp(27px,5.4vw,48px)) * var(--tile-value-scale,1))}
 .metric-compact .metric-net-value{font-size:calc(var(--metric-compact-net-size,clamp(11px,2.2vw,18px)) * var(--tile-value-scale,1))}
+.metric-minimal .tile-content{align-items:center;justify-content:center;text-align:center;gap:clamp(7px,1.6vh,14px)}
+.metric-minimal .tile-label{max-width:100%;text-align:center;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--tile-text-color,var(--tile-accent)) 74%,white)}
+.metric-minimal .metric-value{font-size:calc(var(--metric-compact-value-size,clamp(30px,6vw,54px)) * var(--tile-value-scale,1));line-height:1;letter-spacing:-.06em;text-align:center}
+.metric-minimal .metric-net-value{font-size:calc(var(--metric-compact-net-size,clamp(13px,2.6vw,21px)) * var(--tile-value-scale,1));line-height:1.65;white-space:pre;text-align:center;padding:0;letter-spacing:-.02em}
+.metric-minimal .metric-meter{height:4px;flex:none;margin-top:0}
 .metric-ring-layout .tile-content{align-items:center;justify-content:center;text-align:center;gap:5px}
 .metric-ring-layout .tile-label{align-self:stretch}
 .metric-ring{position:relative;display:grid;place-items:center;width:var(--metric-ring-size,clamp(52px,11vw,70px));aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--tile-accent) 0 var(--metric-progress,0%),#ffffff22 var(--metric-progress,0%) 100%);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tile-accent) 25%,transparent))}
@@ -458,7 +463,7 @@ button{
 .metric-ring .metric-value{position:relative;z-index:1;font-size:calc(var(--metric-ring-value-size,clamp(12px,2.4vw,19px)) * var(--tile-value-scale,1));color:var(--tile-text-color,var(--tile-accent));letter-spacing:-.05em}
 .clock-key{--tile-accent:#74b6ff;background:#000000;border-color:color-mix(in srgb,var(--tile-accent) 58%,#101820)}
 .clock-value{font-size:calc(var(--clock-value-size,30px) * var(--tile-value-scale,1));font-weight:750;letter-spacing:-.05em;color:var(--tile-text-color,var(--tile-accent));line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock-date-value{letter-spacing:-.03em;transform:scaleX(.84);transform-origin:center}
+.clock-date-value{width:100%;font-size:calc(var(--clock-value-size,17px) * .8);letter-spacing:-.04em;transform:none;overflow:visible;text-overflow:clip}
 .clock-key .key-content{padding-inline:2px}
 .clock-zone{font-size:calc(9px * var(--tile-detail-scale,1));color:var(--tile-text-color,#aab6c6);letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .clock-show-zone .clock-content{justify-content:center}
@@ -1286,6 +1291,7 @@ button{
 .weather-icon-layout .weather-condition{display:none}
 .weather-forecast-layout .weather-condition,.weather-thermal-layout .weather-condition{font-size:calc(var(--weather-condition-size,8px) * var(--tile-condition-scale,1));letter-spacing:-.035em}
 .weather-forecast-layout .weather-content,.weather-thermal-layout .weather-content{gap:3px}
+
 /* Stream Station Next desktop layout: profile tabs and SS-550 chassis. */
 .app-shell{display:block;min-height:100vh}
 .sidebar{display:none}
@@ -1361,7 +1367,6 @@ button{
   .key-grid{gap:6px}
   .deck-key{border-radius:10px}
 }
-
 .switch-task-card{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,var(--accent))}.switch-task-card .field-label{margin-top:10px}
 .workflow-dialog{width:min(1160px,96vw);max-height:90vh;overflow:auto}
 .workflow-open-button{width:100%;margin-top:14px}
@@ -1409,3 +1414,4 @@ button{
 @keyframes startup-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.startup-overlay,.startup-progress-fill{transition:none}.startup-progress-fill::after{animation:none}}
 @media(max-width:760px){.workflow-dialog{width:96vw}.workflow-dialog .multi-action-editor{max-height:68vh;padding:10px 6px}.workflow-node-canvas{min-width:1080px}}
+
