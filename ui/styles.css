@@ -433,13 +433,13 @@ button{
   font-size:calc(var(--metric-value-size,22px) * var(--tile-value-scale,1));
   font-weight:750;
   letter-spacing:-.04em;
-  color:var(--tile-accent);
+  color:var(--tile-text-color,var(--tile-accent));
   line-height:1.05}
 .metric-net-value{
   max-width:100%;
   overflow:hidden;
   white-space:pre;
-  color:var(--tile-accent);
+  color:var(--tile-text-color,var(--tile-accent));
   text-align:left;
   padding-left:4%;
   box-sizing:border-box;
@@ -455,7 +455,7 @@ button{
 .metric-ring-layout .tile-label{align-self:stretch}
 .metric-ring{position:relative;display:grid;place-items:center;width:var(--metric-ring-size,clamp(52px,11vw,70px));aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--tile-accent) 0 var(--metric-progress,0%),#ffffff22 var(--metric-progress,0%) 100%);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tile-accent) 25%,transparent))}
 .metric-ring::before{position:absolute;inset:6px;content:"";border-radius:50%;background:#080c13;box-shadow:inset 0 0 0 1px #ffffff12}
-.metric-ring .metric-value{position:relative;z-index:1;font-size:calc(var(--metric-ring-value-size,clamp(12px,2.4vw,19px)) * var(--tile-value-scale,1));color:var(--tile-accent);letter-spacing:-.05em}
+.metric-ring .metric-value{position:relative;z-index:1;font-size:calc(var(--metric-ring-value-size,clamp(12px,2.4vw,19px)) * var(--tile-value-scale,1));color:var(--tile-text-color,var(--tile-accent));letter-spacing:-.05em}
 .clock-key{--tile-accent:#74b6ff;background:#000000;border-color:color-mix(in srgb,var(--tile-accent) 58%,#101820)}
 .clock-value{font-size:calc(var(--clock-value-size,30px) * var(--tile-value-scale,1));font-weight:750;letter-spacing:-.05em;color:var(--tile-text-color,var(--tile-accent));line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clock-date-value{letter-spacing:-.03em}
