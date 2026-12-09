@@ -322,7 +322,40 @@ function tileBaseTextScale(button) {
 }
 
 function tilePartCssScale(button, part) {
-  return tilePartScale(button, part) * (part === 'icon' ? 1 : tileBaseTextScale(button));
+  return tilePartScale(button, part) * (part === 'icon' || part === 'title' ? 1 : tileBaseTextScale(button));
+}
+
+function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
+  const { width, height } = buttonSize(button);
+  const visualScale = Math.max(width, height);
+  const resized = width > 1 || height > 1;
+  const weatherLayout = button?.config?.layout || 'summary';
+  const clockDateMode = button?.config?.showDate === true || button?.config?.displayMode === 'date';
+  const clock12Hour = button?.config?.hourFormat === false || button?.config?.hourFormat === '12h';
+  const clampVw = (min, vw, max) => Math.min(max, Math.max(min, viewportWidth * vw / 100));
+  const titleTextSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
+  return {
+    title: titleTextSize / 2.2,
+    keyIcon: Math.min(100, 50 + 12 * (visualScale - 1)),
+    tileIcon: Math.min(44, 30 + 6 * (visualScale - 1)),
+    metricValue: Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale),
+    metricNet: Math.min(22, 11 + 2 * visualScale),
+    metricCompactValue: clampVw(27, 5.4, 48),
+    metricCompactNet: clampVw(11, 2.2, 18),
+    metricRingValue: clampVw(12, 2.4, 19),
+    metricRingSize: clampVw(52, 11, 70),
+    clockDial: Math.min(92, 54 + 12 * (visualScale - 1)),
+    clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
+    weatherValue: weatherLayout === 'compact' ? clampVw(29, 5.7, 48) : weatherLayout === 'icon' ? clampVw(20, 4, 30) : clampVw(24, 5, 42),
+    weatherIcon: 42,
+    weatherLocation: weatherLayout === 'icon' ? 8 : 9,
+    weatherCondition: ['forecast', 'thermal'].includes(weatherLayout) ? 8 : 11,
+  };
+}
+
+function tileCanvasFont(button, cssPixels, part = 'value', tileHeight = 1) {
+  const scale = part === 'icon' ? tilePartScale(button, part) : tilePartCssScale(button, part);
+  return Math.round(cssPixels * 3 * scale / Math.max(1, tileHeight));
 }
 
 function buttonHasAssignedContent(button) {
@@ -842,8 +875,14 @@ function updateDynamicTileDisplays() {
       }
       const fill = tile.querySelector('.metric-meter > span');
       if (fill) {
-        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
-        fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
+        if (metric === 'net') {
+          const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+          const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+          fill.style.width = `${Math.max(down, up) ? down / Math.max(down, up) * 100 : 0}%`;
+        } else {
+          const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+          fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
+        }
       }
     } else if (button.actionId === 'system.clock') {
       const value = tile.querySelector('.clock-value');
@@ -1609,11 +1648,10 @@ function renderGrid() {
     if (metricTile || clockTile || weatherTile) el.style.setProperty('--tile-accent', tileAccentColor(button));
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
-    el.style.setProperty('--clock-dial-size', `${Math.min(92, 54 + 12 * (Math.max(size.width, size.height) - 1))}px`);
-    const visualScale = Math.max(size.width, size.height);
-    el.style.setProperty('--key-icon-size', `${Math.min(100, 50 + 12 * (visualScale - 1))}px`);
-    const titleSize = Math.max(14, Math.min(36, Number(button?.textSize) || 22));
-    el.style.setProperty('--key-title-size', `${(titleSize / 2.2).toFixed(1)}px`);
+    const previewSizes = tilePreviewSizes(button);
+    el.style.setProperty('--clock-dial-size', `${previewSizes.clockDial}px`);
+    el.style.setProperty('--key-icon-size', `${previewSizes.keyIcon}px`);
+    el.style.setProperty('--key-title-size', `${previewSizes.title.toFixed(1)}px`);
     if (tileTextColor(button)) el.style.setProperty('--tile-text-color', tileTextColor(button));
     el.style.setProperty('--tile-title-scale', tilePartCssScale(button, 'title').toFixed(3));
     el.style.setProperty('--tile-value-scale', tilePartCssScale(button, 'value').toFixed(3));
@@ -1621,13 +1659,18 @@ function renderGrid() {
     el.style.setProperty('--tile-location-scale', tilePartCssScale(button, 'location').toFixed(3));
     el.style.setProperty('--tile-condition-scale', tilePartCssScale(button, 'condition').toFixed(3));
     el.style.setProperty('--tile-icon-scale', tilePartScale(button, 'icon').toFixed(3));
-    el.style.setProperty('--tile-icon-size', `${Math.min(44, 30 + 6 * (visualScale - 1))}px`);
-    el.style.setProperty('--metric-value-size', `${Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale)}px`);
-    el.style.setProperty('--metric-net-size', `${Math.min(22, 11 + 2 * visualScale)}px`);
-    const clockDateMode = button?.config?.showDate === true || button?.config?.displayMode === 'date';
-    const clock12Hour = button?.config?.hourFormat === false || button?.config?.hourFormat === '12h';
-    const clockBaseSize = clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale;
-    el.style.setProperty('--clock-value-size', `${Math.min(clockDateMode ? 30 : 52, clockBaseSize)}px`);
+    el.style.setProperty('--tile-icon-size', `${previewSizes.tileIcon}px`);
+    el.style.setProperty('--metric-value-size', `${previewSizes.metricValue}px`);
+    el.style.setProperty('--metric-net-size', `${previewSizes.metricNet}px`);
+    el.style.setProperty('--metric-compact-value-size', `${previewSizes.metricCompactValue}px`);
+    el.style.setProperty('--metric-compact-net-size', `${previewSizes.metricCompactNet}px`);
+    el.style.setProperty('--metric-ring-value-size', `${previewSizes.metricRingValue}px`);
+    el.style.setProperty('--metric-ring-size', `${previewSizes.metricRingSize}px`);
+    el.style.setProperty('--clock-value-size', `${previewSizes.clockValue}px`);
+    el.style.setProperty('--weather-value-size', `${previewSizes.weatherValue}px`);
+    el.style.setProperty('--weather-icon-size', `${previewSizes.weatherIcon}px`);
+    el.style.setProperty('--weather-location-size', `${previewSizes.weatherLocation}px`);
+    el.style.setProperty('--weather-condition-size', `${previewSizes.weatherCondition}px`);
     const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
     const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
@@ -1664,24 +1707,33 @@ function renderGrid() {
         value.textContent = formatMetricValue(metric);
         const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
         content.classList.add('tile-content');
-        if (tileLabel.textContent) content.append(tileLabel);
         if (ringPresentation) {
+          if (tileLabel.textContent) content.append(tileLabel);
           const ring = document.createElement('span');
           ring.className = 'metric-ring';
           ring.style.setProperty('--metric-progress', `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`);
           ring.append(value);
           content.append(ring);
         } else {
-          if (!hasImage) content.append(icon);
-          content.append(value);
-          if (metric !== 'net') {
-            const meter = document.createElement('span');
-            meter.className = 'metric-meter';
-            const fill = document.createElement('span');
-            fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
-            meter.append(fill);
-            content.append(meter);
+          if (presentation === 'compact') {
+            if (tileLabel.textContent) content.append(tileLabel);
+          } else {
+            const header = document.createElement('span');
+            header.className = 'metric-header';
+            if (!hasImage) header.append(icon);
+            if (tileLabel.textContent) header.append(tileLabel);
+            content.append(header);
           }
+          content.append(value);
+          const meter = document.createElement('span');
+          meter.className = 'metric-meter';
+          const fill = document.createElement('span');
+          const initialMeterPercent = metric === 'net'
+            ? (() => { const down = Number(state.metrics.down) || 0; const up = Number(state.metrics.up) || 0; return Math.max(down, up) ? down / Math.max(down, up) * 100 : 0; })()
+            : Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0));
+          fill.style.width = `${initialMeterPercent}%`;
+          meter.append(fill);
+          content.append(meter);
         }
       } else if (clockTile) {
         el.classList.add('clock-key');
@@ -1955,12 +2007,13 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   const action = button ? definition(button.actionId) : null;
   const faceTitle = buttonDeckDisplayText(button).trim();
   const faceTextColor = tileTextColor(button);
-  const scaledFont = (pixels, part = 'value') => Math.round(pixels * tileBaseTextScale(button) * tilePartScale(button, part));
-  const titleFont = (pixels) => scaledFont(pixels, 'title');
-  const detailFont = (pixels) => scaledFont(pixels, 'detail');
-  const iconFont = (pixels) => scaledFont(pixels, 'icon');
   const { width: tileWidth, height: tileHeight } = buttonSize(button);
   const resized = tileWidth > 1 || tileHeight > 1;
+  const previewSizes = tilePreviewSizes(button);
+  const scaledFont = (pixels, part = 'value') => tileCanvasFont(button, pixels, part, resized ? tileHeight : 1);
+  const titleFont = () => scaledFont(previewSizes.title, 'title');
+  const detailFont = (pixels) => scaledFont(pixels, 'detail');
+  const iconFont = (pixels) => scaledFont(pixels, 'icon');
   const tileX = (physicalKey - 1) % 5 - (tileAnchor % 5);
   const tileY = Math.floor((physicalKey - 1) / 5) - Math.floor(tileAnchor / 5);
   const canvas = document.createElement('canvas');
@@ -2023,22 +2076,22 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.textBaseline = 'middle';
       if (label) {
         context.fillStyle = faceTextColor || '#cbd4e2';
-        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
         context.fillText(label.slice(0, 22), 150, 62, 270);
       }
       context.fillStyle = faceTextColor || accent;
       if (metric === 'net') {
-        context.font = `bold ${scaledFont(32)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
         context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 139, 270);
-        context.font = `bold ${scaledFont(27)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
         context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 199, 270);
       } else {
-        context.font = `bold ${scaledFont(72)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${scaledFont(previewSizes.metricCompactValue)}px "Segoe UI", sans-serif`;
         context.fillText(formatMetricValue(metric), 150, label ? 155 : 145, 270);
       }
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
       }
       return canvas;
@@ -2046,11 +2099,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     if (ringPresentation) {
       const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
       const progress = Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0));
-      const centerX = 150; const centerY = 152; const radius = 76;
+      const centerX = 150; const centerY = 152; const radius = previewSizes.metricRingSize * 1.5 / (resized ? tileHeight : 1);
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillStyle = faceTextColor || '#f1f4f8';
-      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 43, 270);
       context.lineWidth = 16;
       context.lineCap = 'round';
@@ -2059,11 +2112,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.strokeStyle = accent;
       context.beginPath(); context.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * progress / 100)); context.stroke();
       context.fillStyle = faceTextColor || accent;
-      context.font = `bold ${scaledFont(54)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${scaledFont(previewSizes.metricRingValue)}px "Segoe UI", sans-serif`;
       context.fillText(formatMetricValue(metric), centerX, centerY, 132);
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
@@ -2072,41 +2125,43 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
       context.fillStyle = accent;
-      context.font = `bold ${iconFont(27)}px "Segoe UI", sans-serif`;
-      context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 26, 42);
+      context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+      context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 36, 81);
     }
+    const metricLabelX = asset?.mimeType?.startsWith('image/') ? 36 : 150;
+    const metricLabelWidth = asset?.mimeType?.startsWith('image/') ? 228 : 114;
     context.fillStyle = faceTextColor || '#f1f4f8';
-    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
-    context.fillText(label.slice(0, 16), 67, 42, 205);
+    context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+    context.fillText(label.slice(0, 16), metricLabelX, 81, metricLabelWidth);
     context.fillStyle = faceTextColor || accent;
-    context.font = `bold ${scaledFont(58)}px "Segoe UI", sans-serif`;
+    context.font = `bold ${scaledFont(previewSizes.metricValue)}px "Segoe UI", sans-serif`;
     if (metric === 'net') {
       const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
       const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
       const total = Math.max(down, up, 1);
-      context.fillText('↓', 26, 137);
-      context.font = `bold ${scaledFont(37)}px "Segoe UI", sans-serif`;
-      context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 72, 137, 205);
+      context.fillText('↓', 36, 137);
+      context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+      context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 84, 137, 180);
       context.fillStyle = faceTextColor || '#bac4d1';
-      context.font = `bold ${scaledFont(28)}px "Segoe UI", sans-serif`;
-      context.fillText('↑', 27, 202);
-      context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 72, 202, 205);
+      context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+      context.fillText('↑', 36, 202);
+      context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 84, 202, 180);
       context.fillStyle = '#6a7482';
-      context.fillRect(26, imageTitle ? 222 : 252, 248, 5);
+      context.fillRect(36, imageTitle ? 222 : 252, 228, 15);
       context.fillStyle = accent;
-      context.fillRect(26, imageTitle ? 222 : 252, 248 * down / total, 5);
+      context.fillRect(36, imageTitle ? 222 : 252, 228 * down / total, 15);
     } else {
-      context.fillText(formatMetricValue(metric), 26, 142, 248);
+      context.fillText(formatMetricValue(metric), 36, 142, 228);
       const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
       context.fillStyle = '#ffffff38';
-      context.fillRect(26, 214, 248, 12);
+      context.fillRect(36, 246, 228, 15);
       context.fillStyle = accent;
-      context.fillRect(26, 214, 248 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 12);
+      context.fillRect(36, 246, 228 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 15);
     }
     if (imageTitle) {
       context.textAlign = 'center';
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2119,11 +2174,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const label = resized || imageTitle ? '' : tileTitle;
     const displayMode = button.config?.showDate === true || button.config?.displayMode === 'date' ? 'date' : 'time';
     if (displayMode === 'time' && button.config?.clockStyle === 'analog') {
-      const centerX = 150; const centerY = 156; const radius = 69;
+      const centerX = 150; const centerY = 156; const radius = previewSizes.clockDial * 1.5 / (resized ? tileHeight : 1);
       const accent = tileAccentColor(button);
       context.textAlign = 'center'; context.textBaseline = 'middle';
       context.fillStyle = faceTextColor || '#f1f4f8';
-      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
       if (label) context.fillText(label.slice(0, 22), 150, 39, 270);
       context.fillStyle = '#090d16'; context.strokeStyle = accent; context.lineWidth = 5;
       context.beginPath(); context.arc(centerX, centerY, radius, 0, Math.PI * 2); context.fill(); context.stroke();
@@ -2138,18 +2193,18 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       }
       const hourAngle = ((parts.clockHour % 12) + parts.clockMinute / 60) * Math.PI / 6 - Math.PI / 2;
       const minuteAngle = parts.clockMinute * Math.PI / 30 - Math.PI / 2;
-      context.lineCap = 'round'; context.lineWidth = 8; context.strokeStyle = '#f2f6fc';
-      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(hourAngle) * 35, centerY + Math.sin(hourAngle) * 35); context.stroke();
-      context.lineWidth = 4; context.strokeStyle = accent;
-      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(minuteAngle) * 53, centerY + Math.sin(minuteAngle) * 53); context.stroke();
-      context.fillStyle = '#f6f8fc'; context.beginPath(); context.arc(centerX, centerY, 5, 0, Math.PI * 2); context.fill();
+      context.lineCap = 'round'; context.lineWidth = 9 / (resized ? tileHeight : 1); context.strokeStyle = '#f2f6fc';
+      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(hourAngle) * radius * 0.51, centerY + Math.sin(hourAngle) * radius * 0.51); context.stroke();
+      context.lineWidth = 6 / (resized ? tileHeight : 1); context.strokeStyle = accent;
+      context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(centerX + Math.cos(minuteAngle) * radius * 0.77, centerY + Math.sin(minuteAngle) * radius * 0.77); context.stroke();
+      context.fillStyle = '#f6f8fc'; context.beginPath(); context.arc(centerX, centerY, 9 / (resized ? tileHeight : 1), 0, Math.PI * 2); context.fill();
       if (button.config?.showZone === true) {
-        context.fillStyle = '#aab6c6'; context.font = `bold ${detailFont(18)}px "Segoe UI", sans-serif`;
+        context.fillStyle = '#aab6c6'; context.font = `bold ${detailFont(9)}px "Segoe UI", sans-serif`;
         context.fillText(parts.zone.slice(0, 24), 150, 246, 270);
       }
       if (imageTitle) {
         context.fillStyle = faceTextColor || '#e6ebf2';
-        context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
         context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
       }
       return canvas;
@@ -2157,21 +2212,21 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || '#f1f4f8';
-    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+    context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
     context.fillText(label.slice(0, 22), 150, 82, 270);
     context.fillStyle = faceTextColor || tileAccentColor(button);
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
-    context.font = displayMode === 'date' ? `bold ${scaledFont(43)}px "Segoe UI", sans-serif` : `bold ${scaledFont(hourFormat === '12h' ? 57 : 69)}px "Segoe UI", sans-serif`;
+    context.font = `bold ${scaledFont(previewSizes.clockValue)}px "Segoe UI", sans-serif`;
     const showZone = button.config?.showZone === true && displayMode === 'time';
     context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
     if (button.config?.showZone === true && displayMode === 'time') {
       context.fillStyle = faceTextColor || '#aab6c6';
-      context.font = `bold ${detailFont(21)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${detailFont(9)}px "Segoe UI", sans-serif`;
       context.fillText(parts.zone.slice(0, 24), 150, 224, 270);
     }
     if (imageTitle) {
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
       context.fillText(tileTitle.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2187,29 +2242,29 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || tileAccentColor(button);
-    context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
-    if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 35 : 54, 270);
+    context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+    if (!resized && !imageTitle) context.fillText(title.slice(0, 22), 150, iconLayout ? 15 : 54, 270);
     if (iconLayout) {
-      const iconSize = 48 * tilePartScale(button, 'icon');
-      if (!await drawWeatherIcon(context, weather, button, 150, 95, iconSize)) {
-        context.font = `bold ${iconFont(48)}px "Segoe UI Emoji", sans-serif`;
-        context.fillText('☁', 150, 95, 100);
+      const iconSize = previewSizes.weatherIcon * 3 * tilePartScale(button, 'icon') / (resized ? tileHeight : 1);
+      if (!await drawWeatherIcon(context, weather, button, 150, 102, iconSize)) {
+        context.font = `bold ${iconFont(previewSizes.weatherIcon)}px "Segoe UI Emoji", sans-serif`;
+        context.fillText('☁', 150, 102, 100);
       }
     }
     context.fillStyle = faceTextColor || tileAccentColor(button);
-    context.font = `bold ${scaledFont(iconLayout ? 57 : 76)}px "Segoe UI", sans-serif`;
-    context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 162 : 142, 260);
+    context.font = `bold ${scaledFont(previewSizes.weatherValue)}px "Segoe UI", sans-serif`;
+    context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 220 : 142, 260);
     context.fillStyle = faceTextColor || '#c5d2e2';
-    context.font = `bold ${scaledFont(iconLayout ? 18 : 23, 'location')}px "Segoe UI", sans-serif`;
-    context.fillText(weatherTileLocationLabel(weather, button).slice(0, 24), 150, iconLayout ? 220 : 205, 270);
+    context.font = `bold ${scaledFont(previewSizes.weatherLocation, 'location')}px "Segoe UI", sans-serif`;
+    context.fillText(weatherTileLocationLabel(weather, button).slice(0, 24), 150, iconLayout ? 284 : 205, 270);
     if (!compact && !iconLayout) {
       context.fillStyle = faceTextColor || '#91a2b7';
-      context.font = `bold ${scaledFont(extendedDetails ? 17 : 21, 'condition')}px "Segoe UI", sans-serif`;
+      context.font = `bold ${scaledFont(previewSizes.weatherCondition, 'condition')}px "Segoe UI", sans-serif`;
       context.fillText(weatherDetailLabel(weather, button), 150, 246, 270);
     }
     if (imageTitle) {
       context.fillStyle = faceTextColor || '#e6ebf2';
-      context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
       context.fillText(title.slice(0, 24), 150, 270, 270);
     }
     return canvas;
@@ -2217,7 +2272,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillStyle = '#f1f4f8';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = `${iconFont(resized ? 132 : 96)}px "Segoe UI Emoji", sans-serif`;
+  context.font = `${iconFont(previewSizes.keyIcon)}px "Segoe UI Emoji", sans-serif`;
   if (!asset?.mimeType?.startsWith('image/')) {
     context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
   }
@@ -2230,12 +2285,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     else line = candidate;
   }
   if (line) lines.push(line);
-  context.font = `bold ${titleFont(22)}px "Segoe UI", sans-serif`;
+  context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
   context.fillStyle = faceTextColor || '#e6ebf2';
   if (asset?.mimeType?.startsWith('image/')) {
     context.fillText(lines.join(' ').slice(0, 22), 150, 264, 270);
   } else {
-    const lineHeight = Math.max(25, titleFont(22) + 8);
+    const lineHeight = Math.max(25, titleFont() + 8);
     const firstLine = 268 - (Math.min(3, lines.length) - 1) * lineHeight;
     lines.slice(0, 3).forEach((entry, index) => context.fillText(entry, 150, firstLine + index * lineHeight, 270));
   }
