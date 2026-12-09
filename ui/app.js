@@ -289,6 +289,22 @@ function buttonDeckDisplayText(button) {
   return button?.showTitle === false ? '' : buttonDeckText(button);
 }
 
+function deckTitleLines(value, maxCharacters = 13) {
+  const lines = [];
+  let line = '';
+  for (const word of String(value || '').trim().split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (candidate.length > maxCharacters && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function tileAccentColor(button) {
   const palette = {
     auto: null,
@@ -2010,8 +2026,10 @@ function renderGrid() {
         if (button.config?.layout === 'icon') content.append(symbol);
         content.append(value, weatherCity, condition);
       } else {
+        el.classList.add('simple-action-key');
         const selectedApplicationIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' && typeof button.applicationIcon.data === 'string';
-        if (selectedApplicationIcon && !buttonDeckDisplayText(button).trim()) el.classList.add('application-icon-only');
+        const actionTitle = buttonDeckDisplayText(button).trim();
+        if (selectedApplicationIcon && !actionTitle) el.classList.add('application-icon-only');
         icon.textContent = hasImage || selectedApplicationIcon ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         if (!hasImage && selectedApplicationIcon) {
           const appIcon = document.createElement('img');
@@ -2020,7 +2038,16 @@ function renderGrid() {
           appIcon.src = `data:${button.applicationIcon.mimeType};base64,${button.applicationIcon.data}`;
           content.append(appIcon);
         } else if (!hasImage) content.append(icon);
-        if (title.textContent && !resized) content.append(title);
+        if (actionTitle && !resized) {
+          el.classList.add('simple-action-title');
+          title.replaceChildren(...deckTitleLines(actionTitle).slice(0, 3).map((line) => {
+            const lineElement = document.createElement('span');
+            lineElement.className = 'key-title-line';
+            lineElement.textContent = line;
+            return lineElement;
+          }));
+          content.append(title);
+        }
       }
       if (hasAction && !action) el.classList.add('unknown-action');
       display.append(content);
@@ -2603,14 +2630,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
   }
   if (resized) return canvas;
-  const lines = [];
-  let line = '';
-  for (const word of faceTitle.split(/\s+/)) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (candidate.length > 13 && line) { lines.push(line); line = word; }
-    else line = candidate;
-  }
-  if (line) lines.push(line);
+  const lines = deckTitleLines(faceTitle);
   context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
   context.fillStyle = faceTextColor || '#e6ebf2';
   if (asset?.mimeType?.startsWith('image/')) {
