@@ -31,7 +31,7 @@ const words = {
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tilePartTitleSize: 'Tamaño del título', tilePartValueSize: 'Tamaño del valor', tilePartDetailSize: 'Tamaño del detalle', tilePartLocationSize: 'Tamaño de la ciudad', tilePartConditionSize: 'Tamaño de la condición', tilePartIconSize: 'Tamaño del icono', tilePartSizeHint: 'Ajusta cada parte por separado. 100 % conserva el tamaño base.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
+    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.', actionLaunchFailedDetail: 'Windows no pudo iniciar la acción: {detail}',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
@@ -63,7 +63,7 @@ const words = {
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
+    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
@@ -319,7 +319,7 @@ function tileTextColor(button) {
 
 function tilePartScale(button, part) {
   const scale = Number(button?.tileSizes?.[part]);
-  return Number.isFinite(scale) && scale > 0 ? Math.max(0.5, Math.min(1.8, scale)) : 1;
+  return Number.isFinite(scale) && scale > 0 ? Math.max(0.5, Math.min(2.5, scale)) : 1;
 }
 
 function tileBaseTextScale(button) {
@@ -376,6 +376,7 @@ function fillCanvasTextToWidth(context, text, x, y, maxWidth, minimumPixels = 12
 }
 
 let tilePreviewScaleObserver = null;
+let tileTextMeasureContext = null;
 function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
   if (!grid) return;
   grid.querySelectorAll('.deck-key[data-key-index]').forEach((tile) => {
@@ -385,7 +386,48 @@ function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
     if (!bounds.width || !bounds.height) return;
     const scale = Math.max(0.25, Math.min(3, bounds.width / (100 * size.width), bounds.height / (100 * size.height)));
     tile.style.setProperty('--tile-preview-scale', scale.toFixed(3));
+    const dateValue = tile.querySelector('.clock-date-value');
+    if (dateValue) {
+      tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
+      if (tileTextMeasureContext) {
+        const computed = getComputedStyle(dateValue);
+        tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+        const text = dateValue.textContent || '';
+        const glyphWidth = tileTextMeasureContext.measureText(text).width;
+        const letterSpacing = Number.parseFloat(computed.letterSpacing) || 0;
+        const textWidth = glyphWidth + Math.max(0, text.length - 1) * letterSpacing;
+        const availableWidth = Math.max(0, dateValue.clientWidth - 4);
+        const fit = textWidth > 0 ? Math.min(1, 0.96 * availableWidth / textWidth) : 1;
+        dateValue.style.setProperty('--clock-date-fit', fit.toFixed(3));
+      }
+    }
   });
+}
+
+function drawMetricNetworkIcon(context, x, centerY, size, color) {
+  const downX = x + size * 0.34;
+  const upX = x + size * 0.68;
+  const top = centerY - size * 0.38;
+  const bottom = centerY + size * 0.38;
+  const head = size * 0.18;
+  context.save();
+  context.strokeStyle = color;
+  context.lineWidth = Math.max(3, size * 0.075);
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.beginPath();
+  context.moveTo(downX, top);
+  context.lineTo(downX, bottom);
+  context.moveTo(downX - head, bottom - head);
+  context.lineTo(downX, bottom);
+  context.lineTo(downX + head, bottom - head);
+  context.moveTo(upX, bottom);
+  context.lineTo(upX, top);
+  context.moveTo(upX - head, top + head);
+  context.lineTo(upX, top);
+  context.lineTo(upX + head, top + head);
+  context.stroke();
+  context.restore();
 }
 
 function observeTilePreviewScale(grid) {
@@ -1235,7 +1277,7 @@ function handleNativeDeviceEvent(event) {
     }
     return;
   }
-  if (event.event === 'action' && event.ok === false) showToast(t('actionLaunchFailed'));
+  if (event.event === 'action' && event.ok === false) showActionLaunchFailure(event.message === 'open_target_failed' ? event.code : event.message);
   if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) showToast(t('switchTaskRan', { n: String(event.taskIndex + 1) }));
   if (event.event === 'error') {
     state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
@@ -1740,7 +1782,12 @@ function renderGrid() {
         if (presentation === 'compact') el.classList.add('metric-compact');
         if (presentation === 'minimal') el.classList.add('metric-minimal');
         if (ringPresentation) el.classList.add('metric-ring-layout');
-        icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
+        if (metric === 'net' && !hasImage) {
+          icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18m0 0-4-4m4 4 4-4M16 21V3m0 0 4 4m-4-4-4 4"/></svg>';
+          icon.classList.add('metric-network-icon');
+        } else {
+          icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉';
+        }
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
@@ -2130,13 +2177,13 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       if (label) {
         context.fillStyle = faceTextColor || '#cbd4e2';
         context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
-        context.fillText(label.slice(0, 22), 150, 61, 270);
+        context.fillText(label.toLocaleUpperCase(state.lang === 'es' ? 'es-CO' : 'en-US').slice(0, 22), 150, 61, 270);
       }
       context.fillStyle = faceTextColor || accent;
       if (metric === 'net') {
-        context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
         context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 136, 270);
-        context.fillStyle = faceTextColor || '#c5cfdd';
+        context.fillStyle = faceTextColor || accent;
         context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 194, 270);
         const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
         const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
@@ -2147,7 +2194,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
         context.fillRect(36, 250, 228 * down / total, 12);
       } else {
         const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
-        context.font = `bold ${scaledFont(previewSizes.metricValue)}px "Segoe UI", sans-serif`;
+        context.font = `bold ${scaledFont(previewSizes.metricCompactValue)}px "Segoe UI", sans-serif`;
         context.fillText(formatMetricValue(metric), 150, label ? 156 : 142, 270);
         context.fillStyle = '#ffffff24';
         context.fillRect(36, 246, 228, 15);
@@ -2215,8 +2262,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
       context.fillStyle = accent;
-      context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
-      context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 36, 81);
+      if (metric === 'net') {
+        drawMetricNetworkIcon(context, 36, 81, iconFont(previewSizes.tileIcon), accent);
+      } else {
+        context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+        context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 36, 81);
+      }
     }
     const metricLabelX = asset?.mimeType?.startsWith('image/') ? 36 : 150;
     const metricLabelWidth = asset?.mimeType?.startsWith('image/') ? 228 : 114;
@@ -3144,10 +3195,10 @@ function appendTilePartSizeEditors(container, button) {
   const metricTile = button.actionId === 'system.metric';
   const clockTile = button.actionId === 'system.clock';
   const titleVisible = size.width === 1 && size.height === 1 && button.showTitle !== false && Boolean(buttonDeckDisplayText(button).trim());
-  const iconVisible = !button.imageRef && (weatherTile
+    const iconVisible = !button.imageRef && (weatherTile
     ? button.config?.layout === 'icon'
     : metricTile
-      ? button.config?.presentation !== 'compact' && button.config?.presentation !== 'ring'
+      ? !['compact', 'ring', 'minimal'].includes(button.config?.presentation)
       : !clockTile);
   const detailVisible = clockTile && button.config?.showZone === true && button.config?.displayMode !== 'date' && button.config?.showDate !== true;
   const parts = [
@@ -3166,7 +3217,7 @@ function appendTilePartSizeEditors(container, button) {
     range.type = 'range';
     range.className = 'text-size-range';
     range.min = '50';
-    range.max = '180';
+    range.max = part === 'icon' ? '250' : '180';
     range.step = '10';
     range.value = String(Math.round(tilePartScale(button, part) * 100));
     const value = document.createElement('output');
@@ -3986,6 +4037,13 @@ function appendLegacyDetails(container, button) {
   container.append(disclosure);
 }
 
+function showActionLaunchFailure(detail = '') {
+  const message = String(detail || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 180);
+  showToast(message && message !== 'open_target_failed'
+    ? t('actionLaunchFailedDetail', { detail: message })
+    : t('actionLaunchFailed'));
+}
+
 async function executeConfiguredAction(button) {
   try {
     const { response, data: result } = await requestJsonWithTimeout('/api/execute-action', {
@@ -4004,12 +4062,16 @@ async function executeConfiguredAction(button) {
         unsupported_platform: 'unsupportedPlatform',
         launch_failed: 'actionLaunchFailed'
       };
+      if (result.error === 'launch_failed') {
+        showActionLaunchFailure(result.detail);
+        return;
+      }
       showToast(t(messages[result.error] || 'actionLaunchFailed'));
       return;
     }
     showToast(Number.isInteger(result.taskIndex) ? t('switchTaskRan', { n: String(result.taskIndex + 1) }) : t('actionStarted'));
-  } catch {
-    showToast(t('actionLaunchFailed'));
+  } catch (error) {
+    showActionLaunchFailure(error?.message);
   }
 }
 
