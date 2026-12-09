@@ -346,7 +346,7 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
     keyIcon: Math.min(100, 50 + 12 * (visualScale - 1)),
     tileIcon: Math.min(44, 30 + 6 * (visualScale - 1)),
     metricValue: Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale),
-    metricNet: Math.min(16, 8 + 1.1 * visualScale),
+    metricNet: Math.min(20, 12 + 1.5 * visualScale),
     metricCompactValue: clampVw(27, 5.4, 48),
     metricCompactNet: clampVw(11, 2.2, 18),
     metricRingValue: clampVw(12, 2.4, 19),
@@ -388,22 +388,24 @@ function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
     if (!bounds.width || !bounds.height) return;
     const scale = Math.max(0.25, Math.min(3, bounds.width / (100 * size.width), bounds.height / (100 * size.height)));
     tile.style.setProperty('--tile-preview-scale', scale.toFixed(3));
-    const dateValue = tile.querySelector('.clock-date-value');
-    if (dateValue) {
-      tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
-      if (tileTextMeasureContext) {
-        const computed = getComputedStyle(dateValue);
-        tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-        const text = dateValue.textContent || '';
-        const glyphWidth = tileTextMeasureContext.measureText(text).width;
-        const letterSpacing = Number.parseFloat(computed.letterSpacing) || 0;
-        const textWidth = glyphWidth + Math.max(0, text.length - 1) * letterSpacing;
-        const availableWidth = Math.max(0, dateValue.clientWidth - 4);
-        const fit = textWidth > 0 ? Math.min(1, 0.96 * availableWidth / textWidth) : 1;
-        dateValue.style.setProperty('--clock-date-fit', fit.toFixed(3));
-      }
-    }
+    fitClockPreviewText(tile);
   });
+}
+
+function fitClockPreviewText(tile) {
+  const value = tile?.querySelector('.clock-value');
+  if (!value || tile.classList.contains('clock-analog-layout')) return;
+  tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
+  if (!tileTextMeasureContext) return;
+  const computed = getComputedStyle(value);
+  tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+  const text = value.textContent || '';
+  const glyphWidth = tileTextMeasureContext.measureText(text).width;
+  const letterSpacing = Number.parseFloat(computed.letterSpacing) || 0;
+  const textWidth = glyphWidth + Math.max(0, text.length - 1) * letterSpacing;
+  const availableWidth = Math.max(0, value.clientWidth - 4);
+  const fit = textWidth > 0 ? Math.max(0.45, Math.min(1, 0.96 * availableWidth / textWidth)) : 1;
+  value.style.setProperty('--clock-fit', fit.toFixed(3));
 }
 
 function drawMetricNetworkIcon(context, x, centerY, size, color) {
@@ -968,7 +970,10 @@ function updateDynamicTileDisplays() {
       const value = tile.querySelector('.clock-value');
       const parts = clockParts(button);
       const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
-      if (value) value.textContent = isDate ? parts.date : parts.time;
+      if (value) {
+        value.textContent = isDate ? parts.date : parts.time;
+        fitClockPreviewText(tile);
+      }
       const dial = tile.querySelector('.clock-dial');
       if (dial) {
         dial.style.setProperty('--clock-hour-angle', `${((parts.clockHour % 12) + parts.clockMinute / 60) * 30}deg`);
