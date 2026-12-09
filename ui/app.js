@@ -1908,6 +1908,7 @@ function renderGrid() {
         content.append(value, weatherCity, condition);
       } else {
         const selectedApplicationIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' && typeof button.applicationIcon.data === 'string';
+        if (selectedApplicationIcon && !buttonDeckDisplayText(button).trim()) el.classList.add('application-icon-only');
         icon.textContent = hasImage || selectedApplicationIcon ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
         if (!hasImage && selectedApplicationIcon) {
           const appIcon = document.createElement('img');
@@ -2443,12 +2444,13 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       try {
         image.src = `data:${appIcon.mimeType};base64,${appIcon.data}`;
         await image.decode();
-        const size = Math.min(174, previewSizes.keyIcon * 3 * tilePartScale(button, 'icon') / (resized ? tileHeight : 1));
-        context.drawImage(image, 150 - size / 2, (resized ? 145 : 105) - size / 2, size, size);
+        const size = Math.min(264, previewSizes.keyIcon * 3 * tilePartScale(button, 'icon') / (resized ? tileHeight : 1));
+        const iconCenterY = faceTitle ? (resized ? 145 : 105) : 150;
+        context.drawImage(image, 150 - size / 2, iconCenterY - size / 2, size, size);
       } catch { /* Fall back to the standard action symbol if the saved icon is invalid. */ }
       finally { image.src = ''; }
     } else {
-      context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+      context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, faceTitle ? (resized ? 145 : 105) : 150, 260);
     }
   }
   if (resized) return canvas;
