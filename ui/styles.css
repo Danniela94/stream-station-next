@@ -1063,6 +1063,17 @@ button{
 .profile-item-info small{
   color:var(--muted);
   font-size:10px}
+.profile-auto-switch{width:min(100%,440px);margin-top:3px;border:1px solid #ffffff12;border-radius:8px;background:#0d121a}
+.profile-auto-switch>summary{padding:7px 9px;color:#b8c6d8;font-size:10px;font-weight:650;cursor:pointer;list-style:none}
+.profile-auto-switch>summary::-webkit-details-marker{display:none}
+.profile-auto-switch>summary::before{content:'›';display:inline-block;margin-right:6px;color:var(--accent2);transition:transform .15s ease}
+.profile-auto-switch[open]>summary::before{transform:rotate(90deg)}
+.profile-auto-switch-hint{display:block;padding:0 9px 7px;line-height:1.4}
+.profile-auto-switch-toggle{display:flex;align-items:center;gap:7px;padding:5px 9px;color:#d0d8e3;font-size:10px}
+.profile-auto-switch-toggle input{accent-color:var(--accent)}
+.profile-auto-switch-executable{display:grid;gap:7px;padding:6px 9px 9px}
+.profile-auto-switch-executable>.text-input{width:100%;min-width:0;padding:8px;font-size:10px}
+.profile-auto-switch-buttons{display:flex;gap:6px;flex-wrap:wrap}
 .profile-item-actions{
   display:flex;
   flex-wrap:wrap;
