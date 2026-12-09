@@ -174,7 +174,6 @@ export function createSs550WindowsHidScreenOffSequenceCandidate() {
   return [
     createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])),
     createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x43, 0x4c, 0x45, 0x00, 0x00, 0x00, 0xff])),
-    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])),
     createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x4c, 0x49, 0x47, 0x00, 0x00, 0x00])),
   ];
 }

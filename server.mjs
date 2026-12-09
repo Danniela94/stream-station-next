@@ -733,12 +733,8 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     if (deviceScreenSleepGuard) clearInterval(deviceScreenSleepGuard);
     deviceScreenSleepGuard = setInterval(() => {
       if (!deviceScreenSleeping || deviceHostState !== 'connected') return;
-      const reports = [
-        ...createSs550WindowsHidClearAllSequenceCandidate(),
-        ...createSs550WindowsHidBrightnessSequenceCandidate(0),
-      ];
       void deviceOutputQueue.enqueue(() => {
-        if (deviceScreenSleeping) return writeDeviceReports(reports);
+        if (deviceScreenSleeping) return writeDeviceReports(createSs550WindowsHidScreenOffSequenceCandidate());
       }).catch(() => {});
     }, 1500);
     broadcastDeviceEvent({ event: 'screen-sleep' });
