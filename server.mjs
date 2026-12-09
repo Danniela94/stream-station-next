@@ -90,6 +90,7 @@ const deviceOutputQueue = createSerialQueue();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 let desktopPickerRequest = null;
 let hostProvidedApplications = [];
+let foregroundAppInfo = null;
 let deviceScreenSleeping = false;
 let deviceScreenSleepGuard = null;
 let deviceScreenSaverActive = false;
@@ -1823,6 +1824,34 @@ const server = http.createServer(async (request, response) => {
     }
     return;
   }
+  if (request.method === 'POST' && pathname === '/api/system/foreground-app/provider') {
+    const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
+      sendJson(response, 403, { error: 'foreground_provider_not_authorized' });
+      return;
+    }
+    try {
+      const payload = await readJsonRequest(request, 4096);
+      let target = typeof payload.target === 'string' ? payload.target.trim() : '';
+      if (target.length > 2048 || /[\u0000-\u001f\u007f]/.test(target)
+        || (target && (!path.win32.isAbsolute(target) || !/\.exe$/i.test(target)))) {
+        sendJson(response, 400, { error: 'invalid_foreground_target' });
+        return;
+      }
+      target = target ? path.win32.normalize(target) : '';
+      const isNextWindow = payload.isNextWindow === true;
+      const nextInfo = { target, isNextWindow };
+      const changed = !foregroundAppInfo
+        || foregroundAppInfo.target.toLocaleLowerCase('en-US') !== target.toLocaleLowerCase('en-US')
+        || foregroundAppInfo.isNextWindow !== isNextWindow;
+      foregroundAppInfo = nextInfo;
+      if (changed) broadcastDeviceEvent({ event: 'foreground-app', ...nextInfo });
+      sendJson(response, 200, { ok: true, changed });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message || 'invalid_foreground_payload' });
+    }
+    return;
+  }
   if (request.method === 'POST' && pathname === '/api/system/applications/provider') {
     const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
     if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
@@ -1872,6 +1901,7 @@ const server = http.createServer(async (request, response) => {
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     response.write(`data: ${JSON.stringify({ event: 'status', ...getDeviceStatus() })}\n\n`);
+    if (foregroundAppInfo) response.write(`data: ${JSON.stringify({ event: 'foreground-app', ...foregroundAppInfo })}\n\n`);
     deviceEventClients.add(response);
     const heartbeat = setInterval(() => {
       if (response.destroyed || !response.write(': keep-alive\n\n')) {
