@@ -352,6 +352,7 @@ button{
   display:flex;
   width:calc(100% / var(--tile-preview-scale,1));
   height:calc(100% / var(--tile-preview-scale,1));
+  box-sizing:border-box;
   min-width:0;
   min-height:0;
   flex-direction:column;
@@ -473,8 +474,8 @@ button{
   --tile-accent:#59d895;
   background:#000000;
   border-color:color-mix(in srgb,var(--tile-accent) 58%,#101820)}
-.metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(7px,1.2vw,12px);box-sizing:border-box}
-.metric-key .tile-content,.clock-key .tile-content{gap:clamp(3px,1vh,9px)}
+.metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(7px,1.2vw,12px)}
+.metric-key .tile-content,.clock-key .tile-content{display:flex;flex:1;flex-direction:column;width:100%;min-width:0;min-height:0;gap:clamp(3px,1vh,9px)}
 .metric-key .tile-icon,.clock-key .tile-icon{align-self:flex-start;color:var(--tile-accent);font-size:calc(var(--tile-icon-size,14px) * var(--tile-icon-scale,1));line-height:1}
 .metric-network-icon svg{display:block;width:1em;height:1em;overflow:visible}
 .metric-network-icon svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -515,9 +516,9 @@ button{
 .metric-ring{position:relative;display:grid;place-items:center;width:var(--metric-ring-size,clamp(52px,11vw,70px));aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--tile-accent) 0 var(--metric-progress,0%),#ffffff22 var(--metric-progress,0%) 100%);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tile-accent) 25%,transparent))}
 .metric-ring::before{position:absolute;inset:6px;content:"";border-radius:50%;background:#080c13;box-shadow:inset 0 0 0 1px #ffffff12}
 .metric-ring .metric-value{position:relative;z-index:1;font-size:calc(var(--metric-ring-value-size,clamp(12px,2.4vw,19px)) * var(--tile-value-scale,1));color:var(--tile-text-color,var(--tile-accent));letter-spacing:-.05em}
-.metric-history-layout .tile-content{align-items:stretch;gap:clamp(4px,.8vh,8px)}
+.metric-history-layout .tile-content{align-items:stretch;justify-content:initial;gap:clamp(4px,.8vh,8px)}
 .metric-history-layout .metric-header{flex:0 0 auto;min-height:18px}
-.metric-history-layout .metric-value{flex:0 0 auto;text-align:center;font-size:calc(var(--metric-compact-value-size,clamp(25px,5vw,42px)) * var(--tile-value-scale,1))}
+.metric-history-layout .metric-value{display:grid;flex:0 0 auto;place-items:center;min-height:0;text-align:center;font-size:calc(var(--metric-value-size,22px) * var(--tile-value-scale,1));line-height:1}
 .metric-history-layout .metric-net-value{font-size:calc(var(--metric-compact-net-size,clamp(10px,1.9vw,15px)) * var(--tile-value-scale,1));line-height:1.45;text-align:center;padding:0}
 .metric-history-chart{display:block;flex:1 1 28px;min-height:28px;width:100%;overflow:hidden;color:var(--tile-accent)}
 .metric-history-chart svg{display:block;width:100%;height:100%;min-height:28px;overflow:visible;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tile-accent) 35%,transparent))}

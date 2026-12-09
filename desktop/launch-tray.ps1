@@ -366,6 +366,10 @@ function Test-LocalPortAvailable([int]$CandidatePort) {
     $listener.Stop()
   }
 }
+function Get-ListeningPortsInRange([int]$FirstPort, [int]$LastPort) {
+  $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+  return @($listeners | Where-Object { $_.Port -ge $FirstPort -and $_.Port -le $LastPort } | ForEach-Object { [int]$_.Port } | Select-Object -Unique)
+}
 function Stop-VerifiedNextHost([string]$Url, [int]$CandidatePort) {
   Update-LauncherSplash 30 'Reiniciando el host local…'
   Write-LauncherLog "Se encontró un host Next sin propietario de bandeja; reiniciando para cargar esta versión. URL=$Url"
@@ -423,9 +427,19 @@ if (-not $ready) {
 
   # Search the whole application port range before binding the first free one;
   # stale hosts can have moved to a higher port during an earlier restart.
+  $listeningPorts = $null
+  $portEnumerationStartedAt = [DateTime]::UtcNow
+  try {
+    $listeningPorts = Get-ListeningPortsInRange $firstPort 4190
+    Write-LauncherLog "Puertos ocupados del rango local enumerados en $([int]([DateTime]::UtcNow - $portEnumerationStartedAt).TotalMilliseconds) ms."
+  } catch {
+    Write-LauncherLog "No se pudo enumerar puertos locales; se comprobarán individualmente: $($_.Exception.Message)"
+  }
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
-    # A free port cannot be serving Next, so skip a timed HTTP probe.
-    if (Test-LocalPortAvailable $candidatePort) { continue }
+    # A listener snapshot avoids binding every unused port during a normal start.
+    if ($null -ne $listeningPorts) {
+      if ($listeningPorts -notcontains $candidatePort) { continue }
+    } elseif (Test-LocalPortAvailable $candidatePort) { continue }
     $candidateUrl = "http://127.0.0.1:$candidatePort"
     $candidateIsNext = $false
     try {
