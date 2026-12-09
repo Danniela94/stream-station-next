@@ -424,6 +424,8 @@ button{
 .metric-key .key-content,.clock-key .key-content{align-items:stretch;padding:clamp(7px,1.2vw,12px);box-sizing:border-box}
 .metric-key .tile-content,.clock-key .tile-content{gap:clamp(3px,1vh,9px)}
 .metric-key .tile-icon,.clock-key .tile-icon{align-self:flex-start;color:var(--tile-accent);font-size:calc(var(--tile-icon-size,14px) * var(--tile-icon-scale,1));line-height:1}
+.metric-network-icon svg{display:block;width:1em;height:1em;overflow:visible}
+.metric-network-icon svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tile-label{font-size:calc(var(--key-title-size,9px) * var(--tile-title-scale,1));font-weight:700;color:var(--tile-text-color,#d3dce7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .metric-header{display:flex;align-items:center;gap:8px;min-width:0;min-height:18px}
 .metric-header .tile-label{min-width:0;flex:1;text-align:left}
@@ -452,7 +454,7 @@ button{
 .metric-compact .metric-value{font-size:calc(var(--metric-compact-value-size,clamp(27px,5.4vw,48px)) * var(--tile-value-scale,1))}
 .metric-compact .metric-net-value{font-size:calc(var(--metric-compact-net-size,clamp(11px,2.2vw,18px)) * var(--tile-value-scale,1))}
 .metric-minimal .tile-content{align-items:center;justify-content:center;text-align:center;gap:clamp(7px,1.6vh,14px)}
-.metric-minimal .tile-label{max-width:100%;text-align:center;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--tile-text-color,var(--tile-accent)) 74%,white)}
+.metric-minimal .tile-label{max-width:100%;text-align:center;letter-spacing:.08em;text-transform:uppercase;color:var(--tile-text-color,#cbd4e2)}
 .metric-minimal .metric-value{font-size:calc(var(--metric-compact-value-size,clamp(30px,6vw,54px)) * var(--tile-value-scale,1));line-height:1;letter-spacing:-.06em;text-align:center}
 .metric-minimal .metric-net-value{font-size:calc(var(--metric-compact-net-size,clamp(13px,2.6vw,21px)) * var(--tile-value-scale,1));line-height:1.65;white-space:pre;text-align:center;padding:0;letter-spacing:-.02em}
 .metric-minimal .metric-meter{height:4px;flex:none;margin-top:0}
@@ -463,7 +465,7 @@ button{
 .metric-ring .metric-value{position:relative;z-index:1;font-size:calc(var(--metric-ring-value-size,clamp(12px,2.4vw,19px)) * var(--tile-value-scale,1));color:var(--tile-text-color,var(--tile-accent));letter-spacing:-.05em}
 .clock-key{--tile-accent:#74b6ff;background:#000000;border-color:color-mix(in srgb,var(--tile-accent) 58%,#101820)}
 .clock-value{font-size:calc(var(--clock-value-size,30px) * var(--tile-value-scale,1));font-weight:750;letter-spacing:-.05em;color:var(--tile-text-color,var(--tile-accent));line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock-date-value{width:100%;font-size:calc(var(--clock-value-size,17px) * .8);letter-spacing:-.04em;transform:none;overflow:visible;text-overflow:clip}
+.clock-date-value{width:100%;font-size:calc(var(--clock-value-size,17px) * var(--clock-date-fit,1));letter-spacing:-.04em;transform:none;overflow:visible;text-overflow:clip}
 .clock-key .key-content{padding-inline:2px}
 .clock-zone{font-size:calc(9px * var(--tile-detail-scale,1));color:var(--tile-text-color,#aab6c6);letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .clock-show-zone .clock-content{justify-content:center}
