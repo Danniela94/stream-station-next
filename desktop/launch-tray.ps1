@@ -36,14 +36,12 @@ using System.Threading;
 
 namespace StreamStationNext {
   public static class WindowController {
-    private const int WmClose = 0x0010;
     private const int SwRestore = 9;
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
-    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
 
@@ -77,15 +75,6 @@ namespace StreamStationNext {
       return windows.Count == 0 ? IntPtr.Zero : windows[0];
     }
 
-    public static bool CloseNextWindows(int timeoutMilliseconds) {
-      foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
-      var deadline = DateTime.UtcNow.AddMilliseconds(Math.Max(0, timeoutMilliseconds));
-      while (DateTime.UtcNow < deadline) {
-        if (FindNextWindows().Count == 0) return true;
-        Thread.Sleep(100);
-      }
-      return FindNextWindows().Count == 0;
-    }
   }
 }
 '@
@@ -689,7 +678,6 @@ $exitItem.add_Click({ $script:stopHostOnExit = $true; [System.Windows.Forms.Appl
 $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
-$null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
 Update-LauncherSplash 88 'Abriendo Stream Station Next…'
 Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
@@ -724,7 +712,6 @@ try {
 } finally {
   Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
-  $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
   if ($stopHostOnExit) {
     try {
       $currentStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 2
