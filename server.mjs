@@ -89,6 +89,8 @@ let nextDeviceActionId = 0;
 const deviceOutputQueue = createSerialQueue();
 let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
 let desktopPickerRequest = null;
+const desktopLaunchRequests = new Map();
+const desktopLaunchQueue = [];
 let hostProvidedApplications = [];
 let foregroundAppInfo = null;
 let deviceScreenSleeping = false;
@@ -816,9 +818,30 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     let url;
     try { url = new URL(target); } catch { throw new Error('invalid_url'); }
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid_url');
-    const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
-    await launchDetached(path.join(windowsRoot, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url.href]);
-  } else await launchWindowsOpenTarget(target);
+    if (process.platform === 'win32') await requestDesktopLaunch(url.href);
+    else await launchDetached(url.href);
+  } else if (process.platform === 'win32') await requestDesktopLaunch(target);
+  else await launchWindowsOpenTarget(target);
+}
+
+function requestDesktopLaunch(target) {
+  const normalized = String(target || '').trim();
+  if (!normalized || normalized.length > 2048 || /[\0\r\n]/.test(normalized)) {
+    return Promise.reject(new Error('target_required'));
+  }
+  const id = randomUUID();
+  return new Promise((resolve, reject) => {
+    const entry = { id, target: normalized, resolve, reject, timeout: null };
+    entry.timeout = setTimeout(() => {
+      if (!desktopLaunchRequests.delete(id)) return;
+      entry.reject(Object.assign(new Error('open_target_failed'), {
+        code: 'desktop_launcher_timeout',
+        detail: 'La bandeja no respondió para abrir la aplicación.'
+      }));
+    }, 20_000);
+    desktopLaunchRequests.set(id, entry);
+    desktopLaunchQueue.push(entry);
+  });
 }
 
 function minimizeNextWindowAfterOpen() {
@@ -859,7 +882,7 @@ function launchWindowsOpenTarget(target) {
   // interpolating it into a PowerShell command line.
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextForeground{[DllImport("user32.dll")]public static extern bool ShowWindowAsync(IntPtr window,int command);[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr window);[DllImport("user32.dll")]public static extern bool BringWindowToTop(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr SetActiveWindow(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr window,IntPtr process);[DllImport("kernel32.dll")]public static extern uint GetCurrentThreadId();[DllImport("user32.dll")]public static extern bool AttachThreadInput(uint attach,uint attachTo,bool value);[DllImport("user32.dll")]public static extern bool AllowSetForegroundWindow(int processId);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr window,IntPtr insertAfter,int x,int y,int width,int height,uint flags);[DllImport("user32.dll")]public static extern void SwitchToThisWindow(IntPtr window,bool altTab);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr window,System.Text.StringBuilder text,int maxCount);public static void MinimizeNextIfForeground(){var window=GetForegroundWindow();var title=new System.Text.StringBuilder(256);GetWindowText(window,title,title.Capacity);if(title.ToString().IndexOf("Stream Station Next",StringComparison.OrdinalIgnoreCase)>=0)ShowWindowAsync(window,6);}\'; $frameIdsBefore=@(Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|ForEach-Object{$_.Id});if($env:SSNEXT_APP_ID){Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;[ComImport,Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]public interface ISSNextActivationManager{[PreserveSig]int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)]string appUserModelId,[MarshalAs(UnmanagedType.LPWStr)]string arguments,int options,out uint processId);}public static class SSNextPackagedApp{public static uint Activate(string appId){var manager=(ISSNextActivationManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")));uint processId;int hr=manager.ActivateApplication(appId,null,0,out processId);Marshal.ThrowExceptionForHR(hr);return processId;}}\';$newId=[SSNextPackagedApp]::Activate($env:SSNEXT_APP_ID);$started=Get-Process -Id ([int]$newId) -ErrorAction Stop}else{$launchPath=$env:SSNEXT_TARGET;$launchArgs=$null;$working=$env:SSNEXT_WORKING_DIRECTORY;if([IO.Path]::GetExtension($launchPath) -ieq \'.lnk\'){$shell=New-Object -ComObject WScript.Shell;$shortcut=$shell.CreateShortcut($launchPath);$resolved=$shortcut.TargetPath;if(-not $resolved){throw \'shortcut_target_missing\'};$launchArgs=$shortcut.Arguments;if($shortcut.WorkingDirectory){$working=$shortcut.WorkingDirectory};$launchPath=$resolved};$targetProcessName=[IO.Path]::GetFileNameWithoutExtension($launchPath);$started=Start-Process -FilePath $launchPath -ArgumentList $launchArgs -WorkingDirectory $working -PassThru -ErrorAction Stop}; try{$started.WaitForInputIdle(1500)|Out-Null}catch{}; $activated=$false;$hadWindow=$false; for($i=0;$i -lt 60;$i++){try{$started.Refresh();$window=$started.MainWindowHandle;if($window -eq [IntPtr]::Zero -and $env:SSNEXT_APP_ID){$frame=Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|Where-Object{$frameIdsBefore -notcontains $_.Id -and $_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1;if($frame){$started=$frame;$window=$started.MainWindowHandle}}elseif($window -eq [IntPtr]::Zero -and $targetProcessName){$existing=Get-Process -Name $targetProcessName -ErrorAction SilentlyContinue|Where-Object{$_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1;if($existing){$started=$existing;$window=$started.MainWindowHandle}};if($window -ne [IntPtr]::Zero){$hadWindow=$true;$foreground=[SSNextForeground]::GetForegroundWindow();$foregroundThread=[SSNextForeground]::GetWindowThreadProcessId($foreground,[IntPtr]::Zero);$targetThread=[SSNextForeground]::GetWindowThreadProcessId($window,[IntPtr]::Zero);$currentThread=[SSNextForeground]::GetCurrentThreadId();$attachedForeground=$false;$attachedTarget=$false;try{if($foregroundThread -ne 0 -and $foregroundThread -ne $currentThread){$attachedForeground=[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$true)};if($targetThread -ne 0 -and $targetThread -ne $currentThread){$attachedTarget=[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$true)};[SSNextForeground]::AllowSetForegroundWindow($started.Id)|Out-Null;[SSNextForeground]::ShowWindowAsync($window,9)|Out-Null;[SSNextForeground]::BringWindowToTop($window)|Out-Null;[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-1),0,0,0,0,0x43);[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-2),0,0,0,0,0x43);[SSNextForeground]::SwitchToThisWindow($window,$true);[void][SSNextForeground]::SetForegroundWindow($window);$activated=[SSNextForeground]::SetForegroundWindow($window)}finally{if($attachedTarget){[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$false)|Out-Null};if($attachedForeground){[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$false)|Out-Null}};if($activated -or [SSNextForeground]::GetForegroundWindow() -eq $window){$activated=$true;break}}}catch{};Start-Sleep -Milliseconds 100}; if(-not $activated){try{$shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($started.Id)}catch{}};if($hadWindow){[SSNextForeground]::MinimizeNextIfForeground()}; exit 0 } catch { [Console]::Error.WriteLine(($_.Exception.Message -replace \'[\\r\\n]+\',\' \')); exit 1 }';
+  const script = '$ErrorActionPreference=\'Stop\'; try { Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public static class SSNextForeground{[DllImport("user32.dll")]public static extern bool ShowWindowAsync(IntPtr window,int command);[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr window);[DllImport("user32.dll")]public static extern bool BringWindowToTop(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr SetActiveWindow(IntPtr window);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr window,IntPtr process);[DllImport("kernel32.dll")]public static extern uint GetCurrentThreadId();[DllImport("user32.dll")]public static extern bool AttachThreadInput(uint attach,uint attachTo,bool value);[DllImport("user32.dll")]public static extern bool AllowSetForegroundWindow(int processId);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr window,IntPtr insertAfter,int x,int y,int width,int height,uint flags);[DllImport("user32.dll")]public static extern void SwitchToThisWindow(IntPtr window,bool altTab);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr window,System.Text.StringBuilder text,int maxCount);public static void MinimizeNextIfForeground(){var window=GetForegroundWindow();var title=new System.Text.StringBuilder(256);GetWindowText(window,title,title.Capacity);if(title.ToString().IndexOf("Stream Station Next",StringComparison.OrdinalIgnoreCase)>=0)ShowWindowAsync(window,6);}}\'; $frameIdsBefore=@(Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|ForEach-Object{$_.Id});if($env:SSNEXT_APP_ID){Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;[ComImport,Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]public interface ISSNextActivationManager{[PreserveSig]int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)]string appUserModelId,[MarshalAs(UnmanagedType.LPWStr)]string arguments,int options,out uint processId);}public static class SSNextPackagedApp{public static uint Activate(string appId){var manager=(ISSNextActivationManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")));uint processId;int hr=manager.ActivateApplication(appId,null,0,out processId);Marshal.ThrowExceptionForHR(hr);return processId;}}\';$newId=[SSNextPackagedApp]::Activate($env:SSNEXT_APP_ID);$started=Get-Process -Id ([int]$newId) -ErrorAction Stop}else{$launchPath=$env:SSNEXT_TARGET;$launchArgs=$null;$working=$env:SSNEXT_WORKING_DIRECTORY;if([IO.Path]::GetExtension($launchPath) -ieq \'.lnk\'){$shell=New-Object -ComObject WScript.Shell;$shortcut=$shell.CreateShortcut($launchPath);$resolved=$shortcut.TargetPath;if(-not $resolved){throw \'shortcut_target_missing\'};$launchArgs=$shortcut.Arguments;if($shortcut.WorkingDirectory){$working=$shortcut.WorkingDirectory};$launchPath=$resolved};$targetProcessName=[IO.Path]::GetFileNameWithoutExtension($launchPath);$started=Start-Process -FilePath $launchPath -ArgumentList $launchArgs -WorkingDirectory $working -PassThru -ErrorAction Stop}; try{$started.WaitForInputIdle(1500)|Out-Null}catch{}; $activated=$false;$hadWindow=$false; for($i=0;$i -lt 60;$i++){try{$started.Refresh();$window=$started.MainWindowHandle;if($window -eq [IntPtr]::Zero -and $env:SSNEXT_APP_ID){$frame=Get-Process -Name ApplicationFrameHost -ErrorAction SilentlyContinue|Where-Object{$frameIdsBefore -notcontains $_.Id -and $_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1;if($frame){$started=$frame;$window=$started.MainWindowHandle}}elseif($window -eq [IntPtr]::Zero -and $targetProcessName){$existing=Get-Process -Name $targetProcessName -ErrorAction SilentlyContinue|Where-Object{$_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1;if($existing){$started=$existing;$window=$started.MainWindowHandle}};if($window -ne [IntPtr]::Zero){$hadWindow=$true;$foreground=[SSNextForeground]::GetForegroundWindow();$foregroundThread=[SSNextForeground]::GetWindowThreadProcessId($foreground,[IntPtr]::Zero);$targetThread=[SSNextForeground]::GetWindowThreadProcessId($window,[IntPtr]::Zero);$currentThread=[SSNextForeground]::GetCurrentThreadId();$attachedForeground=$false;$attachedTarget=$false;try{if($foregroundThread -ne 0 -and $foregroundThread -ne $currentThread){$attachedForeground=[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$true)};if($targetThread -ne 0 -and $targetThread -ne $currentThread){$attachedTarget=[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$true)};[SSNextForeground]::AllowSetForegroundWindow($started.Id)|Out-Null;[SSNextForeground]::ShowWindowAsync($window,9)|Out-Null;[SSNextForeground]::BringWindowToTop($window)|Out-Null;[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-1),0,0,0,0,0x43);[void][SSNextForeground]::SetWindowPos($window,[IntPtr](-2),0,0,0,0,0x43);[SSNextForeground]::SwitchToThisWindow($window,$true);[void][SSNextForeground]::SetForegroundWindow($window);$activated=[SSNextForeground]::SetForegroundWindow($window)}finally{if($attachedTarget){[SSNextForeground]::AttachThreadInput($currentThread,$targetThread,$false)|Out-Null};if($attachedForeground){[SSNextForeground]::AttachThreadInput($currentThread,$foregroundThread,$false)|Out-Null}};if($activated -or [SSNextForeground]::GetForegroundWindow() -eq $window){$activated=$true;break}}}catch{};Start-Sleep -Milliseconds 100}; if(-not $activated){try{$shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($started.Id)}catch{}};if($hadWindow){[SSNextForeground]::MinimizeNextIfForeground()}; exit 0 } catch { [Console]::Error.WriteLine(($_.Exception.Message -replace \'[\\r\\n]+\',\' \')); exit 1 }';
   return new Promise((resolve, reject) => {
     const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
       cwd: process.cwd(),
@@ -1190,6 +1213,58 @@ async function requestDesktopTarget(request, response) {
     desktopPickerRequest = entry;
   });
   sendJson(response, result.error ? 503 : 200, result.error ? { error: result.error } : result);
+}
+
+function pollDesktopLaunch(request, response) {
+  const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+  if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken || !isLoopbackRequest(request)) {
+    sendJson(response, 403, { error: 'desktop_launch_not_authorized' });
+    return;
+  }
+  while (desktopLaunchQueue.length) {
+    const entry = desktopLaunchQueue.shift();
+    if (!desktopLaunchRequests.has(entry.id)) continue;
+    sendJson(response, 200, { pending: true, id: entry.id, target: entry.target });
+    return;
+  }
+  sendJson(response, 200, { pending: false });
+}
+
+async function completeDesktopLaunch(request, response) {
+  const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+  if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken || !isLoopbackRequest(request)) {
+    sendJson(response, 403, { error: 'desktop_launch_not_authorized' });
+    return;
+  }
+  try {
+    const payload = await readJsonRequest(request, 4096);
+    const entry = desktopLaunchRequests.get(String(payload?.id || ''));
+    if (!entry) {
+      sendJson(response, 404, { error: 'desktop_launch_request_missing' });
+      return;
+    }
+    clearTimeout(entry.timeout);
+    desktopLaunchRequests.delete(entry.id);
+    if (payload.ok === true) {
+      entry.resolve({ started: true });
+    } else {
+      const detail = typeof payload.detail === 'string' ? payload.detail.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 180) : '';
+      const code = typeof payload.code === 'string' ? payload.code.slice(0, 80) : 'windows_launch_failed';
+      entry.reject(Object.assign(new Error('open_target_failed'), { code, detail }));
+    }
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'invalid_desktop_launch_result' });
+  }
+}
+
+function cancelDesktopLaunchRequests() {
+  for (const entry of desktopLaunchRequests.values()) {
+    clearTimeout(entry.timeout);
+    entry.reject(Object.assign(new Error('open_target_failed'), { code: 'desktop_launcher_stopped' }));
+  }
+  desktopLaunchRequests.clear();
+  desktopLaunchQueue.length = 0;
 }
 
 async function pollDesktopTargetPicker(request, response) {
@@ -1873,6 +1948,14 @@ const server = http.createServer(async (request, response) => {
     }
     return;
   }
+  if (request.method === 'GET' && pathname === '/api/internal/desktop-launch/next') {
+    pollDesktopLaunch(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/internal/desktop-launch/result') {
+    await completeDesktopLaunch(request, response);
+    return;
+  }
   if (request.method === 'GET' && pathname === '/api/system/stats') {
     if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
       sendJson(response, 403, { error: 'origin_rejected' });
@@ -1949,6 +2032,7 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     await stopDeviceHost();
+    cancelDesktopLaunchRequests();
     sendJson(response, 200, { ok: true });
     for (const client of deviceEventClients) client.end();
     deviceEventClients.clear();
@@ -2043,9 +2127,11 @@ server.on('error', (error) => {
 });
 
 process.once('SIGINT', () => {
+  cancelDesktopLaunchRequests();
   void stopDeviceHost().finally(() => server.close(() => process.exit(0)));
 });
 process.once('SIGTERM', () => {
+  cancelDesktopLaunchRequests();
   void stopDeviceHost().finally(() => server.close(() => process.exit(0)));
 });
 
