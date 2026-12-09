@@ -3396,33 +3396,72 @@ function renderMultiActionEditorContents(container, button) {
         pathInput.addEventListener('input', () => { step.condition.path = pathInput.value; saveProfile(); });
         node.append(pathInput);
         for (const branch of ['thenSteps', 'elseSteps']) {
-          const label = document.createElement('div'); label.className = 'field-label'; label.textContent = branch === 'thenSteps' ? (state.lang === 'es' ? 'Si existe' : 'If found') : (state.lang === 'es' ? 'Si no existe' : 'If missing');
-          const select = document.createElement('select'); select.className = 'text-input';
-          const emptyOption = document.createElement('option'); emptyOption.value = ''; emptyOption.textContent = state.lang === 'es' ? 'No hacer nada' : 'Do nothing'; select.append(emptyOption);
-          allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; select.append(option); });
+          const branchName = branch === 'thenSteps' ? (state.lang === 'es' ? 'Si existe' : 'If found') : (state.lang === 'es' ? 'Si no existe' : 'If missing');
           step[branch] ||= [];
-          select.value = step[branch][0]?.actionId || '';
-          select.addEventListener('change', () => {
-            step[branch] = select.value ? [{ actionId: select.value, config: structuredClone(definition(select.value)?.config || {}) }] : [];
-            saveProfile(); renderMultiActionEditorContents(container, button);
-          });
-          node.append(label, select);
-          const branchAction = step[branch][0];
-          if (branchAction) {
+          if (!Array.isArray(step[branch])) step[branch] = [];
+          const branchSection = document.createElement('div'); branchSection.className = 'workflow-branch';
+          const branchHeading = document.createElement('div'); branchHeading.className = 'workflow-branch-heading'; branchHeading.textContent = branchName;
+          branchSection.append(branchHeading);
+          step[branch].forEach((branchAction, branchIndex) => {
+            if (!branchAction || typeof branchAction !== 'object' || !allowedActions.includes(branchAction.actionId)) {
+              step[branch][branchIndex] = branchAction = { actionId: 'system.hotkey', config: structuredClone(definition('system.hotkey')?.config || {}) };
+            }
+            branchAction.config = branchAction.config && typeof branchAction.config === 'object' ? branchAction.config : structuredClone(definition(branchAction.actionId)?.config || {});
+            const branchRow = document.createElement('div'); branchRow.className = 'workflow-branch-action';
+            const branchSelect = document.createElement('select'); branchSelect.className = 'text-input';
+            branchSelect.setAttribute('aria-label', `${branchName} · ${state.lang === 'es' ? 'Acción' : 'Action'} ${branchIndex + 1}`);
+            allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; branchSelect.append(option); });
+            branchSelect.value = branchAction.actionId;
+            branchSelect.addEventListener('change', () => {
+              branchAction.actionId = branchSelect.value;
+              branchAction.config = structuredClone(definition(branchSelect.value)?.config || {});
+              saveProfile(); renderMultiActionEditorContents(container, button);
+            });
+            branchRow.append(branchSelect);
             const configKey = branchAction.actionId === 'system.open' ? 'target' : branchAction.actionId === 'system.website' ? 'url' : branchAction.actionId === 'system.hotkey' ? 'shortcut' : branchAction.actionId === 'system.text' ? 'text' : '';
             if (configKey) {
               const branchInput = document.createElement(configKey === 'text' ? 'textarea' : 'input');
               branchInput.className = 'text-input'; branchInput.value = branchAction.config?.[configKey] || '';
+              branchInput.setAttribute('aria-label', `${branchName} · ${branchSelect.selectedOptions[0]?.textContent || ''}`);
               if (configKey === 'shortcut') branchInput.readOnly = true;
-              branchInput.setAttribute('aria-label', `${label.textContent}: ${configKey}`);
-              branchInput.addEventListener('change', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
-              node.append(branchInput);
+              branchInput.addEventListener('input', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
+              branchRow.append(branchInput);
               if (configKey === 'target') {
                 const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'mini-button'; choose.textContent = t('chooseApplication');
-                choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); node.append(choose);
+                choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); branchRow.append(choose);
+              } else if (configKey === 'shortcut') {
+                const capture = document.createElement('button'); capture.type = 'button'; capture.className = 'mini-button'; capture.textContent = t('captureHotkey');
+                capture.addEventListener('click', () => {
+                  capture.textContent = t('pressShortcutNow');
+                  const onKey = (event) => {
+                    event.preventDefault(); event.stopImmediatePropagation();
+                    if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+                    branchAction.config.shortcut = shortcutFromKeyEvent(event); branchInput.value = branchAction.config.shortcut; saveProfile();
+                    capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
+                  };
+                  window.addEventListener('keydown', onKey, true);
+                });
+                branchRow.append(capture);
               }
             }
-          }
+            const removeBranchAction = document.createElement('button'); removeBranchAction.type = 'button'; removeBranchAction.className = 'mini-button danger'; removeBranchAction.textContent = t('removeStep'); removeBranchAction.setAttribute('aria-label', `${t('removeStep')}: ${branchName}`);
+            removeBranchAction.addEventListener('click', () => { step[branch].splice(branchIndex, 1); saveProfile(); renderMultiActionEditorContents(container, button); });
+            branchRow.append(removeBranchAction);
+            branchSection.append(branchRow);
+          });
+          const addBranchRow = document.createElement('div'); addBranchRow.className = 'workflow-branch-add';
+          const addBranchActionSelect = document.createElement('select'); addBranchActionSelect.className = 'text-input';
+          const chooseAction = document.createElement('option'); chooseAction.value = ''; chooseAction.textContent = state.lang === 'es' ? '＋ Añadir acción…' : '＋ Add action…'; addBranchActionSelect.append(chooseAction);
+          allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; addBranchActionSelect.append(option); });
+          const addBranchAction = document.createElement('button'); addBranchAction.type = 'button'; addBranchAction.className = 'mini-button'; addBranchAction.textContent = state.lang === 'es' ? 'Añadir' : 'Add'; addBranchAction.disabled = step[branch].length >= 12;
+          addBranchAction.addEventListener('click', () => {
+            const actionId = addBranchActionSelect.value;
+            if (!allowedActions.includes(actionId)) return;
+            step[branch].push({ actionId, config: structuredClone(definition(actionId)?.config || {}) });
+            saveProfile(); renderMultiActionEditorContents(container, button);
+          });
+          addBranchRow.append(addBranchActionSelect, addBranchAction); branchSection.append(addBranchRow);
+          node.append(branchSection);
         }
       }
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'mini-button danger'; remove.textContent = t('removeStep');
