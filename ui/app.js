@@ -1102,7 +1102,35 @@ function updateDynamicTileDisplays() {
       tile.classList.toggle('weather-forecast-layout', button.config?.layout === 'forecast');
       tile.classList.toggle('weather-thermal-layout', button.config?.layout === 'thermal');
     }
+    if (['system.metric', 'system.clock', 'system.weather'].includes(button.actionId)) {
+      refreshTileFacePreview(tile, button);
+    }
   });
+}
+
+function refreshTileFacePreview(tile, button) {
+  if (!tile?.isConnected || !['system.metric', 'system.clock', 'system.weather'].includes(button?.actionId)) return;
+  const display = tile.querySelector('.key-display');
+  if (!display) return;
+  const revision = String((Number(tile.dataset.facePreviewRevision) || 0) + 1);
+  tile.dataset.facePreviewRevision = revision;
+  void keyFaceAsset(button, Number(tile.dataset.keyIndex) + 1).then((face) => {
+    if (!tile.isConnected || tile.dataset.facePreviewRevision !== revision) return;
+    let preview = display.querySelector('.tile-face-preview');
+    if (!preview) {
+      preview = document.createElement('canvas');
+      preview.className = 'tile-face-preview';
+      preview.width = 300;
+      preview.height = 300;
+      preview.setAttribute('aria-hidden', 'true');
+      display.append(preview);
+    }
+    const context = preview.getContext('2d');
+    if (!context) return;
+    context.clearRect(0, 0, preview.width, preview.height);
+    context.drawImage(face, 0, 0, preview.width, preview.height);
+    display.classList.add('canvas-face-active');
+  }).catch(() => { /* Keep the accessible HTML preview if canvas rendering fails. */ });
 }
 
 function appendButtonSizeEditor(container, button) {
@@ -2124,6 +2152,7 @@ function renderGrid() {
       slot.append(remove);
     }
     grid.append(slot);
+    if (metricTile || clockTile || weatherTile) refreshTileFacePreview(el, button);
   }
 
   const nav = document.querySelector('#pageNav');
