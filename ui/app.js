@@ -369,7 +369,7 @@ function fillCanvasTextToWidth(context, text, x, y, maxWidth, minimumPixels = 12
   const measuredWidth = context.measureText(String(text)).width;
   if (measuredWidth > maxWidth && measuredWidth > 0) {
     const fittedSize = Math.max(minimumPixels, parsedSize * maxWidth / measuredWidth * 0.96);
-    context.font = originalFont.replace(/[\d.]+px/, fittedSize.toFixed(2) + 'px');
+    context.font = originalFont.replace(/[\d.]+px/, `${fittedSize.toFixed(2)}px`);
   }
   context.fillText(String(text), x, y);
   context.font = originalFont;
@@ -1738,6 +1738,7 @@ function renderGrid() {
         const presentation = button.config?.presentation || 'dashboard';
         const ringPresentation = presentation === 'ring' && metric !== 'net';
         if (presentation === 'compact') el.classList.add('metric-compact');
+        if (presentation === 'minimal') el.classList.add('metric-minimal');
         if (ringPresentation) el.classList.add('metric-ring-layout');
         icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
         icon.classList.add('tile-icon');
@@ -1757,7 +1758,7 @@ function renderGrid() {
           ring.append(value);
           content.append(ring);
         } else {
-          if (presentation === 'compact') {
+          if (presentation === 'compact' || presentation === 'minimal') {
             if (tileLabel.textContent) content.append(tileLabel);
           } else {
             const header = document.createElement('span');
@@ -2116,12 +2117,50 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const compact = button.config?.presentation === 'compact';
+    const minimal = button.config?.presentation === 'minimal';
     const ringPresentation = button.config?.presentation === 'ring' && metric !== 'net';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = tileAccentColor(button);
+    if (minimal) {
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      if (label) {
+        context.fillStyle = faceTextColor || '#cbd4e2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(label.slice(0, 22), 150, 61, 270);
+      }
+      context.fillStyle = faceTextColor || accent;
+      if (metric === 'net') {
+        context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+        context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 136, 270);
+        context.fillStyle = faceTextColor || '#c5cfdd';
+        context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 194, 270);
+        const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+        const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+        const total = Math.max(down, up, 1);
+        context.fillStyle = '#ffffff24';
+        context.fillRect(36, 250, 228, 12);
+        context.fillStyle = accent;
+        context.fillRect(36, 250, 228 * down / total, 12);
+      } else {
+        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+        context.font = `bold ${scaledFont(previewSizes.metricValue)}px "Segoe UI", sans-serif`;
+        context.fillText(formatMetricValue(metric), 150, label ? 156 : 142, 270);
+        context.fillStyle = '#ffffff24';
+        context.fillRect(36, 246, 228, 15);
+        context.fillStyle = accent;
+        context.fillRect(36, 246, 228 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 15);
+      }
+      if (imageTitle) {
+        context.fillStyle = faceTextColor || '#e6ebf2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
+      }
+      return canvas;
+    }
     if (compact) {
       context.textAlign = 'center';
       context.textBaseline = 'middle';
@@ -4154,8 +4193,6 @@ function renderAll() {
   updateMetricPolling();
 }
 
-
-
 function renderProfileNavigation() {
   const nav = document.querySelector('#profileNav');
   if (!nav) return;
@@ -4163,7 +4200,7 @@ function renderProfileNavigation() {
   state.profiles.forEach((profile, index) => {
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'profile-tab' + (index === state.activeProfileIndex ? ' active' : '');
+    tab.className = `profile-tab${index === state.activeProfileIndex ? ' active' : ''}`;
     tab.textContent = profile.name || t('newProfile');
     tab.title = profile.name || t('newProfile');
     tab.setAttribute('aria-current', index === state.activeProfileIndex ? 'page' : 'false');
@@ -4826,3 +4863,4 @@ init().catch((error) => {
   setTimeout(() => document.querySelector('#startupOverlay')?.classList.add('startup-complete'), 1800);
   console.error('Stream Station Next failed to initialize', error);
 });
+
