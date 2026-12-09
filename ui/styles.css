@@ -392,12 +392,17 @@ button{
   object-fit:contain;
   border-radius:5px}
 .application-icon{
-  width:var(--key-icon-size,50px);
-  height:var(--key-icon-size,50px);
-  max-width:74%;
-  max-height:52%;
+  width:calc(var(--key-icon-size,50px) * 1.32 * var(--tile-icon-scale,1));
+  height:calc(var(--key-icon-size,50px) * 1.32 * var(--tile-icon-scale,1));
+  max-width:88%;
+  max-height:88%;
+  flex:0 1 auto;
+  align-self:center;
   object-fit:contain;
+  object-position:center;
   filter:none}
+.application-icon-only .key-content{justify-content:center;gap:0}
+.application-icon-only .application-icon{margin:auto}
 .key-title{
   max-width:92%;
   padding:3px 6px;
