@@ -349,7 +349,7 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
     metricCompactNet: clampVw(11, 2.2, 18),
     metricRingValue: clampVw(12, 2.4, 19),
     metricRingSize: clampVw(52, 11, 70),
-    clockDial: Math.min(92, 54 + 12 * (visualScale - 1)),
+    clockDial: Math.min(98, 70 + 8 * (visualScale - 1)),
     clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
     weatherValue: weatherLayout === 'compact' ? clampVw(29, 5.7, 48) : weatherLayout === 'icon' ? clampVw(20, 4, 30) : clampVw(24, 5, 42),
     weatherIcon: 42,
@@ -361,6 +361,25 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
 function tileCanvasFont(button, cssPixels, part = 'value', tileHeight = 1) {
   const scale = part === 'icon' ? tilePartScale(button, part) : tilePartCssScale(button, part);
   return Math.round(cssPixels * 3 * scale / Math.max(1, tileHeight));
+}
+
+let tilePreviewScaleObserver = null;
+function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
+  if (!grid) return;
+  grid.querySelectorAll('.deck-key[data-key-index]').forEach((tile) => {
+    const button = currentPage()?.buttons[Number(tile.dataset.keyIndex)];
+    const size = buttonSize(button);
+    const bounds = tile.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const scale = Math.max(0.25, Math.min(3, bounds.width / (100 * size.width), bounds.height / (100 * size.height)));
+    tile.style.setProperty('--tile-preview-scale', scale.toFixed(3));
+  });
+}
+
+function observeTilePreviewScale(grid) {
+  if (tilePreviewScaleObserver || typeof ResizeObserver !== 'function') return;
+  tilePreviewScaleObserver = new ResizeObserver(() => updateTilePreviewScales(grid));
+  tilePreviewScaleObserver.observe(grid);
 }
 
 function buttonHasAssignedContent(button) {
@@ -1914,6 +1933,8 @@ function renderGrid() {
   add.textContent = '+';
   add.addEventListener('click', addPage);
   nav.append(add);
+  updateTilePreviewScales(grid);
+  observeTilePreviewScale(grid);
   updateDeviceOutputButtons();
 }
 
@@ -2087,9 +2108,9 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillStyle = faceTextColor || accent;
       if (metric === 'net') {
         context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
-        context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 139, 270);
+        context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 174, 270);
         context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
-        context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 199, 270);
+        context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 222, 270);
       } else {
         context.font = `bold ${scaledFont(previewSizes.metricCompactValue)}px "Segoe UI", sans-serif`;
         context.fillText(formatMetricValue(metric), 150, label ? 155 : 145, 270);
@@ -2156,7 +2177,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       context.fillStyle = accent;
       context.fillRect(36, imageTitle ? 222 : 252, 228 * down / total, 15);
     } else {
-      context.fillText(formatMetricValue(metric), 36, 142, 228);
+      context.fillText(formatMetricValue(metric), 36, 195, 228);
       const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
       context.fillStyle = '#ffffff38';
       context.fillRect(36, 246, 228, 15);
