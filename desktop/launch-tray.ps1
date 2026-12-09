@@ -511,7 +511,10 @@ $lastStatsUpdate = [DateTime]::MinValue
 $lastStatsDiagnosticAt = [DateTime]::MinValue
 $lastNetworkTotals = $null
 $lastNetworkSampleAt = [DateTime]::UtcNow
-$applicationsPublished = $false
+$trayStartupState = @{
+  ApplicationsPublished = $false
+  LastApplicationPublishAttempt = [DateTime]::MinValue
+}
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
@@ -653,7 +656,8 @@ $statusTimer.add_Tick(({
       Write-LauncherLog "Métrica no disponible: GPU=$($null -ne $gpu); descarga=$($null -ne $down); subida=$($null -ne $up)."
     }
   }
-  if ($ownsServer -and -not $applicationsPublished) {
+  if ($ownsServer -and -not $trayStartupState.ApplicationsPublished -and ([DateTime]::UtcNow - $trayStartupState.LastApplicationPublishAttempt).TotalSeconds -ge 30) {
+    $trayStartupState.LastApplicationPublishAttempt = [DateTime]::UtcNow
     try {
       $applicationEntries = @(Get-StartApps -ErrorAction Stop | Where-Object { $_.Name -and $_.AppID } | Select-Object -First 500 | ForEach-Object {
         [ordered]@{ name = [string]$_.Name; appId = [string]$_.AppID }
@@ -661,7 +665,7 @@ $statusTimer.add_Tick(({
       $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
       $body = [ordered]@{ applications = $applicationEntries } | ConvertTo-Json -Depth 4 -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/system/applications/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 5
-      $applicationsPublished = $true
+      $trayStartupState.ApplicationsPublished = $true
       Write-LauncherLog "Catálogo de aplicaciones de Windows publicado: $($applicationEntries.Count)."
     } catch { Write-LauncherLog "No se pudo publicar el catálogo de aplicaciones: $($_.Exception.Message)" }
   }
