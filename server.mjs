@@ -731,9 +731,9 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     deviceScreenSleepGuard = setInterval(() => {
       if (!deviceScreenSleeping || deviceHostState !== 'connected') return;
       const reports = [
-        ...createSs550WindowsHidBrightnessSequenceCandidate(0),
         ...createSs550WindowsHidClearAllSequenceCandidate(),
       ];
+        ...createSs550WindowsHidBrightnessSequenceCandidate(0),
       void deviceOutputQueue.enqueue(() => {
         if (deviceScreenSleeping) return writeDeviceReports(reports);
       }).catch(() => {});
