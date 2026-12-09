@@ -3092,7 +3092,9 @@ function renderEditor() {
           if (button.actionId === 'system.metric' && field.key === 'presentation' && option.value === 'ring' && button.config?.metric === 'net') continue;
           const choice = document.createElement('option');
           choice.value = option.value;
-          choice.textContent = option.label[state.lang];
+          choice.textContent = typeof option.label === 'string'
+            ? option.label
+            : option.label?.[state.lang] || option.label?.es || option.value;
           control.append(choice);
         }
       } else if (field.type === 'profile-page') {
@@ -3273,7 +3275,9 @@ function appendTileAccentEditor(container, button, field, defaultValue) {
   for (const option of field.options || []) {
     const choice = document.createElement('option');
     choice.value = option.value;
-    choice.textContent = option.label[state.lang] || option.label.es || option.value;
+    choice.textContent = typeof option.label === 'string'
+      ? option.label
+      : option.label?.[state.lang] || option.label?.es || option.value;
     select.append(choice);
   }
   select.value = button.config?.accentColor || defaultValue || 'auto';
