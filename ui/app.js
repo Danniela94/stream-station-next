@@ -5400,7 +5400,11 @@ function deleteProfile(index) {
 }
 
 function exportProfile() {
-  const file = new Blob([JSON.stringify(state.profile, null, 2)], { type: 'application/json' });
+  const profile = {
+    ...structuredClone(state.profile),
+    preferences: { ...(state.profile.preferences || {}), theme: structuredClone(state.theme) }
+  };
+  const file = new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -5505,6 +5509,11 @@ async function importProfile(file) {
       return;
     }
     normalizeImportedProfile(incoming);
+    if (incoming.preferences?.theme && typeof incoming.preferences.theme === 'object') {
+      state.theme = normalizeTheme(incoming.preferences.theme);
+      writeThemePreference();
+      applyTheme();
+    }
     state.profiles.push(incoming);
     state.activeProfileIndex = state.profiles.length - 1;
     state.profile = incoming;
