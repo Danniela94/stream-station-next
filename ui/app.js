@@ -1606,6 +1606,15 @@ function handleNativeDeviceEvent(event) {
     const decoded = { physicalKey: key, pressed: event.pressed === true };
     if (decoded.pressed) state.physicalKeysDown.add(key);
     else state.physicalKeysDown.delete(key);
+    if (decoded.pressed && event.wakeOnly !== true) {
+      const button = buttonAnchorAt(currentPage(), key - 1)?.button;
+      const actionId = button?.actionId;
+      if (['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) {
+        const navigation = actionId === 'profile.folder' ? 'folder' : actionId === 'profile.folderBack' ? 'folder-back' : 'page';
+        const direction = actionId === 'profile.previousPage' ? 'previous' : actionId === 'profile.nextPage' ? 'next' : undefined;
+        applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, direction, physicalKey: key });
+      }
+    }
     state.hidReportCount += 1;
     state.hidReports.push({ number: state.hidReportCount, reportId: 0, bytes: [], decoded });
     if (state.hidReports.length > 24) state.hidReports.shift();

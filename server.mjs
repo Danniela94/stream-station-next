@@ -492,13 +492,13 @@ function publishHostLine(line) {
         deviceScreenSaverActive = false;
         broadcastDeviceEvent({ event: 'screensaver-exit' });
         resetDeviceScreenSaverTimer();
-        broadcastDeviceEvent(event);
+        broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
       }
       resetDeviceScreenSaverTimer();
       if (deviceScreenSleeping) {
         void wakeDeviceAfterKeyPress();
-        broadcastDeviceEvent(event);
+        broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
       }
       void executePhysicalAction(event.physicalKey);
@@ -689,28 +689,9 @@ async function executePhysicalAction(physicalKey) {
   lastPhysicalActionAt.set(physicalKey, now);
   physicalActionsInFlight.add(physicalKey);
   try {
-    if (actionId === 'profile.gotoPage') {
-      const targetPage = Number(button?.config?.pageIndex);
-      if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < 10) {
-        broadcastDeviceEvent({ event: 'page-navigation', navigation: 'page', physicalKey, targetPage });
-      }
-      return;
-    }
-    if (actionId === 'profile.folder') {
-      const targetPage = Number(button?.config?.pageIndex);
-      if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < 10) {
-        broadcastDeviceEvent({ event: 'page-navigation', navigation: 'folder', physicalKey, targetPage });
-      }
-      return;
-    }
-    if (actionId === 'profile.folderBack') {
-      broadcastDeviceEvent({ event: 'page-navigation', navigation: 'folder-back', physicalKey });
-      return;
-    }
-    if (actionId === 'profile.nextPage' || actionId === 'profile.previousPage') {
-      broadcastDeviceEvent({ event: 'page-navigation', physicalKey, direction: actionId === 'profile.previousPage' ? 'previous' : 'next' });
-      return;
-    }
+    // Profile navigation is resolved by the UI from its current profile state
+    // when the key event arrives, just like the editor's Test button.
+    if (['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) return;
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
     if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
