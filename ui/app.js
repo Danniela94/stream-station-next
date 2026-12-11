@@ -41,7 +41,7 @@ const words = {
     profileFile: 'Perfil de Stream Station Next',
     keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignCopyHint: 'Puedes pegarlo en cualquier perfil. Copia la apariencia y la imagen; conserva acción, texto y tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageTargetChanged: 'El tile seleccionado cambió; vuelve a soltar la imagen.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
-    deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
+    deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.', physicalTrigger: 'Activación física', physicalTriggerEdge: 'Ejecutar al', physicalTriggerPress: 'Presionar', physicalTriggerRelease: 'Soltar', physicalTriggerHint: 'Solo cambia la tecla física del SS-550; «Probar» ejecuta la acción de inmediato.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
     closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de subpáginas anidadas.', folderDestinationHint: 'Elige otra página; la página actual no puede ser su propio destino.', folderAddPageHint: 'Añade otra página para configurar la subpágina.', folderChooseDifferentPage: 'Una subpágina debe abrir una página distinta a la actual.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
@@ -71,7 +71,7 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageTargetChanged: 'The selected tile changed; drop the image again.', keyImageSaved: 'Image saved in profile',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageTargetChanged: 'The selected tile changed; drop the image again.', keyImageSaved: 'Image saved in profile', physicalTrigger: 'Physical key', physicalTriggerEdge: 'Run on', physicalTriggerPress: 'Press', physicalTriggerRelease: 'Release', physicalTriggerHint: 'Only changes the SS-550 physical key; “Test” runs the action immediately.',
     closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested subpage depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring the subpage.', folderChooseDifferentPage: 'A subpage must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
@@ -3689,6 +3689,38 @@ function renderEditor() {
         section.insertBefore(displayOptions, section.querySelector('[data-config-key="clockStyle"]') || null);
       }
     }
+    editor.append(section);
+  }
+  const physicalTriggerActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown']);
+  if (physicalTriggerActions.has(button.actionId)) {
+    const section = document.createElement('div');
+    section.className = 'config-section physical-trigger-section';
+    const title = document.createElement('div');
+    title.className = 'field-label config-heading';
+    title.textContent = t('physicalTrigger');
+    const field = document.createElement('label');
+    field.className = 'field-label';
+    field.textContent = t('physicalTriggerEdge');
+    const select = document.createElement('select');
+    select.className = 'text-input';
+    for (const [value, labelKey] of [['press', 'physicalTriggerPress'], ['release', 'physicalTriggerRelease']]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = t(labelKey);
+      select.append(option);
+    }
+    select.value = button.config?.triggerEdge === 'release' ? 'release' : 'press';
+    select.addEventListener('change', () => {
+      button.config ||= {};
+      if (select.value === 'press') delete button.config.triggerEdge;
+      else button.config.triggerEdge = select.value;
+      saveProfile();
+    });
+    field.append(select);
+    const hint = document.createElement('small');
+    hint.className = 'field-hint';
+    hint.textContent = t('physicalTriggerHint');
+    section.append(title, field, hint);
     editor.append(section);
   }
   if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);

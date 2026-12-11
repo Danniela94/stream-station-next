@@ -69,6 +69,7 @@ const mediaVirtualKeys = Object.freeze({
 });
 const deviceEventClients = new Set();
 const physicalKeysDown = new Set();
+const wakeOnlyPhysicalKeys = new Set();
 const physicalActionsInFlight = new Set();
 const lastPhysicalActionAt = new Map();
 const physicalActionRepeatGuardMs = 300;
@@ -489,6 +490,7 @@ function publishHostLine(line) {
       if (physicalKeysDown.has(event.physicalKey)) return;
       physicalKeysDown.add(event.physicalKey);
       if (deviceScreenSaverActive) {
+        wakeOnlyPhysicalKeys.add(event.physicalKey);
         deviceScreenSaverActive = false;
         broadcastDeviceEvent({ event: 'screensaver-exit' });
         resetDeviceScreenSaverTimer();
@@ -497,6 +499,7 @@ function publishHostLine(line) {
       }
       resetDeviceScreenSaverTimer();
       if (deviceScreenSleeping) {
+        wakeOnlyPhysicalKeys.add(event.physicalKey);
         void wakeDeviceAfterKeyPress();
         broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
@@ -507,8 +510,16 @@ function publishHostLine(line) {
         broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
       }
-      void executePhysicalAction(event.physicalKey);
-    } else physicalKeysDown.delete(event.physicalKey);
+      if (configuredButton?.config?.triggerEdge !== 'release') void executePhysicalAction(event.physicalKey);
+    } else {
+      physicalKeysDown.delete(event.physicalKey);
+      if (wakeOnlyPhysicalKeys.delete(event.physicalKey)) {
+        broadcastDeviceEvent({ ...event, wakeOnly: true });
+        return;
+      }
+      const configuredButton = deviceProfileSnapshot.buttons[event.physicalKey - 1];
+      if (configuredButton?.config?.triggerEdge === 'release') void executePhysicalAction(event.physicalKey);
+    }
   }
   broadcastDeviceEvent(event);
 }
@@ -533,6 +544,7 @@ function startDeviceHost() {
   deviceHostProcess = child;
   deviceHostState = 'starting';
   physicalKeysDown.clear();
+  wakeOnlyPhysicalKeys.clear();
   broadcastDeviceEvent({ event: 'status', state: deviceHostState });
   let pending = '';
   let stderr = '';
@@ -559,6 +571,7 @@ function startDeviceHost() {
     deviceHostProcess = null;
     deviceHostState = 'disconnected';
     physicalKeysDown.clear();
+    wakeOnlyPhysicalKeys.clear();
     for (const [id, pendingWrite] of pendingDeviceWrites) {
       clearTimeout(pendingWrite.timeout);
       pendingWrite.reject(new Error('device_host_closed'));
