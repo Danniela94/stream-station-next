@@ -1488,11 +1488,10 @@ button{
 .workflow-dialog .multi-step{position:absolute;z-index:1;display:block;width:260px;max-width:260px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 .workflow-dialog .multi-step{--node-accent:#7665ee}
 .workflow-dialog .flow-node{position:relative;display:grid;gap:10px;width:100%;min-width:0;min-height:145px;max-width:260px;padding:40px 14px 14px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--node-accent) 76%,#111821);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--node-accent) 17%,#202d43),#111a29 72%);box-shadow:0 12px 28px #0007,0 0 0 3px color-mix(in srgb,var(--node-accent) 10%,transparent),inset 0 1px #ffffff18}
-.workflow-dialog .flow-rail{position:absolute;z-index:3;left:-13px;top:-13px;width:38px;height:38px;display:grid;place-items:center}
-.workflow-dialog .flow-rail::before{display:none;content:none}
-.workflow-dialog .flow-badge{display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border:3px solid #111821;border-radius:50%;background:var(--node-accent);color:#f7fbff;font-size:11px;font-weight:800;line-height:1;text-shadow:0 1px 3px #000a;box-shadow:0 0 0 2px var(--node-accent),0 7px 18px #0009,0 0 24px color-mix(in srgb,var(--node-accent) 48%,transparent)}
+.workflow-dialog .flow-rail{display:none}
+.workflow-dialog .flow-badge{position:absolute;z-index:4;left:-13px;top:-13px;display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border:3px solid #111821;border-radius:50%;background:var(--node-accent);color:#f7fbff;font-size:11px;font-weight:800;line-height:1;text-shadow:0 1px 3px #000a;box-shadow:0 0 0 2px var(--node-accent),0 7px 18px #0009,0 0 24px color-mix(in srgb,var(--node-accent) 48%,transparent)}
 .workflow-dialog .multi-step:not(:last-child) .flow-rail::after{display:none}
-.workflow-dialog .workflow-node::before{left:-16px;top:25px;width:16px;height:3px;background:linear-gradient(90deg,var(--node-accent),color-mix(in srgb,var(--node-accent) 70%,white));border-radius:3px}
+.workflow-dialog .workflow-node::before{display:none}
 .workflow-dialog .flow-node .config-heading{margin:0 0 2px;border:0;padding:0;color:color-mix(in srgb,var(--node-accent) 60%,white);font-size:10px;letter-spacing:.11em;text-transform:uppercase}
 .workflow-dialog .flow-node .field-label{display:grid;gap:6px;margin:0;color:#cbd4e2}
 .workflow-dialog .multi-step-controls{grid-template-columns:minmax(100px,180px) auto;align-items:end}

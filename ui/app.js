@@ -4128,11 +4128,10 @@ function renderMultiActionEditorContents(container, button) {
     if (step.type === 'wait' || step.type === 'condition') {
       const row = document.createElement('div'); row.className = `multi-step workflow-${step.type}`;
       row.style.setProperty('--node-accent', workflowStepAccent(step));
-      const rail = document.createElement('div'); rail.className = 'flow-rail'; rail.setAttribute('aria-hidden', 'true');
-      const badge = document.createElement('span'); badge.className = 'flow-badge'; badge.style.setProperty('--node-accent', workflowStepAccent(step)); badge.textContent = String(index + 1).padStart(2, '0'); rail.append(badge);
+      const badge = document.createElement('span'); badge.className = 'flow-badge'; badge.style.setProperty('--node-accent', workflowStepAccent(step)); badge.textContent = String(index + 1).padStart(2, '0'); badge.setAttribute('aria-hidden', 'true');
       const node = document.createElement('div'); node.className = `flow-node workflow-node workflow-${step.type}`;
       attachWorkflowDragHandle(node, row, index, container, button, step);
-      node.prepend(rail);
+      node.prepend(badge);
       const heading = document.createElement('div'); heading.className = 'field-label config-heading';
       heading.textContent = step.type === 'wait' ? (state.lang === 'es' ? 'ESPERA' : 'WAIT') : (state.lang === 'es' ? 'CONDICIÓN · SI EXISTE ARCHIVO' : 'CONDITION · FILE EXISTS');
       node.append(heading);
@@ -4228,18 +4227,15 @@ function renderMultiActionEditorContents(container, button) {
     const row = document.createElement('div');
     row.className = `multi-step workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
     row.style.setProperty('--node-accent', workflowStepAccent(step));
-    const rail = document.createElement('div');
-    rail.className = 'flow-rail';
-    rail.setAttribute('aria-hidden', 'true');
     const badge = document.createElement('span');
     badge.className = 'flow-badge';
     badge.style.setProperty('--node-accent', workflowStepAccent(step));
     badge.textContent = String(index + 1).padStart(2, '0');
-    rail.append(badge);
+    badge.setAttribute('aria-hidden', 'true');
     const node = document.createElement('div');
     node.className = `flow-node workflow-node workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
     attachWorkflowDragHandle(node, row, index, container, button, step);
-    node.prepend(rail);
+    node.prepend(badge);
     const stepTitle = document.createElement('div');
     stepTitle.className = 'field-label config-heading';
     stepTitle.textContent = t('multiStepAction', { n: index + 1 });
