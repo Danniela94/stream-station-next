@@ -39,8 +39,39 @@ async function sendRepeatedRequests(baseUrl, actionId, config, count = 20) {
     body,
   })));
   for (const response of responses) {
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { ok: true });
+    const result = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(result));
+    assert.deepEqual(result, { ok: true });
+  }
+}
+
+async function runFakeTray(baseUrl, token, shouldStop) {
+  const headers = { 'x-stream-station-shutdown': token };
+  while (!shouldStop()) {
+    try {
+      const response = await fetch(`${baseUrl}/api/internal/desktop-launch/next`, { headers });
+      const request = response.ok ? await response.json() : null;
+      if (request?.pending) {
+        let result;
+        try {
+          await new Promise((resolve, reject) => {
+            const child = spawn('cmd.exe', ['/d', '/c', request.target], { stdio: 'ignore', windowsHide: true });
+            child.once('error', reject);
+            child.once('close', (code) => code === 0 ? resolve() : reject(new Error(`cmd_exit_${code}`)));
+          });
+          result = { id: request.id, ok: true };
+        } catch (error) {
+          result = { id: request.id, ok: false, code: 'test_launcher_failed', detail: error.message };
+        }
+        await fetch(`${baseUrl}/api/internal/desktop-launch/result`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(result),
+        });
+        continue;
+      }
+    } catch { /* The local test server may still be shutting down. */ }
+    await new Promise((resolve) => setTimeout(resolve, 30));
   }
 }
 
@@ -50,21 +81,28 @@ test('execute-action launches the same target once for duplicate direct and macr
   const baseUrl = `http://127.0.0.1:${port}`;
   const launcher = path.join(dataRoot, 'count-launch.cmd');
   const marker = path.join(dataRoot, 'launch-count.txt');
+  const shutdownToken = `test-${Date.now()}-${Math.random()}`;
   await writeFile(launcher, '@echo off\r\necho launch>>"%~dp0launch-count.txt"\r\n', 'ascii');
 
   const child = spawn(process.execPath, [path.join(projectRoot, 'server.mjs')], {
     cwd: projectRoot,
-    env: { ...process.env, LOCALAPPDATA: dataRoot, STREAM_STATION_PORT: String(port) },
+    env: { ...process.env, LOCALAPPDATA: dataRoot, STREAM_STATION_PORT: String(port), STREAM_STATION_SHUTDOWN_TOKEN: shutdownToken },
     stdio: 'ignore',
     windowsHide: true,
   });
+  let stopTray = false;
+  let trayFailure = null;
+  const fakeTray = runFakeTray(baseUrl, shutdownToken, () => stopTray).catch((error) => { trayFailure = error; });
   t.after(async () => {
+    stopTray = true;
+    await fakeTray;
     if (child.exitCode === null) {
       child.kill();
       await Promise.race([once(child, 'exit'), new Promise((resolve) => setTimeout(resolve, 3000))]);
     }
     assert.ok(path.resolve(dataRoot).startsWith(path.resolve(os.tmpdir())), 'temporary action files must stay under the system temp directory');
     await rm(dataRoot, { recursive: true, force: true });
+    assert.equal(trayFailure, null);
   });
 
   await waitForServer(baseUrl, child);

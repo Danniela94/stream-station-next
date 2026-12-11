@@ -31,21 +31,30 @@ Add-Type -AssemblyName System.Drawing
 $windowControllerSource = @'
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace StreamStationNext {
   public static class WindowController {
-    private const int WmClose = 0x0010;
     private const int SwRestore = 9;
+    private const uint WmClose = 0x0010;
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
-    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr window, bool altTab);
+    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint attachTo, bool attachInput);
+    [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     private static List<IntPtr> FindNextWindows() {
       var found = new List<IntPtr>();
@@ -77,15 +86,77 @@ namespace StreamStationNext {
       return windows.Count == 0 ? IntPtr.Zero : windows[0];
     }
 
-    public static bool CloseNextWindows(int timeoutMilliseconds) {
-      foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
-      var deadline = DateTime.UtcNow.AddMilliseconds(Math.Max(0, timeoutMilliseconds));
-      while (DateTime.UtcNow < deadline) {
-        if (FindNextWindows().Count == 0) return true;
-        Thread.Sleep(100);
+    public static string[] GetForegroundApplicationInfo() {
+      var window = GetForegroundWindow();
+      var title = new System.Text.StringBuilder(512);
+      if (window != IntPtr.Zero) GetWindowText(window, title, title.Capacity);
+      var isNextWindow = title.ToString().IndexOf("Stream Station Next", StringComparison.OrdinalIgnoreCase) >= 0;
+      uint processId;
+      GetWindowThreadProcessId(window, out processId);
+      var target = "";
+      if (processId > 0) {
+        try {
+          using (var process = Process.GetProcessById((int)processId)) {
+            target = process.MainModule == null ? "" : process.MainModule.FileName;
+          }
+        } catch { }
       }
-      return FindNextWindows().Count == 0;
+      return new[] { target, isNextWindow ? "true" : "false" };
     }
+
+    public static bool ActivateProcessWindow(int processId) {
+      if (processId <= 0) return false;
+      var target = IntPtr.Zero;
+      EnumWindows(delegate(IntPtr window, IntPtr parameter) {
+        if (!IsWindowVisible(window)) return true;
+        uint ownerProcessId;
+        GetWindowThreadProcessId(window, out ownerProcessId);
+        if (ownerProcessId != (uint)processId) return true;
+        target = window;
+        return false;
+      }, IntPtr.Zero);
+      if (target == IntPtr.Zero) return false;
+
+      var foreground = GetForegroundWindow();
+      uint ignored;
+      var foregroundThread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out ignored);
+      var targetThread = GetWindowThreadProcessId(target, out ignored);
+      var currentThread = GetCurrentThreadId();
+      var attachedForeground = false;
+      var attachedTarget = false;
+      try {
+        if (foregroundThread != 0 && foregroundThread != currentThread) attachedForeground = AttachThreadInput(currentThread, foregroundThread, true);
+        if (targetThread != 0 && targetThread != currentThread) attachedTarget = AttachThreadInput(currentThread, targetThread, true);
+        AllowSetForegroundWindow(processId);
+        ShowWindow(target, SwRestore);
+        BringWindowToTop(target);
+        SetWindowPos(target, new IntPtr(-1), 0, 0, 0, 0, 0x43);
+        SetWindowPos(target, new IntPtr(-2), 0, 0, 0, 0, 0x43);
+        SwitchToThisWindow(target, true);
+        SetForegroundWindow(target);
+        return GetForegroundWindow() == target;
+      } finally {
+        if (attachedTarget) AttachThreadInput(currentThread, targetThread, false);
+        if (attachedForeground) AttachThreadInput(currentThread, foregroundThread, false);
+      }
+    }
+
+    public static bool ActivateProcessWindowByName(string processName) {
+      if (String.IsNullOrWhiteSpace(processName)) return false;
+      try {
+        foreach (var process in Process.GetProcessesByName(processName)) {
+          using (process) {
+            if (ActivateProcessWindow(process.Id)) return true;
+          }
+        }
+      } catch { }
+      return false;
+    }
+
+    public static void CloseNextWindows() {
+      foreach (var window in FindNextWindows()) PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
+    }
+
   }
 }
 '@
@@ -295,6 +366,10 @@ function Test-LocalPortAvailable([int]$CandidatePort) {
     $listener.Stop()
   }
 }
+function Get-ListeningPortsInRange([int]$FirstPort, [int]$LastPort) {
+  $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+  return @($listeners | Where-Object { $_.Port -ge $FirstPort -and $_.Port -le $LastPort } | ForEach-Object { [int]$_.Port } | Select-Object -Unique)
+}
 function Stop-VerifiedNextHost([string]$Url, [int]$CandidatePort) {
   Update-LauncherSplash 30 'Reiniciando el host local…'
   Write-LauncherLog "Se encontró un host Next sin propietario de bandeja; reiniciando para cargar esta versión. URL=$Url"
@@ -352,7 +427,19 @@ if (-not $ready) {
 
   # Search the whole application port range before binding the first free one;
   # stale hosts can have moved to a higher port during an earlier restart.
+  $listeningPorts = $null
+  $portEnumerationStartedAt = [DateTime]::UtcNow
+  try {
+    $listeningPorts = Get-ListeningPortsInRange $firstPort 4190
+    Write-LauncherLog "Puertos ocupados del rango local enumerados en $([int]([DateTime]::UtcNow - $portEnumerationStartedAt).TotalMilliseconds) ms."
+  } catch {
+    Write-LauncherLog "No se pudo enumerar puertos locales; se comprobarán individualmente: $($_.Exception.Message)"
+  }
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
+    # A listener snapshot avoids binding every unused port during a normal start.
+    if ($null -ne $listeningPorts) {
+      if ($listeningPorts -notcontains $candidatePort) { continue }
+    } elseif (Test-LocalPortAvailable $candidatePort) { continue }
     $candidateUrl = "http://127.0.0.1:$candidatePort"
     $candidateIsNext = $false
     try {
@@ -370,17 +457,21 @@ if (-not $ready) {
   # the bind between the free-port check and Node's listen(), try the next port.
   for ($candidatePort = $firstPort; $candidatePort -le 4190; $candidatePort++) {
     $candidateUrl = "http://127.0.0.1:$candidatePort"
+    $portAvailable = Test-LocalPortAvailable $candidatePort
     $candidateIsNext = $false
-    try {
-      $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
-      $candidateIsNext = Test-NextServerStatus $candidateStatus
-    } catch { }
+    if (-not $portAvailable) {
+      try {
+        $candidateStatus = Invoke-RestMethod -Uri "$candidateUrl/api/device/status" -TimeoutSec 1
+        $candidateIsNext = Test-NextServerStatus $candidateStatus
+      } catch { }
+    }
     if ($candidateIsNext) {
       $serverUrl = $candidateUrl
       $Port = $candidatePort
       Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port
+      $portAvailable = Test-LocalPortAvailable $candidatePort
     }
-    if (-not (Test-LocalPortAvailable $candidatePort)) { continue }
+    if (-not $portAvailable) { continue }
 
     $Port = $candidatePort
     $serverUrl = $candidateUrl
@@ -503,9 +594,110 @@ Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
 $lastStatsUpdate = [DateTime]::MinValue
 $lastStatsDiagnosticAt = [DateTime]::MinValue
+$lastPublishedForegroundKey = $null
+$lastForegroundPublishAttempt = [DateTime]::MinValue
+$lastForegroundDiagnosticAt = [DateTime]::MinValue
 $lastNetworkTotals = $null
 $lastNetworkSampleAt = [DateTime]::UtcNow
-$applicationsPublished = $false
+$trayStartupState = @{
+  ApplicationsPublished = $false
+  LastApplicationPublishAttempt = [DateTime]::MinValue
+}
+$pendingDesktopForeground = New-Object System.Collections.ArrayList
+$lastDesktopLaunchDiagnosticAt = [DateTime]::MinValue
+
+function Start-DesktopActionTarget([string]$Target) {
+  if ($Target -match '^ssnext-appx:(?<AppId>[A-Za-z0-9._!+-]{1,240})$') {
+    $explorerPath = Join-Path $env:SystemRoot 'explorer.exe'
+    $process = Start-Process -FilePath $explorerPath -ArgumentList ('shell:AppsFolder\' + $Matches.AppId) -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $Target }
+  }
+  if ($Target -match '^https?://') {
+    $process = Start-Process -FilePath $Target -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $Target }
+  }
+
+  $launchPath = $Target.Trim().Trim([char]34, [char]39)
+  $launchArguments = ''
+  $workingDirectory = Split-Path -Parent $launchPath
+  if ([IO.Path]::GetExtension($launchPath) -ieq '.lnk') {
+    $shortcutShell = New-Object -ComObject WScript.Shell
+    $shortcut = $null
+    try {
+      $shortcut = $shortcutShell.CreateShortcut($launchPath)
+      if (-not $shortcut.TargetPath) { throw 'shortcut_target_missing' }
+      $launchPath = [string]$shortcut.TargetPath
+      $launchArguments = [string]$shortcut.Arguments
+      if ($shortcut.WorkingDirectory) { $workingDirectory = [string]$shortcut.WorkingDirectory }
+    } finally {
+      if ($shortcut) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut) }
+      if ($shortcutShell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcutShell) }
+    }
+  }
+  if ([IO.Path]::GetExtension($launchPath) -ieq '.ps1') {
+    $powerShellPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $arguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $launchPath + '"'
+    if ($launchArguments) { $arguments += ' ' + $launchArguments }
+    $process = Start-Process -FilePath $powerShellPath -ArgumentList $arguments -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+    return [pscustomobject]@{ Process = $process; ProcessName = ''; Target = $launchPath }
+  }
+  if ($launchArguments) {
+    $process = Start-Process -FilePath $launchPath -ArgumentList $launchArguments -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+  } else {
+    $process = Start-Process -FilePath $launchPath -WorkingDirectory $workingDirectory -PassThru -ErrorAction Stop
+  }
+  $processName = if ([IO.Path]::GetExtension($launchPath) -ieq '.exe') { [IO.Path]::GetFileNameWithoutExtension($launchPath) } else { '' }
+  return [pscustomobject]@{ Process = $process; ProcessName = $processName; Target = $launchPath }
+}
+
+$desktopActionTimer = New-Object System.Windows.Forms.Timer
+$desktopActionTimer.Interval = 250
+$desktopActionTimer.add_Tick(({
+  if (-not $ownsServer -or $serverProcess.HasExited) { return }
+  $now = [DateTime]::UtcNow
+  for ($index = $pendingDesktopForeground.Count - 1; $index -ge 0; $index--) {
+    $pending = $pendingDesktopForeground[$index]
+    if ($now -ge $pending.ExpiresAt -or [StreamStationNext.WindowController]::ActivateProcessWindowByName([string]$pending.ProcessName)) {
+      $pendingDesktopForeground.RemoveAt($index)
+    }
+  }
+  $launchId = ''
+  $launchStarted = $false
+  try {
+    $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+    $request = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/next" -Headers $headers -TimeoutSec 1
+    if (-not $request.pending) { return }
+    $launchId = [string]$request.id
+    $started = Start-DesktopActionTarget ([string]$request.target)
+    $launchStarted = $true
+    if ($started.ProcessName) {
+      $null = $pendingDesktopForeground.Add([pscustomobject]@{
+        ProcessName = [string]$started.ProcessName
+        ExpiresAt = [DateTime]::UtcNow.AddSeconds(12)
+      })
+    }
+    $resultBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
+    $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $resultBody -TimeoutSec 2
+  } catch {
+    if ($launchId) {
+      try {
+        $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+        if ($launchStarted) {
+          $successBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $successBody -TimeoutSec 2
+        } else {
+          $failureBody = [ordered]@{ id = $launchId; ok = $false; code = 'windows_start_failed'; detail = [string]$_.Exception.Message } | ConvertTo-Json -Compress
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $failureBody -TimeoutSec 2
+        }
+      } catch { }
+    } elseif (([DateTime]::UtcNow - $lastDesktopLaunchDiagnosticAt).TotalSeconds -ge 30) {
+      $lastDesktopLaunchDiagnosticAt = [DateTime]::UtcNow
+      Write-LauncherLog "No se pudo consultar la cola de aperturas: $($_.Exception.Message)"
+    }
+  }
+}).GetNewClosure())
+$desktopActionTimer.Start()
+
 $statusTimer = New-Object System.Windows.Forms.Timer
 $statusTimer.Interval = 2000
 $statusTimer.add_Tick(({
@@ -552,6 +744,26 @@ $statusTimer.add_Tick(({
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
   }
+  if ($ownsServer -and ([DateTime]::UtcNow - $lastForegroundPublishAttempt).TotalSeconds -ge 2) {
+    $lastForegroundPublishAttempt = [DateTime]::UtcNow
+    try {
+      $foregroundInfo = [StreamStationNext.WindowController]::GetForegroundApplicationInfo()
+      $foregroundTarget = [string]$foregroundInfo[0]
+      $foregroundIsNext = [string]$foregroundInfo[1] -eq 'true'
+      $foregroundKey = $foregroundTarget.ToLowerInvariant() + '|' + [string]$foregroundIsNext
+      if ($foregroundKey -ne $lastPublishedForegroundKey) {
+        $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+        $body = [ordered]@{ target = $foregroundTarget; isNextWindow = $foregroundIsNext } | ConvertTo-Json -Compress
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/system/foreground-app/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
+        $lastPublishedForegroundKey = $foregroundKey
+      }
+    } catch {
+      if (([DateTime]::UtcNow - $lastForegroundDiagnosticAt).TotalSeconds -ge 30) {
+        $lastForegroundDiagnosticAt = [DateTime]::UtcNow
+        Write-LauncherLog "No se pudo publicar la aplicación activa: $($_.Exception.Message)"
+      }
+    }
+  }
   $pickerStage = 'sondeo'
   $pickerId = ''
   try {
@@ -593,61 +805,82 @@ $statusTimer.add_Tick(({
     }
     Write-LauncherLog "Selector de archivos; etapa=$pickerStage; id=$pickerId; error=$($_.Exception.Message)"
   }
-  if ($ownsServer -and ([DateTime]::Now - $lastStatsUpdate).TotalSeconds -ge 2) {
+  $requestedProviderMetrics = @()
+  $statsRefreshIntervalMs = 2000
+  if ($ownsServer) {
+    try {
+      $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
+      $demand = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/demand" -Headers $headers -TimeoutSec 1
+      $requestedProviderMetrics = @($demand.metrics)
+      $requestedInterval = [int]$demand.intervalMs
+      if ($requestedInterval -in @(1000, 2000, 5000)) { $statsRefreshIntervalMs = [math]::Max(2000, $requestedInterval) }
+    } catch { }
+  }
+  $needsGpu = $requestedProviderMetrics -contains 'gpu'
+  $needsNetwork = $requestedProviderMetrics -contains 'net'
+  if ($ownsServer -and ($needsGpu -or $needsNetwork) -and ([DateTime]::Now - $lastStatsUpdate).TotalMilliseconds -ge $statsRefreshIntervalMs) {
     $lastStatsUpdate = [DateTime]::Now
     $gpu = $null
     $down = $null
     $up = $null
-    try {
-      $engines = @(Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)
-      if ($engines.Count -gt 0) {
-        $gpuSum = ($engines | Measure-Object -Property UtilizationPercentage -Sum).Sum
-        if ($null -ne $gpuSum) { $gpu = [math]::Min(100, [math]::Max(0, [double]$gpuSum)) }
-      }
-    } catch { }
-    if ($null -eq $gpu) {
+    if ($needsGpu) {
       try {
-        $gpuCounters = @(Get-Counter -Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction Stop | ForEach-Object { $_.CounterSamples } | Where-Object { $_.CookedValue -ge 0 })
-        if ($gpuCounters.Count -gt 0) { $gpu = [math]::Min(100, [math]::Max(0, [double](($gpuCounters | Measure-Object -Property CookedValue -Sum).Sum))) }
-      } catch { }
-    }
-    try {
-      $adapters = @(Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' })
-      if ($adapters.Count -gt 0) {
-        $down = [double](($adapters | Measure-Object -Property BytesReceivedPersec -Sum).Sum)
-        $up = [double](($adapters | Measure-Object -Property BytesSentPersec -Sum).Sum)
-      }
-    } catch { }
-    if ($null -eq $down -or $null -eq $up) {
-      try {
-        $adapterStats = @(Get-NetAdapterStatistics -ErrorAction Stop)
-        if ($adapterStats.Count -gt 0) {
-          $totals = [ordered]@{
-            down = [double](($adapterStats | Measure-Object -Property ReceivedBytes -Sum).Sum)
-            up = [double](($adapterStats | Measure-Object -Property SentBytes -Sum).Sum)
-          }
-          $sampleAt = [DateTime]::UtcNow
-          if ($lastNetworkTotals) {
-            $elapsed = [math]::Max(0.1, ($sampleAt - $lastNetworkSampleAt).TotalSeconds)
-            if ($null -eq $down) { $down = [math]::Max(0, ($totals.down - $lastNetworkTotals.down) / $elapsed) }
-            if ($null -eq $up) { $up = [math]::Max(0, ($totals.up - $lastNetworkTotals.up) / $elapsed) }
-          }
-          $lastNetworkTotals = $totals
-          $lastNetworkSampleAt = $sampleAt
+        $engines = @(Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)
+        if ($engines.Count -gt 0) {
+          $gpuSum = ($engines | Measure-Object -Property UtilizationPercentage -Sum).Sum
+          if ($null -ne $gpuSum) { $gpu = [math]::Min(100, [math]::Max(0, [double]$gpuSum)) }
         }
       } catch { }
+      if ($null -eq $gpu) {
+        try {
+          $gpuCounters = @(Get-Counter -Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction Stop | ForEach-Object { $_.CounterSamples } | Where-Object { $_.CookedValue -ge 0 })
+          if ($gpuCounters.Count -gt 0) { $gpu = [math]::Min(100, [math]::Max(0, [double](($gpuCounters | Measure-Object -Property CookedValue -Sum).Sum))) }
+        } catch { }
+      }
+    }
+    if ($needsNetwork) {
+      try {
+        $adapters = @(Get-CimInstance -ClassName Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' })
+        if ($adapters.Count -gt 0) {
+          $down = [double](($adapters | Measure-Object -Property BytesReceivedPersec -Sum).Sum)
+          $up = [double](($adapters | Measure-Object -Property BytesSentPersec -Sum).Sum)
+        }
+      } catch { }
+      if ($null -eq $down -or $null -eq $up) {
+        try {
+          $adapterStats = @(Get-NetAdapterStatistics -ErrorAction Stop)
+          if ($adapterStats.Count -gt 0) {
+            $totals = [ordered]@{
+              down = [double](($adapterStats | Measure-Object -Property ReceivedBytes -Sum).Sum)
+              up = [double](($adapterStats | Measure-Object -Property SentBytes -Sum).Sum)
+            }
+            $sampleAt = [DateTime]::UtcNow
+            if ($lastNetworkTotals) {
+              $elapsed = [math]::Max(0.1, ($sampleAt - $lastNetworkSampleAt).TotalSeconds)
+              if ($null -eq $down) { $down = [math]::Max(0, ($totals.down - $lastNetworkTotals.down) / $elapsed) }
+              if ($null -eq $up) { $up = [math]::Max(0, ($totals.up - $lastNetworkTotals.up) / $elapsed) }
+            }
+            $lastNetworkTotals = $totals
+            $lastNetworkSampleAt = $sampleAt
+          }
+        } catch { }
+      }
     }
     try {
       $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
-      $body = [ordered]@{ gpu = $gpu; down = $down; up = $up } | ConvertTo-Json -Compress
+      $statsPayload = [ordered]@{}
+      if ($needsGpu) { $statsPayload.gpu = $gpu }
+      if ($needsNetwork) { $statsPayload.down = $down; $statsPayload.up = $up }
+      $body = $statsPayload | ConvertTo-Json -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
     } catch { Write-LauncherLog "No se pudieron publicar las métricas del host: $($_.Exception.Message)" }
-    if (($null -eq $gpu -or $null -eq $down -or $null -eq $up) -and ([DateTime]::Now - $lastStatsDiagnosticAt).TotalSeconds -ge 30) {
+    if ((($needsGpu -and $null -eq $gpu) -or ($needsNetwork -and ($null -eq $down -or $null -eq $up))) -and ([DateTime]::Now - $lastStatsDiagnosticAt).TotalSeconds -ge 30) {
       $lastStatsDiagnosticAt = [DateTime]::Now
       Write-LauncherLog "Métrica no disponible: GPU=$($null -ne $gpu); descarga=$($null -ne $down); subida=$($null -ne $up)."
     }
   }
-  if ($ownsServer -and -not $applicationsPublished) {
+  if ($ownsServer -and -not $trayStartupState.ApplicationsPublished -and ([DateTime]::UtcNow - $trayStartupState.LastApplicationPublishAttempt).TotalSeconds -ge 30) {
+    $trayStartupState.LastApplicationPublishAttempt = [DateTime]::UtcNow
     try {
       $applicationEntries = @(Get-StartApps -ErrorAction Stop | Where-Object { $_.Name -and $_.AppID } | Select-Object -First 500 | ForEach-Object {
         [ordered]@{ name = [string]$_.Name; appId = [string]$_.AppID }
@@ -655,7 +888,7 @@ $statusTimer.add_Tick(({
       $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
       $body = [ordered]@{ applications = $applicationEntries } | ConvertTo-Json -Depth 4 -Compress
       $null = Invoke-RestMethod -Uri "$serverUrl/api/system/applications/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 5
-      $applicationsPublished = $true
+      $trayStartupState.ApplicationsPublished = $true
       Write-LauncherLog "Catálogo de aplicaciones de Windows publicado: $($applicationEntries.Count)."
     } catch { Write-LauncherLog "No se pudo publicar el catálogo de aplicaciones: $($_.Exception.Message)" }
   }
@@ -679,18 +912,9 @@ $exitItem.add_Click({ $script:stopHostOnExit = $true; [System.Windows.Forms.Appl
 $tray.BalloonTipTitle = 'Stream Station Next'
 $tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
-$null = [StreamStationNext.WindowController]::CloseNextWindows(2500)
 Update-LauncherSplash 88 'Abriendo Stream Station Next…'
 Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
-$windowLaunchDeadline = [DateTime]::UtcNow.AddSeconds(2)
-while ([DateTime]::UtcNow -lt $windowLaunchDeadline) {
-  [System.Windows.Forms.Application]::DoEvents()
-  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
-  Start-Sleep -Milliseconds 100
-}
-Close-LauncherSplash
-Write-LauncherLog "Se dejó visible la ventana en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms; Edge continúa cargando la interfaz."
 try {
   $connectHeaders = @{ Origin = $serverUrl }
   $connectResult = Invoke-RestMethod -Uri "$serverUrl/api/device/connect" -Method Post -Headers $connectHeaders -TimeoutSec 4
@@ -698,24 +922,47 @@ try {
 } catch {
   Write-LauncherLog "No se pudo iniciar el lector HID al abrir la bandeja: $($_.Exception.Message)"
 }
-$windowDeadline = [DateTime]::UtcNow.AddSeconds(18)
+$windowWaitStartedAt = [DateTime]::UtcNow
+$windowDeadline = $windowWaitStartedAt.AddSeconds(18)
+$nextWindow = [IntPtr]::Zero
 while ([DateTime]::UtcNow -lt $windowDeadline) {
   [System.Windows.Forms.Application]::DoEvents()
-  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) { break }
+  $nextWindow = [StreamStationNext.WindowController]::FindExistingNextWindowHandle()
+  if ($nextWindow -ne [IntPtr]::Zero) { break }
+  $elapsed = ([DateTime]::UtcNow - $windowWaitStartedAt).TotalSeconds
+  Update-LauncherSplash ([Math]::Min(98, 88 + [int]($elapsed / 18 * 10))) 'Cargando la interfaz…'
   Start-Sleep -Milliseconds 100
 }
-Update-LauncherSplash 100 'Listo'
+if ($nextWindow -ne [IntPtr]::Zero) {
+  Update-LauncherSplash 100 'Listo'
+} else {
+  Update-LauncherSplash 100 'Next sigue iniciando en segundo plano…'
+  Write-LauncherLog 'No apareció una ventana Next en 18 s; el host sigue activo en la bandeja.'
+}
 Close-LauncherSplash
 [void][StreamStationNext.WindowController]::ActivateExistingNextWindow()
-Write-LauncherLog "Ventana abierta; tiempo hasta inicio visible=$([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
+if ($nextWindow -ne [IntPtr]::Zero) {
+  Write-LauncherLog "Ventana abierta; tiempo hasta inicio visible=$([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
+}
 
 try {
   [System.Windows.Forms.Application]::Run()
 } finally {
   Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
-  $null = [StreamStationNext.WindowController]::CloseNextWindows(3000)
   if ($stopHostOnExit) {
+    try {
+      [StreamStationNext.WindowController]::CloseNextWindows()
+      $closeWindowDeadline = [DateTime]::UtcNow.AddSeconds(4)
+      while ([DateTime]::UtcNow -lt $closeWindowDeadline -and [StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) {
+        Start-Sleep -Milliseconds 100
+      }
+      if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) {
+        Write-LauncherLog 'La ventana no confirmó WM_CLOSE en 4 s; se detendrá el host sin finalizar el proceso del navegador.'
+      } else {
+        Write-LauncherLog 'Ventana de Next cerrada antes de detener el host.'
+      }
+    } catch { Write-LauncherLog "No se pudo cerrar la ventana de Next antes de apagar el host: $($_.Exception.Message)" }
     try {
       $currentStatus = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 2
       if (Test-NextServerStatus $currentStatus) { Stop-VerifiedNextHost -Url $serverUrl -CandidatePort $Port }
@@ -732,6 +979,8 @@ try {
   $tray.Visible = $false
   $statusTimer.Stop()
   $statusTimer.Dispose()
+  $desktopActionTimer.Stop()
+  $desktopActionTimer.Dispose()
   $openRequestEvent.Dispose()
   $tray.Dispose()
   if ($appTrayIcon) { $appTrayIcon.Dispose() }

@@ -24,35 +24,31 @@
       </div>
     </section>
     <div class="app-shell">
-      <aside class="sidebar">
-        <div class="brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b></span></div>
-        <div class="device-card" id="deviceCard">
-          <div class="device-label" data-i18n="device">DISPOSITIVO</div>
-          <div class="device-name"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceBadge" data-i18n="demo">DEMO</span></div>
-          <p id="deviceIdentity" data-i18n="devicePending">Controlador físico pendiente de verificar</p>
-          <button class="identify-button" id="identifyDeviceButton" data-i18n="connectDevice">Conectar SS-550</button>
-          <details class="device-brightness">
-            <summary><span data-i18n="brightness">Brillo del SS-550</span><output id="deviceBrightnessValue">70 %</output></summary>
-            <label class="brightness-control"><input id="deviceBrightness" type="range" min="0" max="100" value="70" data-i18n-aria-label="brightness" disabled><span data-i18n="brightnessDesc">Ajusta el brillo de la pantalla del deck.</span></label>
-          </details>
-          <details class="device-diagnostics">
-            <summary data-i18n="diagnostics">Diagnóstico</summary>
-            <p class="device-readout" id="deviceDescriptor"></p>
-            <pre class="device-readout" id="deviceReadout" aria-live="polite"></pre>
-            <button class="identify-button copy-diagnostics-button" id="copyDeviceDiagnosticsButton" data-i18n="copyDeviceDiagnostics" hidden>Copiar diagnóstico</button>
-          </details>
-        </div>
-        <div class="sidebar-heading" data-i18n="profiles">PERFILES</div>
-        <button class="profile-row active" id="profileButton"><span class="profile-icon">▦</span><span id="profileNameSide">Funciones Windows</span><span class="chevron">⌄</span></button>
-        <button class="sidebar-action" id="newProfileButton"><span>＋</span><span data-i18n="newProfile">Nuevo perfil</span></button>
-        <div class="sidebar-spacer"></div>
-        <div class="sidebar-footer">v0.1 · Local</div>
-      </aside>
-
       <main class="workspace">
         <header class="topbar">
-          <div><h1 id="profileTitle">Funciones Windows</h1><div class="subline"><span data-i18n="savedLocally">Se guarda en este navegador</span><span class="sep">·</span><span id="saveState" data-i18n="saved">Guardado</span></div></div>
+          <div class="brand topbar-brand"><span class="brand-mark">S</span><span>Stream Station <b>Next</b><small><span id="profileTitle">Funciones Windows</span><span class="sep">·</span><span id="saveState" data-i18n="saved">Guardado</span></small></span></div>
+          <nav class="profile-nav" id="profileNav" aria-label="Perfiles"></nav>
           <div class="top-actions">
+            <details class="device-menu" id="deviceMenu">
+              <summary id="deviceMenuSummary"><span class="status-dot"></span><span>SS-550</span><span class="badge" id="deviceMenuBadge">DEMO</span></summary>
+              <div class="device-card" id="deviceCard">
+                <div class="device-label" data-i18n="device">DISPOSITIVO</div>
+                <div class="device-name"><span class="status-dot"></span><span>SS-550</span></div>
+                <p id="deviceIdentity" data-i18n="devicePending">Controlador físico pendiente de verificar</p>
+                <button class="identify-button" id="identifyDeviceButton" data-i18n="connectDevice">Conectar SS-550</button>
+                <details class="device-brightness">
+                  <summary><span data-i18n="brightness">Brillo del SS-550</span><output id="deviceBrightnessValue">70 %</output></summary>
+                  <label class="brightness-control"><input id="deviceBrightness" type="range" min="0" max="100" value="70" data-i18n-aria-label="brightness" disabled><span data-i18n="brightnessDesc">Ajusta el brillo de la pantalla del deck.</span></label>
+                </details>
+                <details class="device-diagnostics">
+                  <summary data-i18n="diagnostics">Diagnóstico</summary>
+                  <p class="device-readout" id="deviceDescriptor"></p>
+                  <pre class="device-readout" id="deviceReadout" aria-live="polite"></pre>
+                  <button class="identify-button copy-diagnostics-button" id="copyDeviceDiagnosticsButton" data-i18n="copyDeviceDiagnostics" hidden>Copiar diagnóstico</button>
+                </details>
+              </div>
+            </details>
+            <button class="icon-button profile-manage-button" id="profileManagerButton" type="button" title="Gestionar perfiles" aria-label="Gestionar perfiles">⋯</button>
             <button class="icon-button" id="importButton" title="Importar perfil" data-i18n-title="import" data-i18n-aria-label="import">⇧</button>
             <input type="file" id="importInput" accept="application/json,.json,.streamDockProfile" hidden>
             <input type="file" id="importStreamDockDirectoryInput" webkitdirectory directory multiple hidden>
@@ -94,7 +90,6 @@
     <dialog id="settingsDialog" class="settings-dialog">
       <form method="dialog">
         <div class="dialog-heading"><div><div class="eyebrow" data-i18n="preferences">PREFERENCIAS</div><h2 data-i18n="settings">Ajustes</h2></div><button class="close-button" data-i18n-aria-label="closeDialog">×</button></div>
-        <label class="setting-row"><span><b data-i18n="language">Idioma</b><small data-i18n="languageDesc">Cambia los textos de la aplicación</small></span><select id="languageSelect"><option value="es">Español</option><option value="en">English</option></select></label>
         <div class="theme-setting">
           <div class="theme-setting-heading"><span><b data-i18n="themePalette">Paleta de colores</b><small data-i18n="themePaletteDesc">Elige un tema o ajusta tus colores.</small></span><select id="themeSelect" class="text-input" data-i18n-aria-label="themePalette">
             <option value="nebula" data-i18n="themeNebula">Nebula</option><option value="cyber" data-i18n="themeCyber">Cyber</option><option value="sakura" data-i18n="themeSakura">Sakura</option><option value="matrix" data-i18n="themeMatrix">Matrix</option><option value="custom" data-i18n="themeCustom">Personalizado</option>
@@ -106,6 +101,7 @@
             <label class="theme-color-field"><span data-i18n="themeAccent">Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></label>
           </div>
         </div>
+        <label class="setting-row"><span><b data-i18n="metricsRefresh">Frecuencia de métricas</b><small data-i18n="metricsRefreshDesc">Ajusta el equilibrio entre respuesta rápida y menor actividad del sistema.</small></span><select id="metricsRefreshInterval" class="text-input" data-i18n-aria-label="metricsRefresh"><option value="1000" data-i18n="metricsRefreshFast">Rápida · 1 s</option><option value="2000" data-i18n="metricsRefreshBalanced">Equilibrada · 2 s</option><option value="5000" data-i18n="metricsRefreshEco">Ahorro · 5 s</option></select></label>
         <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
         <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida visual y el cambio automático de página se verificaron en el SS-550.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>
         <div class="setting-row"><span><b data-i18n="clearDeviceKeysHeading">Vaciar las 15 teclas físicas</b><small data-i18n="clearDeviceKeysDesc">Borra las imágenes del dispositivo sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.</small></span><button id="clearDeviceKeysButton" class="quiet-button danger-button" type="button" data-i18n="clearDeviceKeys" disabled>Vaciar dispositivo</button></div>
@@ -166,6 +162,16 @@
       <label class="field-label"><span data-i18n="searchApplications">Buscar aplicaciones</span><input id="installedApplicationsSearch" class="text-input" type="search"></label>
       <div id="installedApplicationsList" class="installed-applications-list" aria-live="polite"></div>
       <div class="dialog-footer"><button class="quiet-button" id="installedApplicationsCancel" type="button" data-i18n="cancel">Cancelar</button></div>
+    </dialog>
+
+    <dialog id="renamePageDialog" class="settings-dialog compact-dialog">
+      <form id="renamePageForm" method="dialog">
+        <div class="dialog-heading"><div><div class="eyebrow" data-i18n="page">PÁGINA</div><h2 data-i18n="renamePage">Renombrar página</h2></div><button class="close-button" id="pageRenameClose" type="button" data-i18n-aria-label="closeDialog">×</button></div>
+        <label class="field-label" for="pageNameInput" data-i18n="pageName">Nombre de la página</label>
+        <input id="pageNameInput" class="text-input" type="text" maxlength="12" autocomplete="off">
+        <small class="field-hint" data-i18n="renamePageHint">Pulsa F2 o haz clic derecho sobre una pestaña para renombrarla. Déjalo vacío para usar el número.</small>
+        <div class="dialog-footer"><button class="quiet-button" id="pageRenameCancel" type="button" data-i18n="cancel">Cancelar</button><button class="primary-button" type="submit" data-i18n="savePageName">Guardar nombre</button></div>
+      </form>
     </dialog>
 
     <dialog id="multiActionDialog" class="settings-dialog workflow-dialog">

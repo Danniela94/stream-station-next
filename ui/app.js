@@ -6,6 +6,7 @@ import { markNativeHostUnavailable } from './native-device-state.js';
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
+const METRICS_REFRESH_KEY = 'stream-station-next.metrics-refresh.v1';
 const FAVORITES_KEY = 'stream-station-next.favorite-actions.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
@@ -19,20 +20,20 @@ const words = {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
-    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
-    import: 'Importar perfil JSON', export: 'Exportar perfil JSON', deck: 'Teclas', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
-    backupProfiles: 'Exportar respaldo', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
+    import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
+    backupProfiles: 'Exportar todos los perfiles', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
-    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
+    physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', metricsRefresh: 'Frecuencia de métricas', metricsRefreshDesc: 'Equilibra la respuesta rápida y la actividad del sistema.', metricsRefreshFast: 'Rápida · 1 s', metricsRefreshBalanced: 'Equilibrada · 2 s', metricsRefreshEco: 'Ahorro · 5 s', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tilePartTitleSize: 'Tamaño del título', tilePartValueSize: 'Tamaño del valor', tilePartDetailSize: 'Tamaño del detalle', tilePartLocationSize: 'Tamaño de la ciudad', tilePartConditionSize: 'Tamaño de la condición', tilePartIconSize: 'Tamaño del icono', tilePartSizeHint: 'Ajusta cada parte por separado. 100 % conserva el tamaño base.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    deleteTile: 'Eliminar', configuration: 'Configuración', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.',
-    page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.',
+    deleteTile: 'Eliminar', configuration: 'Configuración', tileContentSettings: 'Contenido y formato', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.', actionLaunchFailedDetail: 'Windows no pudo iniciar la acción: {detail}',
+    page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', renamePage: 'Renombrar página', pageName: 'Nombre de la página', renamePageHint: 'Pulsa F2 o haz clic derecho sobre una pestaña para renombrarla. Déjalo vacío para usar el número.', pageRenamed: 'Página renombrada', savePageName: 'Guardar nombre', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.', undo: 'Deshacer', tileRestored: 'Tile restaurado.', undoUnavailable: 'No se pudo restaurar: la posición cambió o ahora se solapa con otro tile.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
@@ -42,7 +43,7 @@ const words = {
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
-    closeDialog: 'Cerrar', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
+    closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de carpetas anidadas.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
     switchTaskRan: 'Ran task {n} of 2',
@@ -54,23 +55,23 @@ const words = {
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
     profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
-    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export JSON profile',
-    backupProfiles: 'Export backup', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Keys', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export current profile',
+    backupProfiles: 'Export all profiles', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
+    deck: 'Redragon SS-550', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
-    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', preferencesSaveError: 'Could not save the setting on this PC.',
-    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.',
+    physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', metricsRefresh: 'Metrics refresh rate', metricsRefreshDesc: 'Balance quick response with lower system activity.', metricsRefreshFast: 'Fast · 1 s', metricsRefreshBalanced: 'Balanced · 2 s', metricsRefreshEco: 'Save resources · 5 s', preferencesSaveError: 'Could not save the setting on this PC.',
+    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.', profileAutoSwitch: 'Switch profile by application', profileAutoSwitchHint: 'Activate this profile when its linked app comes to the foreground.', profileAutoSwitchEnable: 'Enable automatic switching', chooseExecutable: 'Choose .exe file…', removeExecutable: 'Remove link', profileAutoSwitchInvalid: 'Choose the application’s .exe file.', profileAutoSwitchConflict: 'That executable is already linked to another active profile.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    deleteTile: 'Delete', configuration: 'Configuration', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.',
-    page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.',
+    deleteTile: 'Delete', configuration: 'Configuration', tileContentSettings: 'Content and format', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
+    page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', renamePage: 'Rename page', pageName: 'Page name', renamePageHint: 'Press F2 or right-click a tab to rename it. Leave blank to use its number.', pageRenamed: 'Page renamed', savePageName: 'Save name', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.', undo: 'Undo', tileRestored: 'Tile restored.', undoUnavailable: 'Could not restore: that position changed or now overlaps another tile.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
     keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
-    closeDialog: 'Close', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
+    closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested folder depth was reached.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
 
@@ -89,7 +90,10 @@ const defaultProfile = () => ({
   version: 1,
   device: { model: 'SS-550', keyCount: 15, columns: 5, rows: 3 },
   name: 'Funciones Windows',
+  autoSwitchApplication: '',
+  autoSwitchEnabled: false,
   activePage: 0,
+  folderStack: [],
   pages: [{ name: '1', buttons: Array(15).fill(null) }]
 });
 
@@ -111,6 +115,13 @@ function normalizeTheme(value) {
 function readThemePreference() {
   try { return normalizeTheme(JSON.parse(localStorage.getItem(PREF_KEY) || 'null')?.theme); }
   catch { return { ...defaultTheme }; }
+}
+
+function readMetricsRefreshInterval() {
+  try {
+    const value = Number(localStorage.getItem(METRICS_REFRESH_KEY));
+    return [1000, 2000, 5000].includes(value) ? value : 1000;
+  } catch { return 1000; }
 }
 
 function applyTheme() {
@@ -183,6 +194,7 @@ const state = {
   lang: readLanguagePreference(),
   theme: readThemePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
+  metricsRefreshIntervalMs: readMetricsRefreshInterval(),
   profiles: startupProfiles.profiles,
   activeProfileIndex: startupProfiles.activeProfileIndex,
   profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
@@ -212,8 +224,10 @@ const state = {
   pageImagesPending: false,
   nativeEventSource: null,
   metrics: { cpu: null, gpu: null, ram: null, down: null, up: null },
+  metricHistory: [],
   weather: new Map(),
   weatherBusy: new Set(),
+  weatherAirQualityBusy: new Set(),
   weatherPollTimer: null,
   metricPollTimer: null,
   clockPollTimer: null,
@@ -224,7 +238,7 @@ const state = {
   metricImagesBusy: false,
   metricImagesPending: false,
   builtInIconCatalog: null,
-  tileDeletionBound: false
+  tileDeletionBound: false,
 };
 let saveRevision = 0;
 const keyFaceAssetIds = new WeakMap();
@@ -268,6 +282,39 @@ const currentPage = () => state.profile.pages[state.profile.activePage];
 const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
 const definition = (id) => state.actions.find((action) => action.id === id);
 
+function applyProfileNavigation({ navigation = 'page', targetPage, direction, physicalKey = state.selectedKey + 1 } = {}) {
+  const pages = state.profile.pages || [];
+  const count = pages.length;
+  if (!count) return false;
+  state.profile.folderStack = Array.isArray(state.profile.folderStack) ? state.profile.folderStack : [];
+  if (navigation === 'folder-back' || navigation === 'back') {
+    const entry = state.profile.folderStack.pop();
+    if (!entry || !Number.isInteger(entry.fromPage) || entry.fromPage < 0 || entry.fromPage >= count) return false;
+    state.profile.activePage = entry.fromPage;
+  } else if (navigation === 'folder') {
+    const target = Number(targetPage);
+    if (!Number.isInteger(target) || target < 0 || target >= count || target === state.profile.activePage) return false;
+    if (state.profile.folderStack.length >= 10) {
+      showToast(t('folderDepthLimit'));
+      return false;
+    }
+    state.profile.folderStack.push({ fromPage: state.profile.activePage, targetPage: target, folderKey: Math.max(0, Math.min(14, Number(physicalKey) - 1)) });
+    state.profile.activePage = target;
+  } else {
+    const target = Number(targetPage);
+    if (Number.isInteger(target) && target >= 0 && target < count) state.profile.activePage = target;
+    else if (direction === 'previous' || direction === 'next') {
+      const step = direction === 'previous' ? -1 : 1;
+      state.profile.activePage = (state.profile.activePage + step + count) % count;
+    } else return false;
+    state.profile.folderStack = [];
+  }
+  state.selectedKey = 0;
+  saveProfile();
+  renderActivePage();
+  return true;
+}
+
 function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
@@ -279,11 +326,27 @@ function buttonDeckText(button) {
     if (selectedName) return selectedName.slice(0, 40);
   }
   const action = definition(button.actionId);
-  return action?.name?.[state.lang] || action?.name?.es || button.legacy?.label || '';
+  return localizedText(action?.name, button.legacy?.label || '');
 }
 
 function buttonDeckDisplayText(button) {
   return button?.showTitle === false ? '' : buttonDeckText(button);
+}
+
+function deckTitleLines(value, maxCharacters = 13) {
+  const lines = [];
+  let line = '';
+  for (const word of String(value || '').trim().split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (candidate.length > maxCharacters && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 function tileAccentColor(button) {
@@ -295,6 +358,12 @@ function tileAccentColor(button) {
     amber: '#ffb454',
     rose: '#ff6f91'
   };
+  if (button?.actionId === 'system.metric' && button.config?.metric !== 'net') {
+    const threshold = Number(button.config?.alertThreshold);
+    const metric = button.config?.metric || 'cpu';
+    const reading = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+    if (Number.isFinite(threshold) && threshold >= 1 && Number.isFinite(reading) && reading >= threshold) return '#ff5964';
+  }
   const chosen = palette[button?.config?.accentColor];
   if (chosen) return chosen;
   if (button?.actionId === 'system.metric') {
@@ -302,6 +371,7 @@ function tileAccentColor(button) {
   }
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
+    if (button.config?.layout === 'air-quality') return airQualityAccent(airQualityValue(weather, button), button.config?.aqiStandard);
     return weatherCodeAccent(weatherSelectedDay(weather, button)?.code ?? weather?.code);
   }
   return button?.actionId === 'system.clock' ? '#74b6ff' : '#6fc9ff';
@@ -319,7 +389,7 @@ function tileTextColor(button) {
 
 function tilePartScale(button, part) {
   const scale = Number(button?.tileSizes?.[part]);
-  return Number.isFinite(scale) && scale > 0 ? Math.max(0.5, Math.min(1.8, scale)) : 1;
+  return Number.isFinite(scale) && scale > 0 ? Math.max(0.5, Math.min(2.5, scale)) : 1;
 }
 
 function tileBaseTextScale(button) {
@@ -344,13 +414,13 @@ function tilePreviewSizes(button, viewportWidth = window.innerWidth) {
     keyIcon: Math.min(100, 50 + 12 * (visualScale - 1)),
     tileIcon: Math.min(44, 30 + 6 * (visualScale - 1)),
     metricValue: Math.min(resized ? 64 : 46, (resized ? 23 : 18) + (resized ? 12 : 9) * visualScale),
-    metricNet: Math.min(22, 11 + 2 * visualScale),
+    metricNet: Math.min(20, 12 + 1.5 * visualScale),
     metricCompactValue: clampVw(27, 5.4, 48),
     metricCompactNet: clampVw(11, 2.2, 18),
     metricRingValue: clampVw(12, 2.4, 19),
     metricRingSize: clampVw(52, 11, 70),
     clockDial: Math.min(98, 70 + 8 * (visualScale - 1)),
-    clockValue: Math.min(clockDateMode ? 30 : 52, clockDateMode ? 12 + 3 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
+    clockValue: Math.min(clockDateMode ? 17 : 52, clockDateMode ? 11 + 1.2 * visualScale : clock12Hour ? 12 + 4 * visualScale : 20 + 10 * visualScale),
     weatherValue: weatherLayout === 'compact' ? clampVw(29, 5.7, 48) : weatherLayout === 'icon' ? clampVw(20, 4, 30) : clampVw(24, 5, 42),
     weatherIcon: 42,
     weatherLocation: weatherLayout === 'icon' ? 8 : 9,
@@ -363,17 +433,77 @@ function tileCanvasFont(button, cssPixels, part = 'value', tileHeight = 1) {
   return Math.round(cssPixels * 3 * scale / Math.max(1, tileHeight));
 }
 
+function fillCanvasTextToWidth(context, text, x, y, maxWidth, minimumPixels = 12) {
+  const originalFont = context.font;
+  const parsedSize = Number.parseFloat(originalFont.match(/([\d.]+)px/)?.[1] || '16');
+  const measuredWidth = context.measureText(String(text)).width;
+  if (measuredWidth > maxWidth && measuredWidth > 0) {
+    const fittedSize = Math.max(minimumPixels, parsedSize * maxWidth / measuredWidth * 0.96);
+    context.font = originalFont.replace(/[\d.]+px/, `${fittedSize.toFixed(2)}px`);
+  }
+  context.fillText(String(text), x, y);
+  context.font = originalFont;
+}
+
 let tilePreviewScaleObserver = null;
+let tileTextMeasureContext = null;
 function updateTilePreviewScales(grid = document.querySelector('#keyGrid')) {
   if (!grid) return;
   grid.querySelectorAll('.deck-key[data-key-index]').forEach((tile) => {
     const button = currentPage()?.buttons[Number(tile.dataset.keyIndex)];
     const size = buttonSize(button);
-    const bounds = tile.getBoundingClientRect();
+    const bounds = (tile.querySelector('.key-display') || tile).getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const scale = Math.max(0.25, Math.min(3, bounds.width / (100 * size.width), bounds.height / (100 * size.height)));
     tile.style.setProperty('--tile-preview-scale', scale.toFixed(3));
+    fitClockPreviewText(tile);
   });
+}
+
+function fitClockPreviewText(tile) {
+  const value = tile?.querySelector('.clock-value');
+  if (!value || tile.classList.contains('clock-analog-layout')) return;
+  tileTextMeasureContext ||= document.createElement('canvas').getContext('2d');
+  if (!tileTextMeasureContext) return;
+  // Always measure at the unscaled size. Measuring after applying the previous
+  // fit value feeds the shrink factor back into the next calculation and makes
+  // clock/date text oscillate as the preview refreshes.
+  value.style.setProperty('--clock-fit', '1');
+  const computed = getComputedStyle(value);
+  tileTextMeasureContext.font = `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+  const text = value.textContent || '';
+  const glyphWidth = tileTextMeasureContext.measureText(text).width;
+  const letterSpacing = Number.parseFloat(computed.letterSpacing) || 0;
+  const textWidth = glyphWidth + Math.max(0, text.length - 1) * letterSpacing;
+  const availableWidth = Math.max(0, value.clientWidth - 4);
+  const fit = textWidth > 0 ? Math.max(0.45, Math.min(1, 0.96 * availableWidth / textWidth)) : 1;
+  value.style.setProperty('--clock-fit', fit.toFixed(3));
+}
+
+function drawMetricNetworkIcon(context, x, centerY, size, color) {
+  const downX = x + size * 0.34;
+  const upX = x + size * 0.68;
+  const top = centerY - size * 0.38;
+  const bottom = centerY + size * 0.38;
+  const head = size * 0.18;
+  context.save();
+  context.strokeStyle = color;
+  context.lineWidth = Math.max(3, size * 0.075);
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.beginPath();
+  context.moveTo(downX, top);
+  context.lineTo(downX, bottom);
+  context.moveTo(downX - head, bottom - head);
+  context.lineTo(downX, bottom);
+  context.lineTo(downX + head, bottom - head);
+  context.moveTo(upX, bottom);
+  context.lineTo(upX, top);
+  context.moveTo(upX - head, top + head);
+  context.lineTo(upX, top);
+  context.lineTo(upX + head, top + head);
+  context.stroke();
+  context.restore();
 }
 
 function observeTilePreviewScale(grid) {
@@ -496,13 +626,31 @@ function normalizeProfileButtonSizes(profile) {
         }
         if (!Object.keys(button.tileSizes).length) delete button.tileSizes;
       }
-      if (!button || !['profile.nextPage', 'profile.previousPage'].includes(button.actionId)) continue;
-      const step = button.actionId === 'profile.previousPage' ? -1 : 1;
-      button.actionId = 'profile.gotoPage';
-      button.config = { ...(button.config || {}), pageIndex: (pageIndex + step + pages.length) % pages.length };
+      if (!button) continue;
+      if (['profile.nextPage', 'profile.previousPage'].includes(button.actionId)) {
+        const step = button.actionId === 'profile.previousPage' ? -1 : 1;
+        button.actionId = 'profile.gotoPage';
+        button.config = { ...(button.config || {}), pageIndex: (pageIndex + step + pages.length) % pages.length };
+      }
+      if (button.actionId === 'profile.gotoPage' || button.actionId === 'profile.folder') {
+        button.config ||= {};
+        const target = Number(button.config.pageIndex);
+        button.config.pageIndex = Number.isInteger(target) ? Math.min(Math.max(target, 0), pages.length - 1) : 0;
+      }
     }
     normalizePageButtonSizes(page);
   }
+  profile.activePage = Math.min(Math.max(0, Number(profile.activePage) || 0), Math.max(0, pages.length - 1));
+  const stack = Array.isArray(profile.folderStack) ? profile.folderStack.slice(0, 10) : [];
+  const validStack = [];
+  for (const entry of stack) {
+    const fromPage = Number(entry?.fromPage);
+    const targetPage = Number(entry?.targetPage);
+    const folderKey = Number(entry?.folderKey);
+    if (!Number.isInteger(fromPage) || !Number.isInteger(targetPage) || fromPage < 0 || targetPage < 0 || fromPage >= pages.length || targetPage >= pages.length || fromPage === targetPage || (validStack.length && fromPage !== validStack.at(-1).targetPage)) break;
+    validStack.push({ fromPage, targetPage, folderKey: Number.isInteger(folderKey) ? Math.min(Math.max(folderKey, 0), 14) : 0 });
+  }
+  profile.folderStack = validStack.at(-1)?.targetPage === profile.activePage ? validStack : [];
 }
 
 function formatMetricValueFrom(metrics, metric) {
@@ -520,16 +668,103 @@ function formatMetricValue(metric) {
   return formatMetricValueFrom(state.metrics, metric);
 }
 
+const metricHistoryLimit = 60;
+const metricHistoryWindowMs = 60_000;
+const metricSvgNamespace = 'http://www.w3.org/2000/svg';
+
+function recentMetricHistory(history = state.metricHistory, now = Date.now()) {
+  const cutoff = now - metricHistoryWindowMs;
+  return history.filter((sample) => Number.isFinite(sample.timestamp) && sample.timestamp >= cutoff && sample.timestamp <= now);
+}
+
+function metricHistoryDatasets(metric, history = state.metricHistory, accent = '#59d895') {
+  const recent = recentMetricHistory(history);
+  if (metric === 'net') return [
+    { values: recent.map((sample) => sample.down), color: accent },
+    { values: recent.map((sample) => sample.up), color: '#54c8ee' },
+  ];
+  const key = metric === 'ram' ? 'ram' : metric;
+  return [{ values: recent.map((sample) => sample[key]), color: accent }];
+}
+
+function metricHistorySignature(metric, history = state.metricHistory) {
+  return JSON.stringify(metricHistoryDatasets(metric, history).map(({ values }) => values));
+}
+
+function metricHistoryPoints(values, maxValue, width, height, padding = 3) {
+  const points = values.length ? values : [0];
+  return points.map((value, index) => {
+    const x = padding + (points.length < 2 ? width - padding * 2 : index * (width - padding * 2) / (points.length - 1));
+    const y = height - padding - Math.max(0, Math.min(1, Number(value) / maxValue)) * (height - padding * 2);
+    return [x, y];
+  });
+}
+
+function updateMetricHistoryChart(chart, metric, accent) {
+  if (!chart) return;
+  const svg = document.createElementNS(metricSvgNamespace, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 42');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const y of [4, 21, 38]) {
+    const grid = document.createElementNS(metricSvgNamespace, 'line');
+    grid.setAttribute('x1', '0'); grid.setAttribute('x2', '120');
+    grid.setAttribute('y1', String(y)); grid.setAttribute('y2', String(y));
+    grid.setAttribute('stroke', '#ffffff'); grid.setAttribute('stroke-opacity', '.13');
+    grid.setAttribute('stroke-width', '1'); svg.append(grid);
+  }
+  const datasets = metricHistoryDatasets(metric, state.metricHistory, accent);
+  const maxValue = metric === 'net'
+    ? Math.max(1, ...datasets.flatMap(({ values }) => values))
+    : 100;
+  for (const dataset of datasets) {
+    const points = metricHistoryPoints(dataset.values, maxValue, 120, 42, 3);
+    const line = document.createElementNS(metricSvgNamespace, 'polyline');
+    line.setAttribute('points', points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', dataset.color);
+    line.setAttribute('stroke-width', '2.2'); line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('stroke-linejoin', 'round'); svg.append(line);
+  }
+  chart.replaceChildren(svg);
+}
+
+function drawMetricHistoryChart(context, metric, x, y, width, height, accent) {
+  const datasets = metricHistoryDatasets(metric, state.metricHistory, accent);
+  const maxValue = metric === 'net'
+    ? Math.max(1, ...datasets.flatMap(({ values }) => values))
+    : 100;
+  context.save();
+  context.strokeStyle = '#ffffff24'; context.lineWidth = 2;
+  for (const fraction of [0, 0.5, 1]) {
+    const lineY = y + height * fraction;
+    context.beginPath(); context.moveTo(x, lineY); context.lineTo(x + width, lineY); context.stroke();
+  }
+  for (const dataset of datasets) {
+    const points = metricHistoryPoints(dataset.values, maxValue, width, height, 4);
+    context.beginPath();
+    points.forEach(([pointX, pointY], index) => {
+      if (index === 0) context.moveTo(x + pointX, y + pointY);
+      else context.lineTo(x + pointX, y + pointY);
+    });
+    context.strokeStyle = dataset.color; context.lineWidth = 5;
+    context.lineCap = 'round'; context.lineJoin = 'round';
+    context.shadowColor = dataset.color; context.shadowBlur = 8;
+    context.stroke(); context.shadowBlur = 0;
+  }
+  context.restore();
+}
+
 function metricTileDisplaySignature(metrics) {
   const buttons = currentPage()?.buttons || [];
   return JSON.stringify(buttons.flatMap((button, anchor) => {
     if (button?.actionId !== 'system.metric') return [];
     const metric = button.config?.metric || 'cpu';
+    const presentation = button.config?.presentation || 'dashboard';
     if (metric === 'net') {
       const down = Number.isFinite(metrics.down) ? metrics.down : 0;
       const up = Number.isFinite(metrics.up) ? metrics.up : 0;
       const total = Math.max(down, up, 1);
-      return [[anchor, metric, formatMetricValueFrom(metrics, metric), Math.round(248 * down / total)]];
+      return [[anchor, metric, presentation, formatMetricValueFrom(metrics, metric), Math.round(248 * down / total), tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])]];
     }
     const value = metrics[metric];
     const numeric = metric === 'ram' ? Number(metrics.ram?.percent) : Number(value);
@@ -537,7 +772,7 @@ function metricTileDisplaySignature(metrics) {
     const detail = metric === 'ram' && metrics.ram
       ? `${formatBytes(metrics.ram.used)} / ${formatBytes(metrics.ram.total)}`
       : t('metricLive');
-    return [[anchor, metric, formatMetricValueFrom(metrics, metric), barPixels, detail]];
+    return [[anchor, metric, presentation, formatMetricValueFrom(metrics, metric), barPixels, detail, tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])]];
   }));
 }
 
@@ -557,8 +792,16 @@ function formatBytes(bytes) {
   return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
 
+function pageMetricKinds() {
+  const supported = new Set(['cpu', 'gpu', 'ram', 'net']);
+  return [...new Set((currentPage()?.buttons || [])
+    .filter((button) => button?.actionId === 'system.metric')
+    .map((button) => button.config?.metric || 'cpu')
+    .filter((metric) => supported.has(metric)))];
+}
+
 function pageHasMetricTiles() {
-  return (currentPage()?.buttons || []).some((button) => button?.actionId === 'system.metric');
+  return pageMetricKinds().length > 0;
 }
 
 function pageHasClockTiles() {
@@ -644,13 +887,79 @@ function weatherTemperatureValue(value, button) {
   return `${temperature}°`;
 }
 
-function weatherDetailLabel(weather, button) {
-  if (!weather) return state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…';
+function finiteApiNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function airQualityValue(weather, button) {
+  const field = button?.config?.aqiStandard === 'us' ? 'usAqi' : 'europeanAqi';
+  const value = finiteApiNumber(weather?.airQuality?.[field]);
+  return value === null ? null : Math.max(0, Math.round(value));
+}
+
+function airQualityLabel(value, standard = 'european') {
+  if (!Number.isFinite(value)) return state.lang === 'es' ? 'Sin datos' : 'Unavailable';
+  if (standard === 'us') {
+    if (value <= 50) return state.lang === 'es' ? 'Buena' : 'Good';
+    if (value <= 100) return state.lang === 'es' ? 'Moderada' : 'Moderate';
+    if (value <= 150) return state.lang === 'es' ? 'Riesgo para grupos sensibles' : 'Sensitive groups';
+    if (value <= 200) return state.lang === 'es' ? 'Insalubre' : 'Unhealthy';
+    if (value <= 300) return state.lang === 'es' ? 'Muy insalubre' : 'Very unhealthy';
+    return state.lang === 'es' ? 'Peligrosa' : 'Hazardous';
+  }
+  if (value <= 20) return state.lang === 'es' ? 'Buena' : 'Good';
+  if (value <= 40) return state.lang === 'es' ? 'Aceptable' : 'Fair';
+  if (value <= 60) return state.lang === 'es' ? 'Moderada' : 'Moderate';
+  if (value <= 80) return state.lang === 'es' ? 'Mala' : 'Poor';
+  if (value <= 100) return state.lang === 'es' ? 'Muy mala' : 'Very poor';
+  return state.lang === 'es' ? 'Extremadamente mala' : 'Extremely poor';
+}
+
+function airQualityAccent(value, standard = 'european') {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '#6fc9ff';
+  const aqi = Number(value);
+  if (standard === 'us') {
+    if (aqi <= 50) return '#00e400';
+    if (aqi <= 100) return '#ffff00';
+    if (aqi <= 150) return '#ff7e00';
+    if (aqi <= 200) return '#ff0000';
+    if (aqi <= 300) return '#8f3f97';
+    return '#7e0023';
+  }
+  if (aqi <= 20) return '#59d895';
+  if (aqi <= 40) return '#c6df59';
+  if (aqi <= 60) return '#ffb454';
+  if (aqi <= 80) return '#ff795c';
+  if (aqi <= 100) return '#ff5964';
+  return '#c77dff';
+}
+
+function weatherValueLabel(weather, button) {
   if (button?.config?.layout === 'forecast') {
     const day = weatherSelectedDay(weather, button) || weather;
-    const low = weatherTemperatureValue(day.low, button);
+    return `${weatherTemperatureValue(day?.high, button)} / ${weatherTemperatureValue(day?.low, button)}`;
+  }
+  return button?.config?.layout === 'air-quality'
+    ? String(airQualityValue(weather, button) ?? '—')
+    : weatherTemperature(weather, button);
+}
+
+function airQualityDetail(weather) {
+  const pm25 = finiteApiNumber(weather?.airQuality?.pm25);
+  if (pm25 === null) return state.lang === 'es' ? 'PM2.5 —' : 'PM2.5 —';
+  const rounded = Math.round(pm25 * 10) / 10;
+  return `PM2.5 ${rounded} µg/m³`;
+}
+
+function weatherDetailLabel(weather, button) {
+  if (!weather) return state.lang === 'es' ? 'Cargando clima…' : 'Loading weather…';
+  if (button?.config?.layout === 'air-quality') return airQualityLabel(airQualityValue(weather, button), button.config?.aqiStandard);
+  if (button?.config?.layout === 'forecast') {
+    const day = weatherSelectedDay(weather, button) || weather;
     const precipitation = Number.isFinite(day.precipitationProbability) ? `${Math.round(day.precipitationProbability)}%` : '—%';
-    return `↓${low} · ☂${precipitation}`;
+    return state.lang === 'es' ? `Lluvia ${precipitation}` : `Rain ${precipitation}`;
   }
   if (button?.config?.layout === 'thermal') {
     const feelsLike = weatherTemperatureValue(weather.apparentTemperature, button);
@@ -665,7 +974,7 @@ function weatherDetailLabel(weather, button) {
 
 function weatherDataSignature(weather) {
   if (!weather) return '';
-  const { fetchedAt, ...data } = weather;
+  const { fetchedAt, airQualityFetchedAt, ...data } = weather;
   return JSON.stringify(data);
 }
 
@@ -732,6 +1041,55 @@ async function refreshWeatherTiles() {
       updateDynamicTileDisplays();
     } finally { state.weatherBusy.delete(city); }
   }));
+  await refreshAirQualityTiles();
+}
+
+async function refreshAirQualityTiles() {
+  if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
+  const cities = [...new Set(pageWeatherTiles()
+    .filter(({ button }) => button.config?.layout === 'air-quality')
+    .map(({ button }) => String(button.config?.city || '').trim())
+    .filter(Boolean))];
+  await Promise.all(cities.map(async (city) => {
+    const weather = state.weather.get(city);
+    if (!Number.isFinite(weather?.latitude) || !Number.isFinite(weather?.longitude)
+      || state.weatherAirQualityBusy.has(city)
+      || Date.now() - Number(weather.airQualityFetchedAt || 0) < weatherRefreshIntervalMs) return;
+    state.weatherAirQualityBusy.add(city);
+    try {
+      const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
+      url.search = new URLSearchParams({
+        latitude: String(weather.latitude),
+        longitude: String(weather.longitude),
+        current: 'european_aqi,us_aqi,pm2_5,pm10',
+        timezone: 'auto',
+      });
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('air_quality_unavailable');
+      const payload = await response.json();
+      const current = payload.current;
+      const europeanAqi = finiteApiNumber(current?.european_aqi);
+      if (!current || europeanAqi === null) throw new Error('air_quality_unavailable');
+      const previousSignature = weatherDataSignature(weather);
+      const next = {
+        ...weather,
+        airQuality: {
+          europeanAqi,
+          usAqi: finiteApiNumber(current.us_aqi),
+          pm25: finiteApiNumber(current.pm2_5),
+          pm10: finiteApiNumber(current.pm10),
+        },
+        airQualityFetchedAt: Date.now(),
+      };
+      state.weather.set(city, next);
+      updateDynamicTileDisplays();
+      if (weatherDataSignature(next) !== previousSignature && state.hidDevice?.native) scheduleMetricImages();
+    } catch {
+      const latest = state.weather.get(city);
+      if (latest) state.weather.set(city, { ...latest, airQualityFetchedAt: Date.now() });
+      updateDynamicTileDisplays();
+    } finally { state.weatherAirQualityBusy.delete(city); }
+  }));
 }
 
 function clockParts(button, now = new Date()) {
@@ -795,23 +1153,29 @@ function scheduleClockRefresh() {
 }
 
 async function refreshSystemMetrics() {
-  if (!pageHasMetricTiles() || state.metricsFetchBusy) return;
+  const requestedMetrics = pageMetricKinds();
+  if (!requestedMetrics.length || state.metricsFetchBusy) return;
   state.metricsFetchBusy = true;
   try {
-    const { response, data: metrics } = await requestJsonWithTimeout('/api/system/stats', { cache: 'no-store' }, localRequestTimeouts.metrics);
+    const query = new URLSearchParams({ metrics: requestedMetrics.join(','), intervalMs: String(effectiveMetricsRefreshInterval()) });
+    const { response, data: metrics } = await requestJsonWithTimeout(`/api/system/stats?${query}`, { cache: 'no-store' }, localRequestTimeouts.metrics);
     if (!response.ok || !metrics || typeof metrics !== 'object') return;
     const nextMetrics = { ...state.metrics, ...metrics };
     const previous = state.metrics;
-    const unchanged = previous.cpu === nextMetrics.cpu
-      && previous.gpu === nextMetrics.gpu
-      && previous.down === nextMetrics.down
-      && previous.up === nextMetrics.up
-      && previous.ram?.used === nextMetrics.ram?.used
-      && previous.ram?.total === nextMetrics.ram?.total
-      && previous.ram?.percent === nextMetrics.ram?.percent;
-    if (unchanged) return;
-    const visibleChanged = metricTileDisplaySignature(previous) !== metricTileDisplaySignature(nextMetrics);
+    const previousSignature = metricTileDisplaySignature(previous);
+    const lastSample = state.metricHistory.at(-1);
+    const sampleValue = (value, prior) => value != null && Number.isFinite(Number(value)) ? Number(value) : prior ?? 0;
+    state.metricHistory.push({
+      timestamp: Date.now(),
+      cpu: sampleValue(nextMetrics.cpu, lastSample?.cpu),
+      gpu: sampleValue(nextMetrics.gpu, lastSample?.gpu),
+      ram: sampleValue(nextMetrics.ram?.percent, lastSample?.ram),
+      down: sampleValue(nextMetrics.down, lastSample?.down),
+      up: sampleValue(nextMetrics.up, lastSample?.up),
+    });
+    if (state.metricHistory.length > metricHistoryLimit) state.metricHistory.shift();
     state.metrics = nextMetrics;
+    const visibleChanged = previousSignature !== metricTileDisplaySignature(nextMetrics);
     if (!visibleChanged) return;
     updateDynamicTileDisplays();
     if (state.hidDevice?.native) scheduleMetricImages();
@@ -870,7 +1234,7 @@ function updateMetricPolling() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (pageHasMetricTiles()) {
     void refreshSystemMetrics();
-    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, 1000);
+    state.metricPollTimer = setInterval(() => { void refreshSystemMetrics(); }, effectiveMetricsRefreshInterval());
   }
   if (pageHasClockTiles()) {
     state.lastClockImageMinute = '';
@@ -883,13 +1247,24 @@ function updateMetricPolling() {
   }
 }
 
+function effectiveMetricsRefreshInterval() {
+  return document.visibilityState === 'hidden'
+    ? Math.max(5000, state.metricsRefreshIntervalMs)
+    : state.metricsRefreshIntervalMs;
+}
+
+document.addEventListener('visibilitychange', updateMetricPolling);
+
 function updateDynamicTileDisplays() {
   const buttons = currentPage()?.buttons || [];
+  const selectedButton = buttons[state.selectedKey];
+  if (selectedButton?.actionId === 'system.weather') refreshTileLayoutChoicePreviews(selectedButton);
   document.querySelectorAll('#keyGrid .deck-key[data-key-index]').forEach((tile) => {
     const button = buttons[Number(tile.dataset.keyIndex)];
     if (!button) return;
     if (button.actionId === 'system.metric') {
       const metric = button.config?.metric || 'cpu';
+      tile.style.setProperty('--tile-accent', tileAccentColor(button));
       const value = tile.querySelector('.metric-value');
       if (value) value.textContent = formatMetricValue(metric);
       const ring = tile.querySelector('.metric-ring');
@@ -908,11 +1283,15 @@ function updateDynamicTileDisplays() {
           fill.style.width = `${Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0))}%`;
         }
       }
+      updateMetricHistoryChart(tile.querySelector('.metric-history-chart'), metric, tileAccentColor(button));
     } else if (button.actionId === 'system.clock') {
       const value = tile.querySelector('.clock-value');
       const parts = clockParts(button);
       const isDate = button.config?.showDate === true || button.config?.displayMode === 'date';
-      if (value) value.textContent = isDate ? parts.date : parts.time;
+      if (value) {
+        value.textContent = isDate ? parts.date : parts.time;
+        fitClockPreviewText(tile);
+      }
       const dial = tile.querySelector('.clock-dial');
       if (dial) {
         dial.style.setProperty('--clock-hour-angle', `${((parts.clockHour % 12) + parts.clockMinute / 60) * 30}deg`);
@@ -927,7 +1306,7 @@ function updateDynamicTileDisplays() {
       if (symbol) symbol.src = weatherIconSrc(weather, button);
       const value = tile.querySelector('.weather-value');
       const condition = tile.querySelector('.weather-condition');
-      if (value) value.textContent = weatherTemperature(weather, button);
+      if (value) value.textContent = weatherValueLabel(weather, button);
       if (condition) condition.textContent = weatherDetailLabel(weather, button);
       const city = tile.querySelector('.weather-city');
       if (city) city.textContent = weatherTileLocationLabel(weather, button);
@@ -935,8 +1314,48 @@ function updateDynamicTileDisplays() {
       tile.classList.toggle('weather-icon-layout', button.config?.layout === 'icon');
       tile.classList.toggle('weather-forecast-layout', button.config?.layout === 'forecast');
       tile.classList.toggle('weather-thermal-layout', button.config?.layout === 'thermal');
+      tile.classList.toggle('weather-air-quality-layout', button.config?.layout === 'air-quality');
+    }
+    if (['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator'].includes(button.actionId)) {
+      refreshTileFacePreview(tile, button);
     }
   });
+}
+
+function refreshTileLayoutChoicePreviews(button) {
+  const editor = document.querySelector('#selectionEditor');
+  if (!editor || button?.actionId !== 'system.weather') return;
+  editor.querySelectorAll('.tile-layout-choices .layout-preview').forEach((preview) => {
+    preview.style.setProperty('--preview-accent', tileAccentColor(button));
+  });
+  editor.querySelectorAll('.layout-preview-weather-air-quality .layout-preview-icon').forEach((marker) => {
+    marker.textContent = button.config?.aqiStandard === 'us' ? 'US' : 'EU';
+  });
+}
+
+function refreshTileFacePreview(tile, button) {
+  if (!tile?.isConnected || !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator'].includes(button?.actionId)) return;
+  const display = tile.querySelector('.key-display');
+  if (!display) return;
+  const revision = String((Number(tile.dataset.facePreviewRevision) || 0) + 1);
+  tile.dataset.facePreviewRevision = revision;
+  void keyFaceAsset(button, Number(tile.dataset.keyIndex) + 1).then((face) => {
+    if (!tile.isConnected || tile.dataset.facePreviewRevision !== revision) return;
+    let preview = display.querySelector('.tile-face-preview');
+    if (!preview) {
+      preview = document.createElement('canvas');
+      preview.className = 'tile-face-preview';
+      preview.width = 300;
+      preview.height = 300;
+      preview.setAttribute('aria-hidden', 'true');
+      display.append(preview);
+    }
+    const context = preview.getContext('2d');
+    if (!context) return;
+    context.clearRect(0, 0, preview.width, preview.height);
+    context.drawImage(face, 0, 0, preview.width, preview.height);
+    display.classList.add('canvas-face-active');
+  }).catch(() => { /* Keep the accessible HTML preview if canvas rendering fails. */ });
 }
 
 function appendButtonSizeEditor(container, button) {
@@ -972,7 +1391,6 @@ function appendButtonSizeEditor(container, button) {
       else target[state.selectedKey].size = candidate;
       persistButtonAppearance(target[state.selectedKey]);
       renderEditor();
-      updateMetricPolling();
     });
     label.append(select);
     section.append(label);
@@ -1082,18 +1500,23 @@ function showNativeHostUnavailable() {
 }
 
 function handleNativeDeviceEvent(event) {
-  if (event.event === 'page-navigation') {
-    const count = state.profile.pages.length;
-    if (count < 2) return;
-    const targetPage = Number(event.targetPage);
-    if (Number.isInteger(targetPage) && targetPage >= 0 && targetPage < count) state.profile.activePage = targetPage;
-    else {
-      const step = event.direction === 'previous' ? -1 : 1;
-      state.profile.activePage = (state.profile.activePage + step + count) % count;
-    }
+  if (event.event === 'foreground-app') {
+    if (event.isNextWindow === true || typeof event.target !== 'string' || !event.target) return;
+    const target = event.target.replaceAll('/', '\\').toLocaleLowerCase('en-US');
+    const profileIndex = state.profiles.findIndex((profile) => profile?.autoSwitchEnabled === true
+      && typeof profile.autoSwitchApplication === 'string'
+      && profile.autoSwitchApplication.replaceAll('/', '\\').toLocaleLowerCase('en-US') === target);
+    if (profileIndex < 0 || profileIndex === state.activeProfileIndex) return;
+    state.activeProfileIndex = profileIndex;
+    state.profile = state.profiles[profileIndex];
     state.selectedKey = 0;
+    state.inspectorTab = 'actions';
     void saveProfile();
-    renderActivePage();
+    renderAll();
+    return;
+  }
+  if (event.event === 'page-navigation') {
+    applyProfileNavigation({ navigation: event.navigation || 'page', targetPage: event.targetPage, direction: event.direction, physicalKey: event.physicalKey });
     return;
   }
   if (event.event === 'connected') {
@@ -1223,7 +1646,7 @@ function handleNativeDeviceEvent(event) {
     }
     return;
   }
-  if (event.event === 'action' && event.ok === false) showToast(t('actionLaunchFailed'));
+  if (event.event === 'action' && event.ok === false) showActionLaunchFailure(event.message === 'open_target_failed' ? event.code : event.message);
   if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) showToast(t('switchTaskRan', { n: String(event.taskIndex + 1) }));
   if (event.event === 'error') {
     state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
@@ -1245,6 +1668,11 @@ function localized(value, fallback) {
   const es = typeof value?.es === 'string' ? value.es : '';
   const en = typeof value?.en === 'string' ? value.en : '';
   return { es: es || en || fallback, en: en || es || fallback };
+}
+
+function localizedText(value, fallback = '') {
+  if (typeof value === 'string') return value;
+  return value?.[state.lang] || value?.es || value?.en || fallback;
 }
 
 function normalizeManifestAction(action) {
@@ -1529,12 +1957,25 @@ async function hydrateProfiles() {
   if (hostStoreAvailable) await saveProfile().catch(() => {});
 }
 
-function showToast(message) {
+function showToast(message, action = null) {
   const toast = document.querySelector('#toast');
-  toast.textContent = message;
+  const text = document.createElement('span');
+  text.textContent = message;
+  toast.replaceChildren(text);
+  if (action?.label && typeof action.onClick === 'function') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toast-action';
+    button.textContent = action.label;
+    button.addEventListener('click', action.onClick, { once: true });
+    toast.append(button);
+  }
   toast.classList.add('show');
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+  showToast.timer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.replaceChildren();
+  }, action ? 5000 : 2200);
 }
 
 function setStartupProgress(messageKey, percent, step) {
@@ -1577,10 +2018,8 @@ function localizePage() {
   document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelector('#languageButton').textContent = state.lang.toUpperCase();
-  document.querySelector('#languageSelect').value = state.lang;
-  document.querySelector('#languageSelect option[value="es"]').textContent = t('languageSpanish');
-  document.querySelector('#languageSelect option[value="en"]').textContent = t('languageEnglish');
   document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
+  document.querySelector('#metricsRefreshInterval').value = String(state.metricsRefreshIntervalMs);
   document.querySelector('#themeSelect').value = state.theme.preset;
   document.querySelector('#themeBackground').value = state.theme.background;
   document.querySelector('#themePanel').value = state.theme.panel;
@@ -1588,14 +2027,16 @@ function localizePage() {
   document.querySelector('#customThemeControls').hidden = state.theme.preset !== 'custom';
   applyTheme();
   document.querySelector('#profileTitle').textContent = state.profile.name;
-  document.querySelector('#profileNameSide').textContent = state.profile.name;
-  document.querySelector('#deviceBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
+  document.querySelector('#deviceMenuBadge').textContent = t(state.hidDevice ? 'identified' : 'demo');
+  document.querySelector('#deviceMenuSummary').classList.toggle('is-disconnected', !state.hidDevice?.native);
   const deviceButton = document.querySelector('#identifyDeviceButton');
   deviceButton.textContent = t(state.hidDevice ? 'disconnectDevice' : 'connectDevice');
   const copyDiagnostics = document.querySelector('#copyDeviceDiagnosticsButton');
   copyDiagnostics.textContent = t('copyDeviceDiagnostics');
   copyDiagnostics.hidden = !state.deviceIdentity;
-  document.querySelector('#profileButton').title = t('manageProfiles');
+  document.querySelector('#profileManagerButton').title = t('manageProfiles');
+  document.querySelector('#profileManagerButton').setAttribute('aria-label', t('manageProfiles'));
+  renderProfileNavigation();
   document.querySelector('#saveState').textContent = t('saved');
   if (state.deviceIdentity) {
     const { vendorId, productId, productName } = state.deviceIdentity;
@@ -1634,11 +2075,7 @@ function renderGrid() {
       event.preventDefault();
       const sourceKey = Number(event.dataTransfer.getData('text/key-index'));
       if (!Number.isInteger(sourceKey) || sourceKey < 0 || sourceKey >= 15) return;
-      currentPage().buttons[sourceKey] = null;
-      state.selectedKey = sourceKey;
-      saveProfile();
-      renderAll();
-      showToast(t('tileRemoved'));
+      removeTileWithUndo(currentPage(), sourceKey);
     });
   }
   const buttons = currentPage()?.buttons || [];
@@ -1661,6 +2098,7 @@ function renderGrid() {
     const metricTile = button?.actionId === 'system.metric';
     const clockTile = button?.actionId === 'system.clock';
     const weatherTile = button?.actionId === 'system.weather';
+    const pageIndicatorTile = button?.actionId === 'profile.pageIndicator';
     el.className = `deck-key${i === state.selectedKey ? ' selected' : ''}${resized ? ' resized-key' : ''}`;
     el.type = 'button';
     el.dataset.keyIndex = String(i);
@@ -1668,7 +2106,9 @@ function renderGrid() {
     el.draggable = draggableTile;
     if (draggableTile) el.classList.add('draggable-key');
     const tileBackground = tileBackgroundCss(button?.background);
-    if (tileBackground) el.style.background = tileBackground;
+    const display = document.createElement('span');
+    display.className = 'key-display';
+    if (tileBackground) display.style.background = tileBackground;
     if (metricTile || clockTile || weatherTile) el.style.setProperty('--tile-accent', tileAccentColor(button));
     el.style.setProperty('--key-span-width', String(size.width));
     el.style.setProperty('--key-span-height', String(size.height));
@@ -1695,17 +2135,18 @@ function renderGrid() {
     el.style.setProperty('--weather-icon-size', `${previewSizes.weatherIcon}px`);
     el.style.setProperty('--weather-location-size', `${previewSizes.weatherLocation}px`);
     el.style.setProperty('--weather-condition-size', `${previewSizes.weatherCondition}px`);
-    const catalogName = button?.actionLabel?.name?.[state.lang] || button?.actionLabel?.name?.en;
-    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || action?.name?.[state.lang] : action?.name?.[state.lang] || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
+    const catalogName = localizedText(button?.actionLabel?.name);
+    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || localizedText(action?.name) : localizedText(action?.name) || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
     if (hasVisual) {
       if (hasImage) {
         el.classList.add('has-key-background');
+        if (!resized && buttonDeckDisplayText(button).trim()) el.classList.add('has-key-title');
         const background = document.createElement('img');
         background.className = 'key-background';
         background.alt = '';
         background.src = `data:${asset.mimeType};base64,${asset.data}`;
-        el.append(background);
+        display.append(background);
       }
       const content = document.createElement('span');
       content.className = 'key-content';
@@ -1714,14 +2155,44 @@ function renderGrid() {
       const title = document.createElement('span');
       title.className = 'key-title';
       title.textContent = buttonDeckDisplayText(button);
-      if (metricTile) {
+      if (pageIndicatorTile) {
+        el.classList.add('page-indicator-key');
+        content.classList.add('tile-content', 'page-indicator-content');
+        const pageCount = Math.max(1, state.profile.pages.length);
+        const currentPageNumber = state.profile.activePage + 1;
+        const dial = document.createElement('span');
+        dial.className = 'page-indicator-dial';
+        dial.style.setProperty('--page-progress', `${Math.round(currentPageNumber / pageCount * 100)}%`);
+        const value = document.createElement('span');
+        value.className = 'page-indicator-value';
+        value.textContent = String(currentPageNumber).padStart(2, '0');
+        const count = document.createElement('span');
+        count.className = 'page-indicator-count';
+        count.textContent = `${currentPageNumber} / ${pageCount}`;
+        dial.append(value, count);
+        content.append(dial);
+        if (!resized && buttonDeckDisplayText(button).trim()) {
+          const label = document.createElement('span');
+          label.className = 'page-indicator-label';
+          label.textContent = buttonDeckDisplayText(button);
+          content.append(label);
+        }
+      } else if (metricTile) {
         el.classList.add('metric-key');
         const metric = button.config?.metric || 'cpu';
         const presentation = button.config?.presentation || 'dashboard';
         const ringPresentation = presentation === 'ring' && metric !== 'net';
+        const historyPresentation = presentation === 'history';
         if (presentation === 'compact') el.classList.add('metric-compact');
+        if (presentation === 'minimal') el.classList.add('metric-minimal');
         if (ringPresentation) el.classList.add('metric-ring-layout');
-        icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉';
+        if (historyPresentation) el.classList.add('metric-history-layout');
+        if (metric === 'net' && !hasImage) {
+          icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18m0 0-4-4m4 4 4-4M16 21V3m0 0 4 4m-4-4-4 4"/></svg>';
+          icon.classList.add('metric-network-icon');
+        } else {
+          icon.textContent = hasImage ? '' : (typeof button.icon === 'string' && button.icon.trim()) || ({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉';
+        }
         icon.classList.add('tile-icon');
         const tileLabel = document.createElement('span');
         tileLabel.className = 'tile-label';
@@ -1731,7 +2202,17 @@ function renderGrid() {
         value.textContent = formatMetricValue(metric);
         const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
         content.classList.add('tile-content');
-        if (ringPresentation) {
+        if (historyPresentation) {
+          const header = document.createElement('span');
+          header.className = 'metric-header';
+          if (!hasImage) header.append(icon);
+          if (tileLabel.textContent) header.append(tileLabel);
+          content.append(header, value);
+          const chart = document.createElement('span');
+          chart.className = 'metric-history-chart';
+          updateMetricHistoryChart(chart, metric, tileAccentColor(button));
+          content.append(chart);
+        } else if (ringPresentation) {
           if (tileLabel.textContent) content.append(tileLabel);
           const ring = document.createElement('span');
           ring.className = 'metric-ring';
@@ -1739,7 +2220,7 @@ function renderGrid() {
           ring.append(value);
           content.append(ring);
         } else {
-          if (presentation === 'compact') {
+          if (presentation === 'compact' || presentation === 'minimal') {
             if (tileLabel.textContent) content.append(tileLabel);
           } else {
             const header = document.createElement('span');
@@ -1796,6 +2277,7 @@ function renderGrid() {
         if (button.config?.layout === 'icon') el.classList.add('weather-icon-layout');
         if (button.config?.layout === 'forecast') el.classList.add('weather-forecast-layout');
         if (button.config?.layout === 'thermal') el.classList.add('weather-thermal-layout');
+        if (button.config?.layout === 'air-quality') el.classList.add('weather-air-quality-layout');
         const weather = state.weather.get(String(button.config?.city || '').trim());
         const symbol = document.createElement('img');
         symbol.className = 'weather-symbol';
@@ -1804,7 +2286,7 @@ function renderGrid() {
         symbol.setAttribute('aria-hidden', 'true');
         const value = document.createElement('span');
         value.className = 'weather-value';
-        value.textContent = weatherTemperature(weather, button);
+        value.textContent = weatherValueLabel(weather, button);
         const condition = document.createElement('span');
         condition.className = 'weather-condition';
         condition.textContent = weatherDetailLabel(weather, button);
@@ -1819,12 +2301,31 @@ function renderGrid() {
         if (button.config?.layout === 'icon') content.append(symbol);
         content.append(value, weatherCity, condition);
       } else {
-        icon.textContent = hasImage ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
-        if (!hasImage) content.append(icon);
-        if (title.textContent && !resized) content.append(title);
+        el.classList.add('simple-action-key');
+        const selectedApplicationIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' && typeof button.applicationIcon.data === 'string';
+        const actionTitle = buttonDeckDisplayText(button).trim();
+        if (selectedApplicationIcon && !actionTitle) el.classList.add('application-icon-only');
+        icon.textContent = hasImage || selectedApplicationIcon ? '' : (typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || (hasAction ? '↺' : '•');
+        if (!hasImage && selectedApplicationIcon) {
+          const appIcon = document.createElement('img');
+          appIcon.className = 'key-icon application-icon';
+          appIcon.alt = '';
+          appIcon.src = `data:${button.applicationIcon.mimeType};base64,${button.applicationIcon.data}`;
+          content.append(appIcon);
+        } else if (!hasImage) content.append(icon);
+        if (actionTitle && !resized) {
+          el.classList.add('simple-action-title');
+          title.replaceChildren(...deckTitleLines(actionTitle).slice(0, 3).map((line) => {
+            const lineElement = document.createElement('span');
+            lineElement.className = 'key-title-line';
+            lineElement.textContent = line;
+            return lineElement;
+          }));
+          content.append(title);
+        }
       }
       if (hasAction && !action) el.classList.add('unknown-action');
-      el.append(content);
+      display.append(content);
     } else {
       const number = document.createElement('span');
       number.className = 'key-number';
@@ -1832,8 +2333,9 @@ function renderGrid() {
       const plus = document.createElement('span');
       plus.className = 'empty-plus';
       plus.textContent = '+';
-      el.append(number, plus);
+      display.append(number, plus);
     }
+    el.append(display);
     el.addEventListener('click', () => {
       state.selectedKey = i;
       state.inspectorTab = 'properties';
@@ -1897,33 +2399,62 @@ function renderGrid() {
       slot.append(remove);
     }
     grid.append(slot);
+    if (metricTile || clockTile || weatherTile || pageIndicatorTile) refreshTileFacePreview(el, button);
   }
 
   const nav = document.querySelector('#pageNav');
   nav.replaceChildren();
+  const folderStack = Array.isArray(state.profile.folderStack) ? state.profile.folderStack : [];
+  if (folderStack.length) {
+    const folderLabels = folderStack.map((entry) => {
+      const folderButton = state.profile.pages[entry.fromPage]?.buttons?.[entry.folderKey];
+      return buttonDeckDisplayText(folderButton) || localizedText(definition('profile.folder')?.name, 'Folder');
+    });
+    const back = document.createElement('button');
+    back.className = 'folder-back-tab';
+    back.type = 'button';
+    back.textContent = `↶ ${folderLabels.map((label) => label.slice(0, 12)).join(' › ')}`;
+    back.title = `${t('folderBackLabel')} · ${folderLabels.join(' / ')}`;
+    back.setAttribute('aria-label', `${t('folderBackLabel')}: ${folderLabels.join(' / ')}`);
+    back.addEventListener('click', () => applyProfileNavigation({ navigation: 'back' }));
+    nav.append(back);
+  }
   state.profile.pages.forEach((page, index) => {
     const tab = document.createElement('div');
     tab.className = 'page-tab';
     const button = document.createElement('button');
     button.className = `page-button${index === state.profile.activePage ? ' active' : ''}`;
     button.type = 'button';
-    button.title = `${t('page')} ${index + 1}`;
+    button.title = `${t('page')} ${index + 1} · ${t('renamePageHint')}`;
     button.textContent = page.name || String(index + 1);
+    button.setAttribute('aria-keyshortcuts', 'F2');
+    button.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      openPageRenameDialog(index);
+    });
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== 'F2') return;
+      event.preventDefault();
+      openPageRenameDialog(index);
+    });
     button.addEventListener('click', () => {
       state.profile.activePage = index;
+      state.profile.folderStack = [];
       state.selectedKey = 0;
       saveProfile();
       renderActivePage();
     });
-    const remove = document.createElement('button');
-    remove.className = 'remove-page';
-    remove.type = 'button';
-    remove.textContent = '×';
-    remove.title = t('deletePage');
-    remove.setAttribute('aria-label', `${t('deletePage')} ${index + 1}`);
-    remove.disabled = state.profile.pages.length <= 1;
-    remove.addEventListener('click', () => deletePage(index));
-    tab.append(button, remove);
+    tab.append(button);
+    if (state.profile.pages.length > 1) {
+      const remove = document.createElement('button');
+      remove.className = 'remove-page';
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.title = t('deletePage');
+      remove.setAttribute('aria-label', `${t('deletePage')} ${index + 1}`);
+      remove.addEventListener('click', () => deletePage(index));
+      tab.append(remove);
+    }
     nav.append(tab);
   });
   const add = document.createElement('button');
@@ -2090,13 +2621,96 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   }
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
+    const historyPresentation = button.config?.presentation === 'history';
     const compact = button.config?.presentation === 'compact';
+    const minimal = button.config?.presentation === 'minimal';
     const ringPresentation = button.config?.presentation === 'ring' && metric !== 'net';
     const resized = buttonSize(button).width > 1 || buttonSize(button).height > 1;
     const tileTitle = buttonDeckDisplayText(button);
     const imageTitle = !resized && asset?.mimeType?.startsWith('image/');
     const label = resized || imageTitle ? '' : tileTitle;
     const accent = tileAccentColor(button);
+    if (historyPresentation) {
+      context.textAlign = 'left';
+      context.textBaseline = 'middle';
+      if (!asset?.mimeType?.startsWith('image/')) {
+        context.fillStyle = accent;
+        if (label) {
+          if (metric === 'net') drawMetricNetworkIcon(context, 38, 50, iconFont(previewSizes.tileIcon), accent);
+          else {
+            context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+            context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 38, 50);
+          }
+        } else if (metric === 'net') drawMetricNetworkIcon(context, 150, 50, iconFont(previewSizes.tileIcon), accent);
+        else {
+          context.textAlign = 'center';
+          context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+          context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 150, 50);
+        }
+      }
+      if (label) {
+        context.textAlign = asset?.mimeType?.startsWith('image/') ? 'center' : 'left';
+        context.fillStyle = faceTextColor || '#f1f4f8';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(label.slice(0, 22), asset?.mimeType?.startsWith('image/') ? 150 : 70, 50, asset?.mimeType?.startsWith('image/') ? 270 : 194);
+      }
+      context.textAlign = 'center';
+      context.fillStyle = faceTextColor || accent;
+      if (metric === 'net') {
+        context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
+        fillCanvasTextToWidth(context, `↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 91, 270);
+        context.fillStyle = faceTextColor || '#54c8ee';
+        fillCanvasTextToWidth(context, `↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 117, 270);
+        drawMetricHistoryChart(context, metric, 36, 141, 228, 96, accent);
+      } else {
+        context.font = `bold ${scaledFont(previewSizes.metricValue)}px "Segoe UI", sans-serif`;
+        context.fillText(formatMetricValue(metric), 150, 106, 270);
+        drawMetricHistoryChart(context, metric, 36, 148, 228, 90, accent);
+      }
+      if (imageTitle) {
+        context.fillStyle = faceTextColor || '#e6ebf2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
+      }
+      return canvas;
+    }
+    if (minimal) {
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      if (label) {
+        context.fillStyle = faceTextColor || '#cbd4e2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(label.toLocaleUpperCase(state.lang === 'es' ? 'es-CO' : 'en-US').slice(0, 22), 150, 61, 270);
+      }
+      context.fillStyle = faceTextColor || accent;
+      if (metric === 'net') {
+        context.font = `bold ${scaledFont(previewSizes.metricCompactNet)}px "Segoe UI", sans-serif`;
+        context.fillText(`↓ ${Number.isFinite(state.metrics.down) ? formatRate(state.metrics.down) : '—'}`, 150, 136, 270);
+        context.fillStyle = faceTextColor || accent;
+        context.fillText(`↑ ${Number.isFinite(state.metrics.up) ? formatRate(state.metrics.up) : '—'}`, 150, 194, 270);
+        const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
+        const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
+        const total = Math.max(down, up, 1);
+        context.fillStyle = '#ffffff24';
+        context.fillRect(36, 250, 228, 12);
+        context.fillStyle = accent;
+        context.fillRect(36, 250, 228 * down / total, 12);
+      } else {
+        const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(state.metrics[metric]);
+        context.font = `bold ${scaledFont(previewSizes.metricCompactValue)}px "Segoe UI", sans-serif`;
+        context.fillText(formatMetricValue(metric), 150, label ? 156 : 142, 270);
+        context.fillStyle = '#ffffff24';
+        context.fillRect(36, 246, 228, 15);
+        context.fillStyle = accent;
+        context.fillRect(36, 246, 228 * Math.max(0, Math.min(100, Number.isFinite(numeric) ? numeric : 0)) / 100, 15);
+      }
+      if (imageTitle) {
+        context.fillStyle = faceTextColor || '#e6ebf2';
+        context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+        context.fillText(tileTitle.slice(0, 24), 150, 278, 270);
+      }
+      return canvas;
+    }
     if (compact) {
       context.textAlign = 'center';
       context.textBaseline = 'middle';
@@ -2151,8 +2765,12 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     context.textBaseline = 'middle';
     if (!asset?.mimeType?.startsWith('image/')) {
       context.fillStyle = accent;
-      context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
-      context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤', net: '⇅' })[metric] || '◉', 36, 81);
+      if (metric === 'net') {
+        drawMetricNetworkIcon(context, 36, 81, iconFont(previewSizes.tileIcon), accent);
+      } else {
+        context.font = `bold ${iconFont(previewSizes.tileIcon)}px "Segoe UI", sans-serif`;
+        context.fillText(({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉', 36, 81);
+      }
     }
     const metricLabelX = asset?.mimeType?.startsWith('image/') ? 36 : 150;
     const metricLabelWidth = asset?.mimeType?.startsWith('image/') ? 228 : 114;
@@ -2167,11 +2785,11 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
       const total = Math.max(down, up, 1);
       context.fillText('↓', 36, 137);
       context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
-      context.fillText(Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 84, 137, 180);
+      fillCanvasTextToWidth(context, Number.isFinite(state.metrics.down) ? formatRate(down) : '—', 84, 137, 178);
       context.fillStyle = faceTextColor || '#bac4d1';
       context.font = `bold ${scaledFont(previewSizes.metricNet)}px "Segoe UI", sans-serif`;
       context.fillText('↑', 36, 202);
-      context.fillText(Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 84, 202, 180);
+      fillCanvasTextToWidth(context, Number.isFinite(state.metrics.up) ? formatRate(up) : '—', 84, 202, 178);
       context.fillStyle = '#6a7482';
       context.fillRect(36, imageTitle ? 222 : 252, 228, 15);
       context.fillStyle = accent;
@@ -2244,7 +2862,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const hourFormat = button.config?.hourFormat === false || button.config?.hourFormat === '12h' ? '12h' : '24h';
     context.font = `bold ${scaledFont(previewSizes.clockValue)}px "Segoe UI", sans-serif`;
     const showZone = button.config?.showZone === true && displayMode === 'time';
-    context.fillText((displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
+    fillCanvasTextToWidth(context, (displayMode === 'date' ? parts.date : parts.time).slice(0, 24), 150, showZone ? 151 : 178, 280);
     if (button.config?.showZone === true && displayMode === 'time') {
       context.fillStyle = faceTextColor || '#aab6c6';
       context.font = `bold ${detailFont(9)}px "Segoe UI", sans-serif`;
@@ -2265,6 +2883,45 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     const compact = layout === 'compact';
     const iconLayout = layout === 'icon';
     const extendedDetails = layout === 'forecast' || layout === 'thermal';
+    if (layout === 'air-quality') {
+      const standard = button.config?.aqiStandard === 'us' ? 'us' : 'european';
+      const aqi = airQualityValue(weather, button);
+      const accent = tileAccentColor(button);
+      const centerX = 150;
+      const centerY = 104;
+      const radius = 43;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = faceTextColor || '#e6ebf2';
+      context.font = `bold ${Math.min(detailFont(9), 24)}px "Segoe UI", sans-serif`;
+      fillCanvasTextToWidth(context, standard === 'us' ? 'US AQI' : 'EU AQI', centerX, 27, 270, 12);
+      context.lineWidth = 13;
+      context.lineCap = 'round';
+      context.strokeStyle = '#ffffff20';
+      context.beginPath();
+      context.arc(centerX, centerY, radius, -Math.PI / 2, Math.PI * 1.5);
+      context.stroke();
+      if (aqi !== null) {
+        const aqiMaximum = standard === 'us' ? 500 : 100;
+        context.strokeStyle = accent;
+        context.beginPath();
+        context.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(aqiMaximum, aqi) / aqiMaximum);
+        context.stroke();
+      }
+      context.fillStyle = faceTextColor || accent;
+      context.font = `bold ${Math.min(scaledFont(previewSizes.weatherValue, 'value'), 58)}px "Segoe UI", sans-serif`;
+      fillCanvasTextToWidth(context, aqi === null ? '—' : String(aqi), centerX, centerY - 1, 82, 10);
+      context.fillStyle = faceTextColor || accent;
+      context.font = `bold ${Math.min(scaledFont(previewSizes.weatherCondition, 'condition'), 38)}px "Segoe UI", sans-serif`;
+      fillCanvasTextToWidth(context, airQualityLabel(aqi, standard), centerX, 167, 270, 18);
+      context.fillStyle = faceTextColor || '#aab6c6';
+      context.font = `bold ${Math.min(detailFont(12), 30)}px "Segoe UI", sans-serif`;
+      fillCanvasTextToWidth(context, airQualityDetail(weather), centerX, 211, 270, 18);
+      context.fillStyle = faceTextColor || '#aab6c6';
+      context.font = `bold ${Math.min(scaledFont(previewSizes.weatherLocation, 'location'), 27)}px "Segoe UI", sans-serif`;
+      fillCanvasTextToWidth(context, weatherTileLocationLabel(weather, button).slice(0, 24), centerX, 258, 270, 16);
+      return canvas;
+    }
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = faceTextColor || tileAccentColor(button);
@@ -2279,7 +2936,7 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     context.fillStyle = faceTextColor || tileAccentColor(button);
     context.font = `bold ${scaledFont(previewSizes.weatherValue)}px "Segoe UI", sans-serif`;
-    context.fillText(weatherTemperature(weather, button), 150, iconLayout ? 220 : 142, 260);
+    context.fillText(weatherValueLabel(weather, button), 150, iconLayout ? 220 : 142, 260);
     context.fillStyle = faceTextColor || '#c5d2e2';
     context.font = `bold ${scaledFont(previewSizes.weatherLocation, 'location')}px "Segoe UI", sans-serif`;
     context.fillText(weatherTileLocationLabel(weather, button).slice(0, 24), 150, iconLayout ? 284 : 205, 270);
@@ -2295,22 +2952,57 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     return canvas;
   }
+  if (button?.actionId === 'profile.pageIndicator') {
+    const pageCount = Math.max(1, state.profile.pages.length);
+    const currentPageNumber = state.profile.activePage + 1;
+    const accent = tileAccentColor(button);
+    const radius = 82;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.lineWidth = 9;
+    context.strokeStyle = '#ffffff24';
+    context.beginPath();
+    context.arc(150, 140, radius, -Math.PI / 2, Math.PI * 1.5);
+    context.stroke();
+    context.strokeStyle = accent;
+    context.beginPath();
+    context.arc(150, 140, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * currentPageNumber / pageCount);
+    context.stroke();
+    context.fillStyle = faceTextColor || accent;
+    context.font = `bold ${scaledFont(38)}px "Segoe UI", sans-serif`;
+    context.fillText(String(currentPageNumber).padStart(2, '0'), 150, 132, 210);
+    context.fillStyle = faceTextColor || '#aab6c6';
+    context.font = `bold ${detailFont(10)}px "Segoe UI", sans-serif`;
+    context.fillText(`${currentPageNumber} / ${pageCount}`, 150, 180, 190);
+    if (faceTitle && !resized) {
+      context.fillStyle = faceTextColor || '#e6ebf2';
+      context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
+      context.fillText(faceTitle.slice(0, 24), 150, 270, 270);
+    }
+    return canvas;
+  }
   context.fillStyle = tileActionIconColor(button, action);
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = `${iconFont(previewSizes.keyIcon)}px "Segoe UI", Arial, sans-serif`;
   if (!asset?.mimeType?.startsWith('image/')) {
-    context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, resized ? 145 : 105, 260);
+    const appIcon = button?.actionId === 'system.open' && button.applicationIcon?.mimeType === 'image/png' ? button.applicationIcon : null;
+    if (appIcon?.data) {
+      const image = new Image();
+      try {
+        image.src = `data:${appIcon.mimeType};base64,${appIcon.data}`;
+        await image.decode();
+        const size = Math.min(264, previewSizes.keyIcon * 3 * tilePartScale(button, 'icon') / (resized ? tileHeight : 1));
+        const iconCenterY = faceTitle ? (resized ? 145 : 105) : 150;
+        context.drawImage(image, 150 - size / 2, iconCenterY - size / 2, size, size);
+      } catch { /* Fall back to the standard action symbol if the saved icon is invalid. */ }
+      finally { image.src = ''; }
+    } else {
+      context.fillText((typeof button?.icon === 'string' ? button.icon.trim() : '') || action?.icon || String(physicalKey), 150, faceTitle ? (resized ? 145 : 105) : 150, 260);
+    }
   }
   if (resized) return canvas;
-  const lines = [];
-  let line = '';
-  for (const word of faceTitle.split(/\s+/)) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (candidate.length > 13 && line) { lines.push(line); line = word; }
-    else line = candidate;
-  }
-  if (line) lines.push(line);
+  const lines = deckTitleLines(faceTitle);
   context.font = `bold ${titleFont()}px "Segoe UI", sans-serif`;
   context.fillStyle = faceTextColor || '#e6ebf2';
   if (asset?.mimeType?.startsWith('image/')) {
@@ -2433,19 +3125,20 @@ async function prepareKeyImageBatch(entries) {
 function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
+    const presentation = button.config?.presentation || 'dashboard';
     const barPixels = (value) => Math.round(248 * Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100);
     if (metric === 'net') {
       const down = Number.isFinite(state.metrics.down) ? state.metrics.down : 0;
       const up = Number.isFinite(state.metrics.up) ? state.metrics.up : 0;
       const total = Math.max(down, up, 1);
-      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total), button.config?.presentation || 'dashboard', tileAccentColor(button)];
+      return [metric, formatRate(down), formatRate(up), Math.round(248 * down / total), presentation, tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])];
     }
     const value = state.metrics[metric];
     const numeric = metric === 'ram' ? Number(state.metrics.ram?.percent) : Number(value);
     const detail = metric === 'ram' && state.metrics.ram
       ? `${formatBytes(state.metrics.ram.used)} / ${formatBytes(state.metrics.ram.total)}`
       : t('metricLive');
-    return [metric, formatMetricValue(metric), barPixels(numeric), detail, button.config?.presentation || 'dashboard', tileAccentColor(button)];
+    return [metric, formatMetricValue(metric), barPixels(numeric), detail, presentation, tileAccentColor(button), ...(presentation === 'history' ? [metricHistorySignature(metric)] : [])];
   }
   if (button?.actionId === 'system.clock') {
     const parts = clockParts(button);
@@ -2455,7 +3148,7 @@ function dynamicKeyImageSignature(button) {
   if (button?.actionId === 'system.weather') {
     const weather = state.weather.get(String(button.config?.city || '').trim());
     const selectedDay = weatherSelectedDay(weather, button);
-    return [weatherTileLocationLabel(weather, button), weatherTemperature(weather, button), selectedDay?.code ?? weather?.code, selectedDay?.windSpeed ?? weather?.windSpeed, weather?.isDay, selectedDay?.high, selectedDay?.low, selectedDay?.precipitationProbability, selectedDay?.uvIndex, weather?.humidity, weather?.apparentTemperature, weather?.high, weather?.low, weather?.precipitationProbability, weather?.uvIndex, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
+    return [weatherTileLocationLabel(weather, button), weatherValueLabel(weather, button), selectedDay?.code ?? weather?.code, selectedDay?.windSpeed ?? weather?.windSpeed, weather?.isDay, selectedDay?.high, selectedDay?.low, selectedDay?.precipitationProbability, selectedDay?.uvIndex, weather?.humidity, weather?.apparentTemperature, weather?.high, weather?.low, weather?.precipitationProbability, weather?.uvIndex, weather?.airQuality?.europeanAqi, weather?.airQuality?.usAqi, weather?.airQuality?.pm25, weather?.airQuality?.pm10, button.config?.aqiStandard, button.config?.layout || 'summary', tileAccentColor(button), tileTextColor(button)];
   }
   return null;
 }
@@ -2487,7 +3180,8 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
     buttonSize(button),
     assetId,
     action?.icon,
-    dynamicKeyImageSignature(button)
+    dynamicKeyImageSignature(button),
+    button?.actionId === 'profile.pageIndicator' ? [state.profile.activePage, state.profile.pages.length] : null
   ]);
   let images = state.keyImageRenderCache.get(cachePage);
   if (!images) {
@@ -2568,8 +3262,8 @@ function renderActions() {
   const list = document.querySelector('#actionList');
   const query = state.query.trim().toLocaleLowerCase(state.lang);
   const matching = state.actions.filter((action) => {
-    const category = action.category[state.lang] || action.category.es;
-    const name = action.name[state.lang] || action.name.es;
+    const category = localizedText(action.category);
+    const name = localizedText(action.name);
     return !query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query);
   });
   list.replaceChildren();
@@ -2603,7 +3297,7 @@ function renderActions() {
       copy.className = 'action-card-copy';
       const name = document.createElement('div');
       name.className = 'action-label';
-      name.textContent = action.name[state.lang] || action.name.es;
+      name.textContent = localizedText(action.name, action.id);
       copy.append(name);
       const favorite = document.createElement('button');
       favorite.type = 'button';
@@ -2635,7 +3329,7 @@ function renderActions() {
   const grouped = new Map();
   const categorized = query ? matching : matching.filter((action) => !state.favoriteActionIds.has(action.id));
   categorized.forEach((action) => {
-    const category = action.category[state.lang] || action.category.es;
+    const category = localizedText(action.category);
     if (!grouped.has(category)) grouped.set(category, []);
     grouped.get(category).push(action);
   });
@@ -2690,8 +3384,8 @@ function renderEditor() {
   actions.className = 'editor-actions';
   const kind = document.createElement('span');
   kind.className = 'action-category';
-  kind.textContent = action.name[state.lang] || action.name.es;
-  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  kind.textContent = localizedText(action.name, action.id);
+  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -2725,12 +3419,17 @@ function renderEditor() {
     section.className = 'config-section';
     const title = document.createElement('div');
     title.className = 'field-label config-heading';
-    title.textContent = t('configuration');
+    const usesTileData = ['system.metric', 'system.clock', 'system.weather'].includes(button.actionId);
+    title.textContent = usesTileData ? t('tileContentSettings') : t('configuration');
     section.append(title);
     configFields.forEach((field) => {
-      const fieldLabel = document.createElement('label');
-      fieldLabel.className = 'field-label';
-      fieldLabel.textContent = field.label[state.lang];
+      const visualChoiceField = (button.actionId === 'system.metric' && field.key === 'presentation')
+        || (button.actionId === 'system.clock' && field.key === 'clockStyle')
+        || (button.actionId === 'system.weather' && field.key === 'layout');
+      const fieldLabel = document.createElement(visualChoiceField ? 'div' : 'label');
+      fieldLabel.className = visualChoiceField ? 'field-label visual-choice-field' : 'field-label';
+      fieldLabel.dataset.configKey = field.key;
+      fieldLabel.textContent = localizedText(field.label, field.key);
       let control;
       if (field.type === 'textarea') {
         control = document.createElement('textarea');
@@ -2742,8 +3441,13 @@ function renderEditor() {
           if (button.actionId === 'system.metric' && field.key === 'presentation' && option.value === 'ring' && button.config?.metric === 'net') continue;
           const choice = document.createElement('option');
           choice.value = option.value;
-          choice.textContent = option.label[state.lang];
+          choice.textContent = localizedText(option.label, option.value);
           control.append(choice);
+        }
+        if (visualChoiceField) {
+          control.classList.add('visual-choice-source');
+          control.tabIndex = -1;
+          control.setAttribute('aria-hidden', 'true');
         }
       } else if (field.type === 'profile-page') {
         control = document.createElement('select');
@@ -2794,10 +3498,18 @@ function renderEditor() {
           control.maxLength = Number.isInteger(field.maxLength) ? Math.min(3000, Math.max(1, field.maxLength)) : 3000;
         }
       }
-      control.className = field.type === 'checkbox' ? 'setting-toggle' : 'text-input';
+      if (field.type === 'checkbox') control.className = 'setting-toggle';
+      else if (!visualChoiceField) control.className = 'text-input';
       if (field.type !== 'checkbox') control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
-      if (field.placeholder) control.placeholder = field.placeholder[state.lang];
+      if (field.placeholder) control.placeholder = localizedText(field.placeholder);
       fieldLabel.append(control);
+      if (field.description) {
+        const hint = document.createElement('span');
+        hint.className = 'field-hint';
+        hint.textContent = localizedText(field.description);
+        fieldLabel.append(hint);
+      }
+      if (visualChoiceField) fieldLabel.append(createTileLayoutChoices(button, field, control));
       if (field.key === 'target' && button.actionId === 'system.open') {
         if (button.config?.applicationName) control.value = button.config.applicationName;
         const browse = document.createElement('button');
@@ -2812,6 +3524,7 @@ function renderEditor() {
         installed.textContent = t('chooseApplication');
         installed.addEventListener('click', () => openInstalledApplications(button, control));
         fieldLabel.append(installed);
+        control.addEventListener('change', () => refreshApplicationIcon(button, control.value.trim()));
       }
       if (field.key === 'shortcut' && button.actionId === 'system.hotkey') {
         control.readOnly = true;
@@ -2829,14 +3542,25 @@ function renderEditor() {
       if (field.key === 'clockStyle') fieldLabel.hidden = dateMode;
       if (field.key === 'showZone') fieldLabel.hidden = dateMode;
       if (button.actionId === 'system.weather' && field.key === 'forecastOffset') fieldLabel.hidden = button.config?.layout !== 'forecast';
-      const update = () => {
+      if (button.actionId === 'system.weather' && field.key === 'aqiStandard') fieldLabel.hidden = button.config?.layout !== 'air-quality';
+      if (button.actionId === 'system.metric' && field.key === 'alertThreshold') fieldLabel.hidden = button.config?.metric === 'net';
+      const update = (event) => {
         button.config ||= {};
-        if (button.actionId === 'system.open' && field.key === 'target') delete button.config.applicationName;
+        if (button.actionId === 'system.open' && field.key === 'target') {
+          delete button.config.applicationName;
+          delete button.applicationIcon;
+        }
         if (field.type === 'checkbox') {
           button.config[field.key] = control.checked;
         } else if (field.type === 'number') {
           if (control.value === '') delete button.config[field.key];
-          else if (Number.isFinite(control.valueAsNumber)) button.config[field.key] = control.valueAsNumber;
+          else if (Number.isFinite(control.valueAsNumber)) {
+            const min = Number.isFinite(field.min) ? field.min : Number.NEGATIVE_INFINITY;
+            const max = Number.isFinite(field.max) ? field.max : Number.POSITIVE_INFINITY;
+            const value = Math.max(min, Math.min(max, control.valueAsNumber));
+            button.config[field.key] = value;
+            if (value !== control.valueAsNumber) control.value = String(value);
+          }
         } else {
           button.config[field.key] = control.value;
         }
@@ -2844,27 +3568,135 @@ function renderEditor() {
           button.config.presentation = 'dashboard';
         }
         saveProfile();
+        if (button.actionId === 'system.metric' && field.key === 'alertThreshold' && event?.type === 'change') {
+          renderGrid();
+        }
         if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
-        if (button.actionId === 'system.weather' && field.key === 'city') { renderGrid(); updateMetricPolling(); }
-        if (button.actionId === 'system.weather' && field.key === 'layout') { renderEditor(); renderGrid(); updateMetricPolling(); return; }
-        if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); updateMetricPolling(); }
-        else if (button.actionId === 'system.metric' && field.key === 'metric') { renderEditor(); renderGrid(); updateMetricPolling(); }
+        if (button.actionId === 'system.weather' && field.key === 'layout') {
+          renderEditor(); renderGrid();
+          if (control.value === 'air-quality') void refreshWeatherTiles();
+          return;
+        }
+        if (button.actionId === 'system.weather' && field.key === 'aqiStandard') {
+          refreshTileLayoutChoicePreviews(button);
+          renderGrid();
+          return;
+        }
+        if (button.actionId === 'system.weather' && field.key === 'city') { refreshTileLayoutChoicePreviews(button); renderGrid(); void refreshWeatherTiles(); return; }
+        if (field.type === 'checkbox' && field.key === 'showDate') { renderEditor(); renderGrid(); refreshClockTiles(); }
+        else if (button.actionId === 'system.metric' && field.key === 'metric') { renderEditor(); renderGrid(); }
         else if (field.type === 'select' || field.type === 'timezone' || field.type === 'checkbox') {
           renderGrid();
-          updateMetricPolling();
+          if (button.actionId === 'system.clock') refreshClockTiles();
         }
       };
-      control.addEventListener(['select', 'timezone', 'checkbox', 'profile-page'].includes(field.type) ? 'change' : 'input', update);
-      if (button.actionId === 'system.weather' && field.key === 'city') control.addEventListener('change', () => { renderGrid(); updateMetricPolling(); });
+      const commitOnChange = ['select', 'timezone', 'checkbox', 'profile-page'].includes(field.type)
+        || (button.actionId === 'system.metric' && field.key === 'alertThreshold');
+      control.addEventListener(commitOnChange ? 'change' : 'input', update);
       if (field.type === 'checkbox') fieldLabel.classList.add('field-checkbox');
       section.append(fieldLabel);
     });
+    if (button.actionId === 'system.clock') {
+      const hourFormat = section.querySelector('[data-config-key="hourFormat"]');
+      const showDate = section.querySelector('[data-config-key="showDate"]');
+      if (hourFormat && showDate) {
+        const displayOptions = document.createElement('div');
+        displayOptions.className = 'clock-display-options';
+        if (button.config?.showDate === true || button.config?.displayMode === 'date') displayOptions.classList.add('single-option');
+        displayOptions.setAttribute('role', 'group');
+        displayOptions.setAttribute('aria-label', t('tileContentSettings'));
+        displayOptions.append(showDate, hourFormat);
+        section.insertBefore(displayOptions, section.querySelector('[data-config-key="clockStyle"]') || null);
+      }
+    }
     editor.append(section);
   }
   if (button.actionId === 'multi.action') appendMultiActionEditor(editor, button);
   if (button.actionId === 'system.switch') appendSwitchActionEditor(editor, button);
   appendLegacyDetails(editor, button);
   appendTileDesignEditor(editor, button, false);
+}
+
+function createTileLayoutChoices(button, field, sourceSelect) {
+  const layoutType = button.actionId === 'system.metric' ? 'metric' : button.actionId === 'system.clock' ? 'clock' : 'weather';
+  const grid = document.createElement('div');
+  grid.className = `tile-layout-choices tile-layout-choices-${layoutType}`;
+  grid.dataset.lang = state.lang;
+  grid.setAttribute('role', 'radiogroup');
+  grid.setAttribute('aria-label', localizedText(field.label, field.key));
+  [...sourceSelect.options].forEach((option) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'tile-layout-choice';
+    choice.setAttribute('role', 'radio');
+    choice.setAttribute('aria-checked', String(option.value === sourceSelect.value));
+    choice.setAttribute('aria-label', option.textContent);
+    const preview = document.createElement('span');
+    preview.className = `layout-preview layout-preview-${layoutType}-${option.value}`;
+    preview.style.setProperty('--preview-accent', tileAccentColor(button));
+    const layout = option.value;
+    if (layoutType === 'metric') {
+      const metric = button.config?.metric || 'cpu';
+      grid.dataset.metric = metric;
+      preview.dataset.metric = metric;
+      preview.dataset.metricLabel = ({
+        es: { cpu: 'CPU', gpu: 'GPU', ram: 'RAM', net: 'RED' },
+        en: { cpu: 'CPU', gpu: 'GPU', ram: 'RAM', net: 'NET' },
+      })[state.lang]?.[metric] || 'CPU';
+    }
+    preview.setAttribute('aria-hidden', 'true');
+    for (const part of ['icon', 'value', 'location', 'detail', 'bar', 'sparkline']) {
+      const weatherIcon = layoutType === 'weather' && part === 'icon' && layout === 'icon';
+      const element = document.createElement(weatherIcon ? 'img' : 'span');
+      element.className = `layout-preview-${part}`;
+      if (layoutType === 'metric') {
+        const metric = button.config?.metric || 'cpu';
+        if (part === 'icon') element.textContent = metric === 'net' ? '↕' : ({ cpu: '◉', gpu: '▰', ram: '▤' })[metric] || '◉';
+        if (part === 'value') element.textContent = metric === 'net' ? '↓120 KB/s\n↑8 KB/s' : '42%';
+        if (part === 'detail') element.textContent = preview.dataset.metricLabel;
+      } else if (layoutType === 'weather') {
+        const city = state.lang === 'es' ? 'Bogotá' : 'City';
+        if (part === 'icon' && weatherIcon) {
+          element.src = weatherIconSrc(state.weather.get(String(button.config?.city || '').trim()), { ...button, config: { ...button.config, layout: 'icon' } });
+          element.alt = '';
+        }
+        if (part === 'icon' && layout === 'air-quality') element.textContent = button.config?.aqiStandard === 'us' ? 'US' : 'EU';
+        if (part === 'value') element.textContent = layout === 'forecast' ? '18° / 9°' : layout === 'air-quality' ? '38' : '16°';
+        if (part === 'location' && layout !== 'thermal') element.textContent = city;
+        if (part === 'detail') {
+          const details = {
+            summary: state.lang === 'es' ? 'Lluvia ligera' : 'Light rain',
+            humidity: state.lang === 'es' ? 'Humedad 68%' : 'Humidity 68%',
+            forecast: state.lang === 'es' ? 'Lluvia 20%' : 'Rain 20%',
+            thermal: state.lang === 'es' ? 'Sens. 14° · UV 3' : 'Feels 14° · UV 3',
+            'air-quality': state.lang === 'es' ? 'Buena · PM2.5 6' : 'Good · PM2.5 6',
+          };
+          element.textContent = details[layout] || '';
+        }
+      }
+      preview.append(element);
+    }
+    const label = document.createElement('span');
+    label.className = 'layout-preview-label';
+    label.textContent = option.textContent;
+    choice.append(preview, label);
+    choice.addEventListener('click', () => {
+      sourceSelect.value = option.value;
+      grid.querySelectorAll('.tile-layout-choice').forEach((item) => item.setAttribute('aria-checked', String(item === choice)));
+      sourceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    choice.addEventListener('keydown', (event) => {
+      const delta = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+      if (!delta) return;
+      event.preventDefault();
+      const choices = [...grid.querySelectorAll('.tile-layout-choice')];
+      const next = choices[(choices.indexOf(choice) + delta + choices.length) % choices.length];
+      next.focus();
+      next.click();
+    });
+    grid.append(choice);
+  });
+  return grid;
 }
 
 function appendTileDesignEditor(container, button, open = false) {
@@ -2913,19 +3745,22 @@ function appendTileTextColorEditor(container, button) {
 function appendTileAccentEditor(container, button, field, defaultValue) {
   const fieldLabel = document.createElement('label');
   fieldLabel.className = 'field-label';
-  fieldLabel.textContent = field.label[state.lang] || field.label.es;
+  fieldLabel.textContent = localizedText(field.label, field.key);
   const select = document.createElement('select');
   select.className = 'text-input';
   for (const option of field.options || []) {
     const choice = document.createElement('option');
     choice.value = option.value;
-    choice.textContent = option.label[state.lang] || option.label.es || option.value;
+    choice.textContent = localizedText(option.label, option.value);
     select.append(choice);
   }
   select.value = button.config?.accentColor || defaultValue || 'auto';
   select.addEventListener('change', () => {
     button.config ||= {};
     button.config.accentColor = select.value;
+    fieldLabel.closest('#selectionEditor')?.querySelectorAll('.layout-preview').forEach((preview) => {
+      preview.style.setProperty('--preview-accent', tileAccentColor(button));
+    });
     saveProfile();
     renderGrid();
   });
@@ -2957,7 +3792,7 @@ function appendSwitchActionEditor(container, button) {
     supported.forEach((id) => {
       const option = document.createElement('option');
       option.value = id;
-      option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id;
+      option.textContent = localizedText(definition(id)?.name, id);
       select.append(option);
     });
     select.value = supported.includes(task.actionId) ? task.actionId : 'system.open';
@@ -3064,12 +3899,13 @@ function appendTilePartSizeEditors(container, button) {
   const metricTile = button.actionId === 'system.metric';
   const clockTile = button.actionId === 'system.clock';
   const titleVisible = size.width === 1 && size.height === 1 && button.showTitle !== false && Boolean(buttonDeckDisplayText(button).trim());
-  const iconVisible = !button.imageRef && (weatherTile
+    const iconVisible = button.actionId !== 'profile.pageIndicator' && !button.imageRef && (weatherTile
     ? button.config?.layout === 'icon'
     : metricTile
-      ? button.config?.presentation !== 'compact' && button.config?.presentation !== 'ring'
+      ? !['compact', 'ring', 'minimal'].includes(button.config?.presentation)
       : !clockTile);
-  const detailVisible = clockTile && button.config?.showZone === true && button.config?.displayMode !== 'date' && button.config?.showDate !== true;
+  const detailVisible = (clockTile && button.config?.showZone === true && button.config?.displayMode !== 'date' && button.config?.showDate !== true)
+    || (weatherTile && button.config?.layout === 'air-quality');
   const parts = [
     ...(titleVisible ? [['title', t('tilePartTitleSize')]] : []),
     ...((weatherTile || metricTile || clockTile) ? [['value', t('tilePartValueSize')]] : []),
@@ -3086,7 +3922,7 @@ function appendTilePartSizeEditors(container, button) {
     range.type = 'range';
     range.className = 'text-size-range';
     range.min = '50';
-    range.max = '180';
+    range.max = part === 'icon' ? '250' : '180';
     range.step = '10';
     range.value = String(Math.round(tilePartScale(button, part) * 100));
     const value = document.createElement('output');
@@ -3178,21 +4014,35 @@ function drawWorkflowConnections(canvas) {
   svg.classList.add('workflow-connections');
   svg.setAttribute('width', String(canvas.scrollWidth)); svg.setAttribute('height', String(canvas.scrollHeight));
   svg.setAttribute('viewBox', `0 0 ${canvas.scrollWidth} ${canvas.scrollHeight}`);
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+  marker.id = 'workflow-arrow'; marker.setAttribute('viewBox', '0 0 10 10'); marker.setAttribute('refX', '8'); marker.setAttribute('refY', '5'); marker.setAttribute('markerWidth', '6'); marker.setAttribute('markerHeight', '6'); marker.setAttribute('orient', 'auto-start-reverse');
+  const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path'); arrow.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z'); arrow.setAttribute('fill', '#48cdb8'); marker.append(arrow); defs.append(marker);
+  svg.append(defs);
   rows.slice(0, -1).forEach((row, index) => {
     const next = rows[index + 1];
     const fromX = (Number.parseFloat(row.style.left) || 0) + row.offsetWidth / 2;
     const fromY = (Number.parseFloat(row.style.top) || 0) + row.offsetHeight;
     const toX = (Number.parseFloat(next.style.left) || 0) + next.offsetWidth / 2;
     const toY = Number.parseFloat(next.style.top) || 0;
+    const fromAccent = getComputedStyle(row).getPropertyValue('--node-accent').trim() || '#7665ee';
+    const toAccent = getComputedStyle(next).getPropertyValue('--node-accent').trim() || '#7665ee';
+    const gradientId = `workflow-connection-gradient-${index}`;
+    const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+    gradient.id = gradientId; gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+    gradient.setAttribute('x1', String(fromX)); gradient.setAttribute('y1', String(fromY));
+    gradient.setAttribute('x2', String(toX)); gradient.setAttribute('y2', String(toY));
+    const start = document.createElementNS('http://www.w3.org/2000/svg', 'stop'); start.setAttribute('offset', '0%'); start.setAttribute('stop-color', fromAccent);
+    const end = document.createElementNS('http://www.w3.org/2000/svg', 'stop'); end.setAttribute('offset', '100%'); end.setAttribute('stop-color', toAccent);
+    gradient.append(start, end); defs.append(gradient);
+    const markerId = `workflow-arrow-${index}`;
+    const edgeMarker = marker.cloneNode(true); edgeMarker.id = markerId;
+    edgeMarker.querySelector('path')?.setAttribute('fill', toAccent); defs.append(edgeMarker);
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     const bend = Math.max(30, Math.abs(toY - fromY) * 0.45);
     line.setAttribute('d', `M ${fromX} ${fromY} C ${fromX} ${fromY + bend}, ${toX} ${toY - bend}, ${toX} ${toY}`);
-    line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#48cdb8'); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('marker-end', 'url(#workflow-arrow)'); svg.append(line);
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', `url(#${gradientId})`); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('marker-end', `url(#${markerId})`); svg.append(line);
   });
-  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-  marker.id = 'workflow-arrow'; marker.setAttribute('viewBox', '0 0 10 10'); marker.setAttribute('refX', '8'); marker.setAttribute('refY', '5'); marker.setAttribute('markerWidth', '6'); marker.setAttribute('markerHeight', '6'); marker.setAttribute('orient', 'auto-start-reverse');
-  const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path'); arrow.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z'); arrow.setAttribute('fill', '#48cdb8'); marker.append(arrow); defs.append(marker); svg.prepend(defs);
   canvas.prepend(svg);
 }
 
@@ -3227,18 +4077,26 @@ function migrateWorkflowPausesToWaitBlocks(steps) {
   return changed;
 }
 
+function workflowStepAccent(step) {
+  if (step?.type === 'wait') return '#eab84d';
+  if (step?.type === 'condition') return '#aa86ff';
+  const accents = {
+    'system.open': '#e2a63e',
+    'system.website': '#43bfae',
+    'system.hotkey': '#7869f3',
+    'system.text': '#db6e9d'
+  };
+  if (accents[step?.actionId]) return accents[step.actionId];
+  if (String(step?.actionId || '').startsWith('media.')) return '#ee794d';
+  return '#7665ee';
+}
+
 function renderMultiActionEditorContents(container, button) {
   button.config ||= {};
   if (!Array.isArray(button.config.steps)) button.config.steps = [];
   if (migrateWorkflowPausesToWaitBlocks(button.config.steps)) saveProfile();
   const section = document.createElement('section');
   section.className = 'multi-action-editor';
-  const title = document.createElement('div');
-  title.className = 'field-label config-heading';
-  title.textContent = t('multiSteps');
-  const hint = document.createElement('p');
-  hint.className = 'editor-empty';
-  hint.textContent = t('multiStepsHint');
   const list = document.createElement('div');
   list.className = 'multi-step-list workflow-node-canvas';
   const allowedActions = ['system.open', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
@@ -3246,10 +4104,13 @@ function renderMultiActionEditorContents(container, button) {
   button.config.steps.forEach((step, index) => {
     if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' } };
     if (step.type === 'wait' || step.type === 'condition') {
-      const row = document.createElement('div'); row.className = 'multi-step';
+      const row = document.createElement('div'); row.className = `multi-step workflow-${step.type}`;
+      row.style.setProperty('--node-accent', workflowStepAccent(step));
       const rail = document.createElement('div'); rail.className = 'flow-rail'; rail.setAttribute('aria-hidden', 'true');
+      const badge = document.createElement('span'); badge.className = 'flow-badge'; badge.style.setProperty('--node-accent', workflowStepAccent(step)); badge.textContent = String(index + 1).padStart(2, '0'); rail.append(badge);
       const node = document.createElement('div'); node.className = `flow-node workflow-node workflow-${step.type}`;
       attachWorkflowDragHandle(node, row, index, container, button, step);
+      node.prepend(rail);
       const heading = document.createElement('div'); heading.className = 'field-label config-heading';
       heading.textContent = step.type === 'wait' ? (state.lang === 'es' ? 'ESPERA' : 'WAIT') : (state.lang === 'es' ? 'CONDICIÓN · SI EXISTE ARCHIVO' : 'CONDITION · FILE EXISTS');
       node.append(heading);
@@ -3265,48 +4126,98 @@ function renderMultiActionEditorContents(container, button) {
         pathInput.addEventListener('input', () => { step.condition.path = pathInput.value; saveProfile(); });
         node.append(pathInput);
         for (const branch of ['thenSteps', 'elseSteps']) {
-          const label = document.createElement('div'); label.className = 'field-label'; label.textContent = branch === 'thenSteps' ? (state.lang === 'es' ? 'Si existe' : 'If found') : (state.lang === 'es' ? 'Si no existe' : 'If missing');
-          const select = document.createElement('select'); select.className = 'text-input';
-          const emptyOption = document.createElement('option'); emptyOption.value = ''; emptyOption.textContent = state.lang === 'es' ? 'No hacer nada' : 'Do nothing'; select.append(emptyOption);
-          allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = definition(id)?.name[state.lang] || definition(id)?.name.es || id; select.append(option); });
+          const branchName = branch === 'thenSteps' ? (state.lang === 'es' ? 'Si existe' : 'If found') : (state.lang === 'es' ? 'Si no existe' : 'If missing');
           step[branch] ||= [];
-          select.value = step[branch][0]?.actionId || '';
-          select.addEventListener('change', () => {
-            step[branch] = select.value ? [{ actionId: select.value, config: structuredClone(definition(select.value)?.config || {}) }] : [];
-            saveProfile(); renderMultiActionEditorContents(container, button);
-          });
-          node.append(label, select);
-          const branchAction = step[branch][0];
-          if (branchAction) {
+          if (!Array.isArray(step[branch])) step[branch] = [];
+          const branchSection = document.createElement('div'); branchSection.className = 'workflow-branch';
+          const branchHeading = document.createElement('div'); branchHeading.className = 'workflow-branch-heading'; branchHeading.textContent = branchName;
+          branchSection.append(branchHeading);
+          step[branch].forEach((branchAction, branchIndex) => {
+            if (!branchAction || typeof branchAction !== 'object' || !allowedActions.includes(branchAction.actionId)) {
+              step[branch][branchIndex] = branchAction = { actionId: 'system.hotkey', config: structuredClone(definition('system.hotkey')?.config || {}) };
+            }
+            branchAction.config = branchAction.config && typeof branchAction.config === 'object' ? branchAction.config : structuredClone(definition(branchAction.actionId)?.config || {});
+            const branchRow = document.createElement('div'); branchRow.className = 'workflow-branch-action';
+            const branchSelect = document.createElement('select'); branchSelect.className = 'text-input';
+            branchSelect.setAttribute('aria-label', `${branchName} · ${state.lang === 'es' ? 'Acción' : 'Action'} ${branchIndex + 1}`);
+            allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = localizedText(definition(id)?.name, id); branchSelect.append(option); });
+            branchSelect.value = branchAction.actionId;
+            branchSelect.addEventListener('change', () => {
+              branchAction.actionId = branchSelect.value;
+              branchAction.config = structuredClone(definition(branchSelect.value)?.config || {});
+              saveProfile(); renderMultiActionEditorContents(container, button);
+            });
+            branchRow.append(branchSelect);
             const configKey = branchAction.actionId === 'system.open' ? 'target' : branchAction.actionId === 'system.website' ? 'url' : branchAction.actionId === 'system.hotkey' ? 'shortcut' : branchAction.actionId === 'system.text' ? 'text' : '';
             if (configKey) {
               const branchInput = document.createElement(configKey === 'text' ? 'textarea' : 'input');
               branchInput.className = 'text-input'; branchInput.value = branchAction.config?.[configKey] || '';
+              branchInput.setAttribute('aria-label', `${branchName} · ${branchSelect.selectedOptions[0]?.textContent || ''}`);
               if (configKey === 'shortcut') branchInput.readOnly = true;
-              branchInput.setAttribute('aria-label', `${label.textContent}: ${configKey}`);
-              branchInput.addEventListener('change', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
-              node.append(branchInput);
+              branchInput.addEventListener('input', () => { branchAction.config[configKey] = branchInput.value; saveProfile(); });
+              branchRow.append(branchInput);
               if (configKey === 'target') {
+                const browse = document.createElement('button'); browse.type = 'button'; browse.className = 'mini-button'; browse.textContent = t('browseTarget');
+                browse.addEventListener('click', () => chooseApplicationTarget(button, branchInput)); branchRow.append(browse);
                 const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'mini-button'; choose.textContent = t('chooseApplication');
-                choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); node.append(choose);
+                choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); branchRow.append(choose);
+              } else if (configKey === 'shortcut') {
+                const capture = document.createElement('button'); capture.type = 'button'; capture.className = 'mini-button'; capture.textContent = t('captureHotkey');
+                capture.addEventListener('click', () => {
+                  capture.textContent = t('pressShortcutNow');
+                  const onKey = (event) => {
+                    event.preventDefault(); event.stopImmediatePropagation();
+                    if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+                    branchAction.config.shortcut = shortcutFromKeyEvent(event); branchInput.value = branchAction.config.shortcut; saveProfile();
+                    capture.textContent = t('captureHotkey'); window.removeEventListener('keydown', onKey, true);
+                  };
+                  window.addEventListener('keydown', onKey, true);
+                });
+                branchRow.append(capture);
               }
             }
-          }
+            const removeBranchAction = document.createElement('button'); removeBranchAction.type = 'button'; removeBranchAction.className = 'mini-button danger'; removeBranchAction.textContent = t('removeAction'); removeBranchAction.setAttribute('aria-label', `${t('removeAction')}: ${branchName}`);
+            removeBranchAction.addEventListener('click', () => { step[branch].splice(branchIndex, 1); saveProfile(); renderMultiActionEditorContents(container, button); });
+            branchRow.append(removeBranchAction);
+            branchSection.append(branchRow);
+          });
+          const addBranchRow = document.createElement('div'); addBranchRow.className = 'workflow-branch-add';
+          const addBranchActionSelect = document.createElement('select'); addBranchActionSelect.className = 'text-input';
+          const chooseAction = document.createElement('option'); chooseAction.value = ''; chooseAction.textContent = state.lang === 'es' ? '＋ Añadir acción…' : '＋ Add action…'; addBranchActionSelect.append(chooseAction);
+          allowedActions.forEach((id) => { const option = document.createElement('option'); option.value = id; option.textContent = localizedText(definition(id)?.name, id); addBranchActionSelect.append(option); });
+          const addBranchAction = document.createElement('button'); addBranchAction.type = 'button'; addBranchAction.className = 'mini-button'; addBranchAction.textContent = state.lang === 'es' ? 'Añadir' : 'Add'; addBranchAction.disabled = step[branch].length >= 12;
+          addBranchAction.disabled ||= !addBranchActionSelect.value;
+          addBranchActionSelect.addEventListener('change', () => { addBranchAction.disabled = step[branch].length >= 12 || !addBranchActionSelect.value; });
+          addBranchAction.addEventListener('click', () => {
+            const actionId = addBranchActionSelect.value;
+            if (!allowedActions.includes(actionId)) return;
+            step[branch].push({ actionId, config: structuredClone(definition(actionId)?.config || {}) });
+            saveProfile(); renderMultiActionEditorContents(container, button);
+          });
+          addBranchRow.append(addBranchActionSelect, addBranchAction); branchSection.append(addBranchRow);
+          node.append(branchSection);
         }
       }
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'mini-button danger'; remove.textContent = t('removeStep');
       remove.addEventListener('click', () => { button.config.steps.splice(index, 1); saveProfile(); renderMultiActionEditorContents(container, button); });
-      node.append(remove); row.append(rail, node); list.append(row); return;
+      node.append(remove); row.append(node); list.append(row); return;
     }
     step.config = step.config && typeof step.config === 'object' ? step.config : {};
     const row = document.createElement('div');
-    row.className = 'multi-step';
+    row.className = `multi-step workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
+    row.style.setProperty('--node-accent', workflowStepAccent(step));
     const rail = document.createElement('div');
     rail.className = 'flow-rail';
     rail.setAttribute('aria-hidden', 'true');
+    const badge = document.createElement('span');
+    badge.className = 'flow-badge';
+    badge.style.setProperty('--node-accent', workflowStepAccent(step));
+    badge.textContent = String(index + 1).padStart(2, '0');
+    rail.append(badge);
     const node = document.createElement('div');
     node.className = `flow-node workflow-node workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
     attachWorkflowDragHandle(node, row, index, container, button, step);
+    node.prepend(rail);
     const stepTitle = document.createElement('div');
     stepTitle.className = 'field-label config-heading';
     stepTitle.textContent = t('multiStepAction', { n: index + 1 });
@@ -3317,7 +4228,7 @@ function renderMultiActionEditorContents(container, button) {
       const option = document.createElement('option');
       option.value = actionId;
       const action = definition(actionId);
-      option.textContent = action?.name[state.lang] || action?.name.es || actionId;
+      option.textContent = localizedText(action?.name, actionId);
       select.append(option);
     }
     select.value = allowedActions.includes(step.actionId) ? step.actionId : 'system.hotkey';
@@ -3395,7 +4306,7 @@ function renderMultiActionEditorContents(container, button) {
       renderMultiActionEditorContents(container, button);
     });
     node.append(remove);
-    row.append(rail, node);
+    row.append(node);
     list.append(row);
   });
 
@@ -3420,7 +4331,7 @@ function renderMultiActionEditorContents(container, button) {
   const controls = document.createElement('div');
   controls.className = 'workflow-controls';
   controls.append(add, addWait, addCondition);
-  section.append(title, hint, list, controls);
+  section.append(list, controls);
   container.replaceChildren(section);
   requestAnimationFrame(() => drawWorkflowConnections(list));
 }
@@ -3906,7 +4817,20 @@ function appendLegacyDetails(container, button) {
   container.append(disclosure);
 }
 
+function showActionLaunchFailure(detail = '') {
+  const message = String(detail || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 180);
+  showToast(message && message !== 'open_target_failed'
+    ? t('actionLaunchFailedDetail', { detail: message })
+    : t('actionLaunchFailed'));
+}
+
 async function executeConfiguredAction(button) {
+  if (['profile.gotoPage', 'profile.folder', 'profile.folderBack'].includes(button?.actionId)) {
+    const navigation = button.actionId === 'profile.folder' ? 'folder' : button.actionId === 'profile.folderBack' ? 'folder-back' : 'page';
+    const changed = applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, physicalKey: state.selectedKey + 1 });
+    if (changed) showToast(t('actionStarted'));
+    return;
+  }
   try {
     const { response, data: result } = await requestJsonWithTimeout('/api/execute-action', {
       method: 'POST',
@@ -3924,16 +4848,45 @@ async function executeConfiguredAction(button) {
         unsupported_platform: 'unsupportedPlatform',
         launch_failed: 'actionLaunchFailed'
       };
+      if (result.error === 'launch_failed') {
+        showActionLaunchFailure(result.detail);
+        return;
+      }
       showToast(t(messages[result.error] || 'actionLaunchFailed'));
       return;
     }
     showToast(Number.isInteger(result.taskIndex) ? t('switchTaskRan', { n: String(result.taskIndex + 1) }) : t('actionStarted'));
-  } catch {
-    showToast(t('actionLaunchFailed'));
+  } catch (error) {
+    showActionLaunchFailure(error?.message);
   }
 }
 
 let installedApplicationCache = null;
+const applicationIconCache = new Map();
+
+async function refreshApplicationIcon(button, target) {
+  if (button?.actionId !== 'system.open' || typeof target !== 'string' || !target.trim()) return;
+  const configuredTarget = target.trim();
+  const normalized = configuredTarget.length >= 2 && ((configuredTarget.startsWith('"') && configuredTarget.endsWith('"')) || (configuredTarget.startsWith("'") && configuredTarget.endsWith("'")))
+    ? configuredTarget.slice(1, -1).trim()
+    : configuredTarget;
+  if (!/\.exe$|\.lnk$/i.test(normalized)) return;
+  const cacheKey = normalized.toLocaleLowerCase();
+  try {
+    let icon = applicationIconCache.get(cacheKey);
+    if (icon === undefined) {
+      const query = new URLSearchParams({ target: normalized });
+      const { response, data } = await requestJsonWithTimeout(`/api/system/application-icon?${query}`, { cache: 'no-store' }, localRequestTimeouts.status);
+      icon = response.ok && data?.mimeType === 'image/png' && typeof data.data === 'string' ? data : null;
+      applicationIconCache.set(cacheKey, icon);
+    }
+    if (button.config?.target !== configuredTarget || button.actionId !== 'system.open') return;
+    if (icon) button.applicationIcon = icon;
+    else delete button.applicationIcon;
+    saveProfile();
+    renderGrid();
+  } catch { /* The default action symbol remains when Windows cannot extract an icon. */ }
+}
 
 async function openInstalledApplications(button, control, targetConfig = null) {
   const dialog = document.querySelector('#installedApplicationsDialog');
@@ -3964,10 +4917,12 @@ async function openInstalledApplications(button, control, targetConfig = null) {
           config.target = app.target;
           config.applicationName = app.name;
           control.value = app.name;
+          if (!targetConfig) delete button.applicationIcon;
           saveProfile();
           renderGrid();
           renderEditor();
           dialog.close();
+          if (!targetConfig) void refreshApplicationIcon(button, app.target);
         });
         list.append(pick);
       }
@@ -4054,6 +5009,7 @@ async function chooseApplicationTarget(button, control) {
     if (!result.cancelled && typeof result.target === 'string' && result.target) {
       control.value = result.target;
       control.dispatchEvent(new Event('input', { bubbles: true }));
+      if (button?.actionId === 'system.open') void refreshApplicationIcon(button, result.target);
     }
   } catch {
     showToast(t('browseTargetFailed'));
@@ -4085,6 +5041,38 @@ function renderAll() {
   updateMetricPolling();
 }
 
+function renderProfileNavigation() {
+  const nav = document.querySelector('#profileNav');
+  if (!nav) return;
+  nav.replaceChildren();
+  state.profiles.forEach((profile, index) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = `profile-tab${index === state.activeProfileIndex ? ' active' : ''}`;
+    tab.textContent = profile.name || t('newProfile');
+    tab.title = profile.name || t('newProfile');
+    tab.setAttribute('aria-current', index === state.activeProfileIndex ? 'page' : 'false');
+    tab.addEventListener('click', () => selectProfile(index));
+    nav.append(tab);
+  });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'profile-tab profile-add';
+  add.textContent = '+';
+  add.title = t('newProfile');
+  add.setAttribute('aria-label', t('newProfile'));
+  add.addEventListener('click', openNewProfileDialog);
+  nav.append(add);
+}
+
+function openNewProfileDialog() {
+  const input = document.querySelector('#profileInput');
+  input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
+  document.querySelector('#profileDialog').showModal();
+  input.focus();
+  input.select();
+}
+
 function renderActivePage() {
   renderGrid();
   renderEditor();
@@ -4098,8 +5086,12 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   state.selectedKey = keyIndex;
   state.inspectorTab = 'properties';
   const previous = currentPage().buttons[keyIndex];
+  const config = structuredClone(action.config || {});
+  if (actionId === 'profile.folder' && state.profile.pages.length > 1 && Number(config.pageIndex) === state.profile.activePage) {
+    config.pageIndex = (state.profile.activePage + 1) % state.profile.pages.length;
+  }
   currentPage().buttons[keyIndex] = {
-    actionId, title: previous?.title || '', icon: previous?.icon || '', config: structuredClone(action.config || {}),
+    actionId, title: previous?.title || '', icon: previous?.icon || '', config,
     ...(previous?.titleCleared === true ? { titleCleared: true } : {}),
     ...(previous?.legacy ? { legacy: previous.legacy, legacyActionId: previous.actionId } : {}),
     ...(previous?.imageRef ? { imageRef: previous.imageRef } : {}),
@@ -4113,13 +5105,33 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   showToast(t('assigned'));
 }
 
-function clearSelectedKey() {
-  currentPage().buttons[state.selectedKey] = null;
+function removeTileWithUndo(page, keyIndex) {
+  const profile = state.profile;
+  const removedButton = page?.buttons?.[keyIndex];
+  if (!removedButton) return;
+  const snapshot = structuredClone(removedButton);
+  page.buttons[keyIndex] = null;
+  state.selectedKey = keyIndex;
   saveProfile();
-  renderGrid();
-  renderEditor();
-  updateMetricPolling();
-  showToast(t('keyCleared'));
+  renderAll();
+  showToast(t('tileRemoved'), {
+    label: t('undo'),
+    onClick: () => {
+      if (state.profile !== profile || !profile.pages.includes(page) || page.buttons[keyIndex] !== null || !canPlaceButtonSize(page, keyIndex, buttonSize(snapshot))) {
+        showToast(t('undoUnavailable'));
+        return;
+      }
+      page.buttons[keyIndex] = snapshot;
+      state.selectedKey = keyIndex;
+      saveProfile();
+      renderAll();
+      showToast(t('tileRestored'));
+    }
+  });
+}
+
+function clearSelectedKey() {
+  removeTileWithUndo(currentPage(), state.selectedKey);
 }
 
 function addPage() {
@@ -4130,10 +5142,23 @@ function addPage() {
   const index = state.profile.pages.length;
   state.profile.pages.push({ name: String(index + 1), buttons: Array(15).fill(null) });
   state.profile.activePage = index;
+  state.profile.folderStack = [];
   state.selectedKey = 0;
   saveProfile();
   renderAll();
   showToast(t('pageAdded'));
+}
+
+function openPageRenameDialog(index) {
+  const page = state.profile.pages[index];
+  const dialog = document.querySelector('#renamePageDialog');
+  const input = document.querySelector('#pageNameInput');
+  if (!page || !dialog || !input) return;
+  dialog.dataset.pageIndex = String(index);
+  input.value = page.name || String(index + 1);
+  dialog.showModal();
+  input.focus();
+  input.select();
 }
 
 function deletePage(index) {
@@ -4146,13 +5171,14 @@ function deletePage(index) {
   const lastPageIndex = state.profile.pages.length - 1;
   for (const current of state.profile.pages) {
     for (const button of current.buttons || []) {
-      if (button?.actionId !== 'profile.gotoPage') continue;
+      if (!['profile.gotoPage', 'profile.folder'].includes(button?.actionId)) continue;
       const target = Number(button.config?.pageIndex);
       if (!Number.isInteger(target)) continue;
       if (target === index) button.config.pageIndex = Math.min(index, lastPageIndex - 1);
       else if (target > index) button.config.pageIndex = target - 1;
     }
   }
+  state.profile.folderStack = [];
   state.profile.pages.splice(index, 1);
   if (state.profile.activePage > index) state.profile.activePage -= 1;
   else if (state.profile.activePage === index) state.profile.activePage = Math.min(index, state.profile.pages.length - 1);
@@ -4186,7 +5212,85 @@ function renderProfileManager() {
     name.textContent = profile.name || t('newProfile');
     const pages = document.createElement('small');
     pages.textContent = t('pagesCount', { count: String(profile.pages.length) });
-    info.append(name, pages);
+    const autoSwitch = document.createElement('details');
+    autoSwitch.className = 'profile-auto-switch';
+    const autoSwitchSummary = document.createElement('summary');
+    autoSwitchSummary.textContent = t('profileAutoSwitch');
+    const autoSwitchHint = document.createElement('small');
+    autoSwitchHint.className = 'profile-auto-switch-hint';
+    autoSwitchHint.textContent = t('profileAutoSwitchHint');
+    const autoSwitchToggle = document.createElement('label');
+    autoSwitchToggle.className = 'profile-auto-switch-toggle';
+    const autoSwitchCheckbox = document.createElement('input');
+    autoSwitchCheckbox.type = 'checkbox';
+    autoSwitchCheckbox.checked = profile.autoSwitchEnabled === true;
+    autoSwitchCheckbox.disabled = !profile.autoSwitchApplication;
+    autoSwitchCheckbox.setAttribute('aria-label', `${t('profileAutoSwitchEnable')}: ${name.textContent}`);
+    const autoSwitchToggleText = document.createElement('span');
+    autoSwitchToggleText.textContent = t('profileAutoSwitchEnable');
+    autoSwitchToggle.append(autoSwitchCheckbox, autoSwitchToggleText);
+    const executableRow = document.createElement('div');
+    executableRow.className = 'profile-auto-switch-executable';
+    const executableInput = document.createElement('input');
+    executableInput.className = 'text-input';
+    executableInput.type = 'text';
+    executableInput.readOnly = true;
+    executableInput.value = profile.autoSwitchApplication || '';
+    executableInput.placeholder = state.lang === 'es' ? 'Ninguna aplicación vinculada' : 'No application linked';
+    executableInput.title = executableInput.value;
+    executableInput.setAttribute('aria-label', t('profileAutoSwitch'));
+    const chooseExecutableButton = document.createElement('button');
+    chooseExecutableButton.type = 'button';
+    chooseExecutableButton.className = 'mini-button';
+    chooseExecutableButton.textContent = t('chooseExecutable');
+    const removeExecutableButton = document.createElement('button');
+    removeExecutableButton.type = 'button';
+    removeExecutableButton.className = 'mini-button danger';
+    removeExecutableButton.textContent = t('removeExecutable');
+    removeExecutableButton.disabled = !profile.autoSwitchApplication;
+    const autoSwitchButtonRow = document.createElement('div');
+    autoSwitchButtonRow.className = 'profile-auto-switch-buttons';
+    autoSwitchButtonRow.append(chooseExecutableButton, removeExecutableButton);
+    executableRow.append(executableInput, autoSwitchButtonRow);
+    autoSwitch.append(autoSwitchSummary, autoSwitchHint, autoSwitchToggle, executableRow);
+    info.append(name, pages, autoSwitch);
+    autoSwitchCheckbox.addEventListener('change', () => {
+      const target = profile.autoSwitchApplication.toLocaleLowerCase('en-US');
+      const conflict = autoSwitchCheckbox.checked && state.profiles.some((other, otherIndex) => otherIndex !== index
+        && other?.autoSwitchEnabled === true && other.autoSwitchApplication?.toLocaleLowerCase('en-US') === target);
+      if (conflict) {
+        autoSwitchCheckbox.checked = false;
+        showToast(t('profileAutoSwitchConflict'));
+        return;
+      }
+      profile.autoSwitchEnabled = autoSwitchCheckbox.checked;
+      void saveProfile();
+    });
+    executableInput.addEventListener('input', () => {
+      const target = executableInput.value.trim();
+      if (!/^(?:[a-z]:\\|\\\\)/i.test(target) || !/\.exe$/i.test(target)) {
+        executableInput.value = profile.autoSwitchApplication || '';
+        showToast(t('profileAutoSwitchInvalid'));
+        return;
+      }
+      profile.autoSwitchApplication = target;
+      executableInput.value = target;
+      executableInput.title = target;
+      autoSwitchCheckbox.disabled = false;
+      removeExecutableButton.disabled = false;
+      void saveProfile();
+    });
+    chooseExecutableButton.addEventListener('click', () => void chooseApplicationTarget(chooseExecutableButton, executableInput));
+    removeExecutableButton.addEventListener('click', () => {
+      profile.autoSwitchApplication = '';
+      profile.autoSwitchEnabled = false;
+      executableInput.value = '';
+      executableInput.title = '';
+      autoSwitchCheckbox.checked = false;
+      autoSwitchCheckbox.disabled = true;
+      removeExecutableButton.disabled = true;
+      void saveProfile();
+    });
     const actions = document.createElement('div');
     actions.className = 'profile-item-actions';
     const select = document.createElement('button');
@@ -4245,6 +5349,7 @@ function renameProfile(index) {
   if (!trimmed) return;
   profile.name = trimmed;
   if (index === state.activeProfileIndex) localizePage();
+  else renderProfileNavigation();
   saveProfile();
   renderProfileManager();
 }
@@ -4310,9 +5415,9 @@ function exportProfilesBackup() {
 
 function normalizeImportedProfile(profile) {
   if (profile?.format !== 'org.streamstation.next.profile' || !Array.isArray(profile.pages) || profile.pages.length < 1 || profile.pages.length > 10) throw new Error('Unknown profile format: page count must be 1–10');
-  profile.pages = profile.pages.map((page) => ({
+  profile.pages = profile.pages.map((page, index) => ({
     ...page,
-    name: String(page.name || '1').slice(0, 12),
+    name: String(page.name || String(index + 1)).slice(0, 12),
     buttons: Array.from({ length: 15 }, (_, i) => {
       const button = page.buttons?.[i];
       return button && typeof button === 'object'
@@ -4323,6 +5428,8 @@ function normalizeImportedProfile(profile) {
   normalizeProfileButtonSizes(profile);
   profile.activePage = Math.min(Math.max(0, Number(profile.activePage) || 0), profile.pages.length - 1);
   profile.name = String(profile.name || 'Perfil importado').slice(0, 48);
+  profile.autoSwitchApplication = typeof profile.autoSwitchApplication === 'string' && profile.autoSwitchApplication.length <= 2048 ? profile.autoSwitchApplication : '';
+  profile.autoSwitchEnabled = profile.autoSwitchEnabled === true && Boolean(profile.autoSwitchApplication);
   return profile;
 }
 
@@ -4455,7 +5562,7 @@ async function importStreamDockDirectory(fileList) {
 
 async function init() {
   setStartupProgress('startupProfileLoading', 8, 1);
-  await hydrateProfiles();
+  const profileHydration = hydrateProfiles();
   setStartupProgress('startupActionsLoading', 36, 2);
   try {
     const indexResponse = await fetch('/plugins/index.json', { cache: 'no-store' });
@@ -4484,6 +5591,7 @@ async function init() {
   } catch {
     state.actions = [];
   }
+  await profileHydration;
   setStartupProgress('startupUiPreparing', 64, 3);
   await new Promise((resolve) => requestAnimationFrame(resolve));
   renderAll();
@@ -4492,7 +5600,9 @@ async function init() {
   // Subscribe before reading status so a host that is still starting cannot
   // connect in the gap and leave the UI stuck in demo mode.
   attachNativeEventStream();
-  await refreshNativeDeviceStatus();
+  // Device discovery is independent of constructing the editor. Keep the
+  // interface responsive while the initial status request completes.
+  void refreshNativeDeviceStatus();
 
   document.querySelector('#settingsTopButton').addEventListener('click', () => document.querySelector('#settingsDialog').showModal());
   document.querySelectorAll('[data-inspector-tab]').forEach((tab) => {
@@ -4529,6 +5639,13 @@ async function init() {
     void saveProfile();
     renderAll();
     if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
+  });
+  document.querySelector('#metricsRefreshInterval').addEventListener('change', (event) => {
+    const value = Number(event.target.value);
+    state.metricsRefreshIntervalMs = [1000, 2000, 5000].includes(value) ? value : 1000;
+    try { localStorage.setItem(METRICS_REFRESH_KEY, String(state.metricsRefreshIntervalMs)); }
+    catch { showToast(t('preferencesSaveError')); }
+    updateMetricPolling();
   });
   document.querySelector('#identifyDeviceButton').addEventListener('click', async () => {
     if (state.hidDevice?.native) {
@@ -4577,15 +5694,7 @@ async function init() {
       showToast(t('diagnosticsCopyFailed'));
     }
   });
-  document.querySelector('#profileButton').addEventListener('click', openProfileManager);
-  document.querySelector('#languageSelect').addEventListener('change', (event) => {
-    state.lang = event.target.value;
-    const preferenceSaved = writeLanguagePreference(state.lang);
-    void saveProfile();
-    state.category = 'all';
-    renderAll();
-    if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
-  });
+  document.querySelector('#profileManagerButton').addEventListener('click', openProfileManager);
   document.querySelector('#physicalActionsEnabled').addEventListener('change', (event) => {
     state.physicalActionsEnabled = event.target.checked;
     state.physicalKeysDown.clear();
@@ -4613,6 +5722,27 @@ async function init() {
   const applicationsDialog = document.querySelector('#installedApplicationsDialog');
   document.querySelector('#installedApplicationsClose').addEventListener('click', () => applicationsDialog.close());
   document.querySelector('#installedApplicationsCancel').addEventListener('click', () => applicationsDialog.close());
+  const renamePageDialog = document.querySelector('#renamePageDialog');
+  const renamePageForm = document.querySelector('#renamePageForm');
+  const pageNameInput = document.querySelector('#pageNameInput');
+  document.querySelector('#pageRenameClose').addEventListener('click', () => renamePageDialog.close());
+  document.querySelector('#pageRenameCancel').addEventListener('click', () => renamePageDialog.close());
+  renamePageForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const index = Number(renamePageDialog.dataset.pageIndex);
+    const page = state.profile.pages[index];
+    if (!Number.isInteger(index) || !page) {
+      renamePageDialog.close();
+      return;
+    }
+    page.name = pageNameInput.value.trim().slice(0, 12) || String(index + 1);
+    saveProfile();
+    renderGrid();
+    renderEditor();
+    setInspectorTab(state.inspectorTab);
+    renamePageDialog.close();
+    showToast(t('pageRenamed'));
+  });
   const multiActionDialog = document.querySelector('#multiActionDialog');
   document.querySelector('#multiActionClose').addEventListener('click', () => multiActionDialog.close());
   document.querySelector('#multiActionDone').addEventListener('click', () => multiActionDialog.close());
@@ -4642,16 +5772,9 @@ async function init() {
   document.querySelector('#removeTileBackgroundButton').addEventListener('click', () => applyTileBackgroundDraft(true));
   builtInIconDialog.addEventListener('close', () => { iconPickerTarget = null; iconPickerBackgroundDraft = null; });
   document.querySelector('#clearDeviceKeysButton').addEventListener('click', clearDeviceKeys);
-  document.querySelector('#newProfileButton').addEventListener('click', () => {
-    const input = document.querySelector('#profileInput');
-    input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
-    document.querySelector('#profileDialog').showModal();
-    input.focus();
-    input.select();
-  });
   document.querySelector('#managerNewProfileButton').addEventListener('click', () => {
     document.querySelector('#profilesDialog').close();
-    document.querySelector('#newProfileButton').click();
+    openNewProfileDialog();
   });
   document.querySelector('#backupProfilesButton').addEventListener('click', exportProfilesBackup);
   document.querySelector('#importStreamDockDirectoryButton').addEventListener('click', () => document.querySelector('#importStreamDockDirectoryInput').click());
