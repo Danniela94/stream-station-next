@@ -4021,10 +4021,33 @@ function drawWorkflowConnections(canvas) {
   svg.append(defs);
   rows.slice(0, -1).forEach((row, index) => {
     const next = rows[index + 1];
-    const fromX = (Number.parseFloat(row.style.left) || 0) + row.offsetWidth / 2;
-    const fromY = (Number.parseFloat(row.style.top) || 0) + row.offsetHeight;
-    const toX = (Number.parseFloat(next.style.left) || 0) + next.offsetWidth / 2;
-    const toY = Number.parseFloat(next.style.top) || 0;
+    const fromLeft = Number.parseFloat(row.style.left) || 0;
+    const fromTop = Number.parseFloat(row.style.top) || 0;
+    const toLeft = Number.parseFloat(next.style.left) || 0;
+    const toTop = Number.parseFloat(next.style.top) || 0;
+    const fromCenterX = fromLeft + row.offsetWidth / 2;
+    const fromCenterY = fromTop + row.offsetHeight / 2;
+    const toCenterX = toLeft + next.offsetWidth / 2;
+    const toCenterY = toTop + next.offsetHeight / 2;
+    const horizontal = Math.abs(toCenterX - fromCenterX) >= Math.abs(toCenterY - fromCenterY);
+    let fromX; let fromY; let toX; let toY; let curve;
+    if (horizontal) {
+      const direction = toCenterX >= fromCenterX ? 1 : -1;
+      fromX = direction > 0 ? fromLeft + row.offsetWidth : fromLeft;
+      toX = direction > 0 ? toLeft : toLeft + next.offsetWidth;
+      fromY = fromCenterY;
+      toY = toCenterY;
+      const reach = Math.max(32, Math.min(120, Math.abs(toX - fromX) * 0.5));
+      curve = `C ${fromX + direction * reach} ${fromY}, ${toX - direction * reach} ${toY}, ${toX} ${toY}`;
+    } else {
+      const direction = toCenterY >= fromCenterY ? 1 : -1;
+      fromX = fromCenterX;
+      toX = toCenterX;
+      fromY = direction > 0 ? fromTop + row.offsetHeight : fromTop;
+      toY = direction > 0 ? toTop : toTop + next.offsetHeight;
+      const reach = Math.max(32, Math.min(120, Math.abs(toY - fromY) * 0.5));
+      curve = `C ${fromX} ${fromY + direction * reach}, ${toX} ${toY - direction * reach}, ${toX} ${toY}`;
+    }
     const fromAccent = getComputedStyle(row).getPropertyValue('--node-accent').trim() || '#7665ee';
     const toAccent = getComputedStyle(next).getPropertyValue('--node-accent').trim() || '#7665ee';
     const gradientId = `workflow-connection-gradient-${index}`;
@@ -4039,8 +4062,7 @@ function drawWorkflowConnections(canvas) {
     const edgeMarker = marker.cloneNode(true); edgeMarker.id = markerId;
     edgeMarker.querySelector('path')?.setAttribute('fill', toAccent); defs.append(edgeMarker);
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    const bend = Math.max(30, Math.abs(toY - fromY) * 0.45);
-    line.setAttribute('d', `M ${fromX} ${fromY} C ${fromX} ${fromY + bend}, ${toX} ${toY - bend}, ${toX} ${toY}`);
+    line.setAttribute('d', `M ${fromX} ${fromY} ${curve}`);
     line.setAttribute('fill', 'none'); line.setAttribute('stroke', `url(#${gradientId})`); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('marker-end', `url(#${markerId})`); svg.append(line);
   });
   canvas.prepend(svg);
