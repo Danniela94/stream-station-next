@@ -501,6 +501,12 @@ function publishHostLine(line) {
         broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
       }
+      const configuredButton = deviceProfileSnapshot.buttons[event.physicalKey - 1];
+      if (isProfileNavigationAction(configuredButton?.actionId)) {
+        void executePhysicalAction(event.physicalKey);
+        broadcastDeviceEvent({ ...event, wakeOnly: true });
+        return;
+      }
       void executePhysicalAction(event.physicalKey);
     } else physicalKeysDown.delete(event.physicalKey);
   }
@@ -689,9 +695,10 @@ async function executePhysicalAction(physicalKey) {
   lastPhysicalActionAt.set(physicalKey, now);
   physicalActionsInFlight.add(physicalKey);
   try {
-    // Profile navigation is resolved by the UI from its current profile state
-    // when the key event arrives, just like the editor's Test button.
-    if (['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) return;
+    if (isProfileNavigationAction(actionId)) {
+      broadcastDeviceEvent({ event: 'page-navigation', physicalKey, resolveFromActiveProfile: true });
+      return;
+    }
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
     if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
@@ -707,6 +714,10 @@ async function executePhysicalAction(physicalKey) {
   } finally {
     physicalActionsInFlight.delete(physicalKey);
   }
+}
+
+function isProfileNavigationAction(actionId) {
+  return ['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId);
 }
 
 async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {

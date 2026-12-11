@@ -24,7 +24,7 @@ const words = {
     profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', profileRenamed: 'Perfil renombrado', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
-    import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
+    import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra tiles para moverlos o suelta una imagen para asignarla.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar todos los perfiles', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
     hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', actionListHint: 'Haz clic para asignar al tile seleccionado o arrastra una acción a una tecla. ★ guarda tus acciones favoritas.', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
@@ -39,7 +39,7 @@ const words = {
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
-    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignCopyHint: 'Puedes pegarlo en cualquier perfil. Copia la apariencia y la imagen; conserva acción, texto y tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignCopyHint: 'Puedes pegarlo en cualquier perfil. Copia la apariencia y la imagen; conserva acción, texto y tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageTargetChanged: 'El tile seleccionado cambió; vuelve a soltar la imagen.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
@@ -58,7 +58,7 @@ const words = {
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export current profile',
     backupProfiles: 'Export all profiles', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
-    deck: 'Redragon SS-550', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
+    deck: 'Redragon SS-550', deckHint: 'Select a key to edit it; drag tiles to move them or drop an image to assign it.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
     actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', actionListHint: 'Click to assign to the selected tile, or drag an action to a key. ★ saves actions to Favorites.', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
@@ -71,7 +71,7 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageTargetChanged: 'The selected tile changed; drop the image again.', keyImageSaved: 'Image saved in profile',
     closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested subpage depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring the subpage.', folderChooseDifferentPage: 'A subpage must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
@@ -1530,6 +1530,17 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'page-navigation') {
+    if (event.resolveFromActiveProfile === true) {
+      const key = Number(event.physicalKey);
+      if (!Number.isInteger(key) || key < 1 || key > 15) return;
+      const button = buttonAnchorAt(currentPage(), key - 1)?.button;
+      const actionId = button?.actionId;
+      if (!['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) return;
+      const navigation = actionId === 'profile.folder' ? 'folder' : actionId === 'profile.folderBack' ? 'folder-back' : 'page';
+      const direction = actionId === 'profile.previousPage' ? 'previous' : actionId === 'profile.nextPage' ? 'next' : undefined;
+      applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, direction, physicalKey: key });
+      return;
+    }
     applyProfileNavigation({ navigation: event.navigation || 'page', targetPage: event.targetPage, direction: event.direction, physicalKey: event.physicalKey });
     return;
   }
@@ -2381,6 +2392,11 @@ function renderGrid() {
     });
     el.addEventListener('dragover', (event) => {
       event.preventDefault();
+      if (Array.from(event.dataTransfer.types).includes('Files')) {
+        event.dataTransfer.dropEffect = 'copy';
+        el.classList.add('drop-target');
+        return;
+      }
       if (event.dataTransfer.types.includes('text/key-index')) {
         event.dataTransfer.dropEffect = 'move';
         el.classList.add('drop-target');
@@ -2406,7 +2422,22 @@ function renderGrid() {
         return;
       }
       const actionId = event.dataTransfer.getData('text/action-id');
-      if (actionId) assignAction(actionId, i);
+      if (actionId) {
+        assignAction(actionId, i);
+        return;
+      }
+      const droppedFiles = [...(event.dataTransfer.files || [])];
+      if (droppedFiles.length) {
+        const imageFile = droppedFiles.find((file) => keyImageMimeType(file));
+        if (!imageFile) {
+          showToast(t('keyImageInvalid'));
+          return;
+        }
+        state.selectedKey = i;
+        state.inspectorTab = 'properties';
+        const target = currentPage()?.buttons[i] || { title: '', icon: '' };
+        void applyKeyImageFile(target, imageFile);
+      }
     });
     slot.append(el);
     if (i === state.selectedKey && buttonHasAssignedContent(button)) {
@@ -4741,6 +4772,44 @@ function keyImageMimeType(file) {
   return ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' })[extension] || '';
 }
 
+async function applyKeyImageFile(button, selected) {
+  const mimeType = keyImageMimeType(selected);
+  if (!mimeType || selected.size > 8 * 1024 * 1024) {
+    showToast(t('keyImageInvalid'));
+    return false;
+  }
+  const sourceProfile = state.profile;
+  const sourcePage = currentPage();
+  const sourceKey = state.selectedKey;
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('Image read failed'));
+      reader.readAsDataURL(selected);
+    });
+    const data = String(dataUrl).split(',')[1];
+    if (!data) throw new Error('Image data missing');
+    if (state.profile !== sourceProfile || currentPage() !== sourcePage || state.selectedKey !== sourceKey) {
+      showToast(t('keyImageTargetChanged'));
+      return false;
+    }
+    const ref = `custom-${crypto.randomUUID()}`;
+    state.profile.legacy ||= {};
+    state.profile.legacy.assets ||= {};
+    state.profile.legacy.assets[ref] = { mimeType, data, size: selected.size };
+    button.imageRef = ref;
+    if (button.actionId === 'system.screensaver') replaceScreensaverImages(button, [ref]);
+    persistButtonAppearance(button);
+    renderEditor();
+    showToast(t('keyImageSaved'));
+    return true;
+  } catch {
+    showToast(t('keyImageInvalid'));
+    return false;
+  }
+}
+
 function appendKeyImageEditor(container, button) {
   const section = document.createElement('section');
   section.className = 'key-image-editor';
@@ -4792,33 +4861,8 @@ function appendKeyImageEditor(container, button) {
   file.addEventListener('change', async () => {
     const selected = file.files?.[0];
     if (!selected) return;
-    const mimeType = keyImageMimeType(selected);
-    if (!mimeType || selected.size > 8 * 1024 * 1024) {
-      showToast(t('keyImageInvalid'));
-      file.value = '';
-      return;
-    }
-    try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error || new Error('Image read failed'));
-        reader.readAsDataURL(selected);
-      });
-      const data = String(dataUrl).split(',')[1];
-      if (!data) throw new Error('Image data missing');
-      const ref = `custom-${crypto.randomUUID()}`;
-      state.profile.legacy ||= {};
-      state.profile.legacy.assets ||= {};
-      state.profile.legacy.assets[ref] = { mimeType, data, size: selected.size };
-      button.imageRef = ref;
-      if (button.actionId === 'system.screensaver') replaceScreensaverImages(button, [ref]);
-      persistButtonAppearance(button);
-      renderEditor();
-      showToast(t('keyImageSaved'));
-    } catch {
-      showToast(t('keyImageInvalid'));
-    }
+    await applyKeyImageFile(button, selected);
+    file.value = '';
   });
   container.append(section);
 }

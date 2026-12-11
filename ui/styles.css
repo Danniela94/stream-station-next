@@ -366,8 +366,8 @@ button{
 .deck-key.dragging-key{
   opacity:.42}
 .deck-key.drop-target{
-  border-color:#74b6ff;
-  box-shadow:0 0 0 3px #74b6ff55,0 0 18px #74b6ff30;
+  border-color:var(--accent2);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 34%,transparent),0 0 18px color-mix(in srgb,var(--accent) 28%,transparent);
   transform:scale(.97)}
 .key-grid.tile-drag-active .deck-key:not(.draggable-key){
   border-style:dashed}

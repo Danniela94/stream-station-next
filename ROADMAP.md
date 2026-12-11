@@ -12,6 +12,7 @@ Revisión de referencias oficiales consultadas el 10 de diciembre de 2026:
 ## Interfaz moderna
 
 - «Copiar diseño / Pegar diseño» reutiliza imagen, fondo, icono, color de texto, visibilidad y escalas entre tiles de cualquier perfil. Al pegar se copia el recurso de imagen al destino, pero se preservan su acción, configuración, texto y tamaño físico. Así una apariencia puede convertirse en plantilla visual sin recrear el tile ni alterar sus funciones.
+- Se pueden soltar imágenes PNG/JPEG/GIF/WebP de hasta 8 MB directamente sobre una tecla para asignarlas, además de usar el selector. El resaltado del destino usa el acento activo; si el usuario cambia de página mientras la imagen se procesa, no se aplica a una tecla distinta.
 
 - El instalador crea accesos de escritorio y menú Inicio para abrir Next sin un `.cmd`, además de un desinstalador desde el menú Inicio. La desinstalación valida su ruta fija, pide confirmación y conserva el estado del usuario en `%LOCALAPPDATA%\Stream Station Next`; queda pendiente probar instalación y desinstalación en una máquina Windows limpia.
 
