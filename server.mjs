@@ -12,6 +12,7 @@ import {
   createSs550WindowsHidImageSequenceCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
+import { isProfileNavigationAction, shouldRunPhysicalActionOnEdge } from './device/physical-actions.js';
 import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
 import { createSerialQueue } from './server/serial-queue.js';
 
@@ -510,7 +511,7 @@ function publishHostLine(line) {
         broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
       }
-      if (configuredButton?.config?.triggerEdge !== 'release') void executePhysicalAction(event.physicalKey);
+      if (shouldRunPhysicalActionOnEdge(configuredButton?.actionId, configuredButton?.config, 'press')) void executePhysicalAction(event.physicalKey);
     } else {
       physicalKeysDown.delete(event.physicalKey);
       if (wakeOnlyPhysicalKeys.delete(event.physicalKey)) {
@@ -518,7 +519,7 @@ function publishHostLine(line) {
         return;
       }
       const configuredButton = deviceProfileSnapshot.buttons[event.physicalKey - 1];
-      if (configuredButton?.config?.triggerEdge === 'release') void executePhysicalAction(event.physicalKey);
+      if (shouldRunPhysicalActionOnEdge(configuredButton?.actionId, configuredButton?.config, 'release')) void executePhysicalAction(event.physicalKey);
     }
   }
   broadcastDeviceEvent(event);
@@ -727,10 +728,6 @@ async function executePhysicalAction(physicalKey) {
   } finally {
     physicalActionsInFlight.delete(physicalKey);
   }
-}
-
-function isProfileNavigationAction(actionId) {
-  return ['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId);
 }
 
 async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {

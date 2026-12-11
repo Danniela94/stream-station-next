@@ -3,6 +3,7 @@ import { requestJsonWithTimeout } from './local-api.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
 import { applyTileDesign, captureTileDesign, copyTileDesignImageAsset } from './tile-design.js';
 import { markNativeHostUnavailable } from './native-device-state.js';
+import { PHYSICAL_TRIGGER_ACTION_IDS } from '../device/physical-actions.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
@@ -3691,8 +3692,7 @@ function renderEditor() {
     }
     editor.append(section);
   }
-  const physicalTriggerActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown']);
-  if (physicalTriggerActions.has(button.actionId)) {
+  if (PHYSICAL_TRIGGER_ACTION_IDS.includes(button.actionId)) {
     const section = document.createElement('div');
     section.className = 'config-section physical-trigger-section';
     const title = document.createElement('div');
