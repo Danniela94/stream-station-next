@@ -20,7 +20,7 @@ const words = {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
-    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', profileRenamed: 'Perfil renombrado', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
@@ -53,7 +53,7 @@ const words = {
     deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', deviceHostIssue: 'HID host error: {message}', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
     deviceAccessDenied: 'Windows denied HID access (CreateFile 5). Check that another app is not using the SS-550, then reconnect.',
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
-    profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', duplicateProfile: 'Duplicate', profileCopySuffix: 'copy', profileDuplicated: 'Profile duplicated', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
+    profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', duplicateProfile: 'Duplicate', profileCopySuffix: 'copy', profileDuplicated: 'Profile duplicated', renameProfile: 'Rename', profileRenamed: 'Profile renamed', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export current profile',
     backupProfiles: 'Export all profiles', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
@@ -4126,6 +4126,16 @@ function workflowStepAccent(step) {
   return '#7665ee';
 }
 
+function applyWorkflowStepAccent(row, node, badge, step) {
+  const accent = workflowStepAccent(step);
+  row.style.setProperty('--node-accent', accent);
+  node.style.setProperty('--node-accent', accent);
+  badge.style.setProperty('--node-accent', accent);
+  // Keep the step number tied to its node even if a host theme overrides CSS variables.
+  badge.style.backgroundColor = accent;
+  badge.style.boxShadow = `0 0 0 2px ${accent}, 0 7px 18px #0009, 0 0 24px color-mix(in srgb, ${accent} 48%, transparent)`;
+}
+
 function renderMultiActionEditorContents(container, button) {
   button.config ||= {};
   if (!Array.isArray(button.config.steps)) button.config.steps = [];
@@ -4140,9 +4150,9 @@ function renderMultiActionEditorContents(container, button) {
     if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' } };
     if (step.type === 'wait' || step.type === 'condition') {
       const row = document.createElement('div'); row.className = `multi-step workflow-${step.type}`;
-      row.style.setProperty('--node-accent', workflowStepAccent(step));
-      const badge = document.createElement('span'); badge.className = 'flow-badge'; badge.style.setProperty('--node-accent', workflowStepAccent(step)); badge.textContent = String(index + 1).padStart(2, '0'); badge.setAttribute('aria-hidden', 'true');
+      const badge = document.createElement('span'); badge.className = 'flow-badge'; badge.textContent = String(index + 1).padStart(2, '0'); badge.setAttribute('aria-hidden', 'true');
       const node = document.createElement('div'); node.className = `flow-node workflow-node workflow-${step.type}`;
+      applyWorkflowStepAccent(row, node, badge, step);
       attachWorkflowDragHandle(node, row, index, container, button, step);
       node.prepend(badge);
       const heading = document.createElement('div'); heading.className = 'field-label config-heading';
@@ -4239,14 +4249,13 @@ function renderMultiActionEditorContents(container, button) {
     step.config = step.config && typeof step.config === 'object' ? step.config : {};
     const row = document.createElement('div');
     row.className = `multi-step workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
-    row.style.setProperty('--node-accent', workflowStepAccent(step));
     const badge = document.createElement('span');
     badge.className = 'flow-badge';
-    badge.style.setProperty('--node-accent', workflowStepAccent(step));
     badge.textContent = String(index + 1).padStart(2, '0');
     badge.setAttribute('aria-hidden', 'true');
     const node = document.createElement('div');
     node.className = `flow-node workflow-node workflow-action workflow-action-${String(step.actionId || 'system-hotkey').replace(/[^a-z0-9-]/gi, '-')}`;
+    applyWorkflowStepAccent(row, node, badge, step);
     attachWorkflowDragHandle(node, row, index, container, button, step);
     node.prepend(badge);
     const stepTitle = document.createElement('div');
@@ -5098,8 +5107,12 @@ function renderProfileNavigation() {
 
 function openNewProfileDialog() {
   const input = document.querySelector('#profileInput');
+  const dialog = document.querySelector('#profileDialog');
+  delete dialog.dataset.renameIndex;
+  dialog.querySelector('h2').textContent = t('newProfile');
+  dialog.querySelector('.primary-button').textContent = t('create');
   input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
-  document.querySelector('#profileDialog').showModal();
+  dialog.showModal();
   input.focus();
   input.select();
 }
@@ -5406,8 +5419,20 @@ function selectProfile(index) {
 function renameProfile(index) {
   const profile = state.profiles[index];
   if (!profile) return;
-  const name = window.prompt(t('renameProfile'), profile.name || '');
-  if (name === null) return;
+  const dialog = document.querySelector('#profileDialog');
+  dialog.dataset.renameIndex = String(index);
+  dialog.querySelector('h2').textContent = t('renameProfile');
+  dialog.querySelector('.primary-button').textContent = t('savePageName');
+  const input = document.querySelector('#profileInput');
+  input.value = profile.name || '';
+  dialog.showModal();
+  input.focus();
+  input.select();
+}
+
+function saveProfileName(index, name) {
+  const profile = state.profiles[index];
+  if (!profile) return;
   const trimmed = name.trim().slice(0, 48);
   if (!trimmed) return;
   profile.name = trimmed;
@@ -5415,6 +5440,7 @@ function renameProfile(index) {
   else renderProfileNavigation();
   saveProfile();
   renderProfileManager();
+  showToast(t('profileRenamed'));
 }
 
 function deleteProfile(index) {
@@ -5857,6 +5883,14 @@ async function init() {
   });
   document.querySelector('#profileForm').addEventListener('submit', (event) => {
     event.preventDefault();
+    const dialog = document.querySelector('#profileDialog');
+    const renameIndex = Number(dialog.dataset.renameIndex);
+    if (Number.isInteger(renameIndex)) {
+      saveProfileName(renameIndex, document.querySelector('#profileInput').value);
+      dialog.close();
+      delete dialog.dataset.renameIndex;
+      return;
+    }
     createProfile(document.querySelector('#profileInput').value);
   });
   document.querySelector('#exportButton').addEventListener('click', exportProfile);
