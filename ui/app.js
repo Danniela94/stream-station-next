@@ -43,7 +43,7 @@ const words = {
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
-    closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de carpetas anidadas.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
+    closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de carpetas anidadas.', folderDestinationHint: 'Elige otra página; la página actual no puede ser su propio destino.', folderAddPageHint: 'Añade otra página para configurar una carpeta.', folderChooseDifferentPage: 'Una carpeta debe abrir una página distinta a la actual.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
     switchTaskRan: 'Ran task {n} of 2',
@@ -71,7 +71,7 @@ const words = {
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
     keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
-    closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested folder depth was reached.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
+    closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested folder depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring a folder.', folderChooseDifferentPage: 'A folder must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
 
@@ -293,7 +293,11 @@ function applyProfileNavigation({ navigation = 'page', targetPage, direction, ph
     state.profile.activePage = entry.fromPage;
   } else if (navigation === 'folder') {
     const target = Number(targetPage);
-    if (!Number.isInteger(target) || target < 0 || target >= count || target === state.profile.activePage) return false;
+    if (!Number.isInteger(target) || target < 0 || target >= count) return false;
+    if (target === state.profile.activePage) {
+      showToast(count < 2 ? t('folderAddPageHint') : t('folderChooseDifferentPage'));
+      return false;
+    }
     if (state.profile.folderStack.length >= 10) {
       showToast(t('folderDepthLimit'));
       return false;
@@ -3451,12 +3455,15 @@ function renderEditor() {
         }
       } else if (field.type === 'profile-page') {
         control = document.createElement('select');
+        const folderAction = button.actionId === 'profile.folder';
         for (const [pageIndex, page] of state.profile.pages.entries()) {
           const choice = document.createElement('option');
           choice.value = String(pageIndex);
           choice.textContent = `${t('page')} ${pageIndex + 1}${page.name ? ` · ${page.name}` : ''}`;
+          if (folderAction && pageIndex === state.profile.activePage) choice.disabled = true;
           control.append(choice);
         }
+        if (folderAction && state.profile.pages.length < 2) control.disabled = true;
       } else if (field.type === 'timezone') {
         control = document.createElement('input');
         control.type = 'text';
@@ -3503,6 +3510,12 @@ function renderEditor() {
       if (field.type !== 'checkbox') control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
       if (field.placeholder) control.placeholder = localizedText(field.placeholder);
       fieldLabel.append(control);
+      if (field.type === 'profile-page' && button.actionId === 'profile.folder') {
+        const hint = document.createElement('span');
+        hint.className = 'field-hint';
+        hint.textContent = state.profile.pages.length < 2 ? t('folderAddPageHint') : t('folderDestinationHint');
+        fieldLabel.append(hint);
+      }
       if (field.description) {
         const hint = document.createElement('span');
         hint.className = 'field-hint';
