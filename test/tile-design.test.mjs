@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyTileDesign, captureTileDesign } from '../ui/tile-design.js';
+import { applyTileDesign, captureTileDesign, copyTileDesignImageAsset } from '../ui/tile-design.js';
 
 test('captures only visual properties and clamps per-part text scales', () => {
   const design = captureTileDesign({
@@ -77,4 +77,37 @@ test('copies accent only into actions that declare an accent setting', () => {
   const ordinary = { actionId: 'system.open', config: { target: 'app.exe' } };
   applyTileDesign(ordinary, { accentColor: 'violet' });
   assert.deepEqual(ordinary.config, { target: 'app.exe' });
+});
+
+test('copies the referenced image asset into a profile without overwriting its other data', () => {
+  const profile = { name: 'Target', pages: [] };
+  const button = { actionId: 'system.open', config: { target: 'app.exe' } };
+  const image = { mimeType: 'image/png', data: 'cG5n', size: 3 };
+
+  assert.equal(copyTileDesignImageAsset(profile, button, 'custom-source', image), 'custom-source');
+  assert.equal(button.imageRef, 'custom-source');
+  assert.deepEqual(profile.legacy.assets['custom-source'], image);
+  assert.deepEqual(profile.pages, []);
+});
+
+test('preserves an existing image with a conflicting reference by creating a new one', () => {
+  const profile = { legacy: { assets: { 'builtin-white-play': { mimeType: 'image/png', data: 'b2xk', size: 3 } } } };
+  const button = {};
+  const image = { mimeType: 'image/png', data: 'bmV3', size: 3 };
+
+  const reference = copyTileDesignImageAsset(profile, button, 'builtin-white-play', image, { createRef: () => 'custom-copy-1' });
+
+  assert.equal(reference, 'custom-copy-1');
+  assert.equal(button.imageRef, 'custom-copy-1');
+  assert.equal(profile.legacy.assets['builtin-white-play'].data, 'b2xk');
+  assert.equal(profile.legacy.assets['custom-copy-1'].data, 'bmV3');
+});
+
+test('keeps an existing reference when no asset transfer is needed and clears broken references', () => {
+  const profile = { legacy: { assets: { image: { mimeType: 'image/png', data: 'cG5n' } } } };
+  const button = {};
+  assert.equal(copyTileDesignImageAsset(profile, button, 'image', null), 'image');
+  assert.equal(button.imageRef, 'image');
+  assert.equal(copyTileDesignImageAsset(profile, button, 'missing', null), null);
+  assert.equal(button.imageRef, undefined);
 });

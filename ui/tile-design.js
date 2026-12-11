@@ -58,3 +58,26 @@ export function applyTileDesign(button, style, { supportsAccent = false, default
   }
   return button;
 }
+
+export function copyTileDesignImageAsset(profile, button, imageRef, imageAsset, { createRef = () => `custom-${crypto.randomUUID()}` } = {}) {
+  if (!profile || typeof profile !== 'object' || !button || typeof button !== 'object' || typeof imageRef !== 'string' || !imageRef.trim()) return null;
+  const sourceRef = imageRef.trim().toLowerCase();
+  profile.legacy ||= {};
+  profile.legacy.assets ||= {};
+  const assets = profile.legacy.assets;
+  const existing = assets[sourceRef];
+  if (!imageAsset || typeof imageAsset.mimeType !== 'string' || typeof imageAsset.data !== 'string') {
+    if (existing) {
+      button.imageRef = sourceRef;
+      return sourceRef;
+    }
+    delete button.imageRef;
+    return null;
+  }
+
+  let targetRef = sourceRef;
+  if (existing && (existing.mimeType !== imageAsset.mimeType || existing.data !== imageAsset.data)) targetRef = String(createRef()).toLowerCase();
+  if (!assets[targetRef]) assets[targetRef] = structuredClone(imageAsset);
+  button.imageRef = targetRef;
+  return targetRef;
+}

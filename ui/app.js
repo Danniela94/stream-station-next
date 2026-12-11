@@ -1,7 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
-import { applyTileDesign, captureTileDesign } from './tile-design.js';
+import { applyTileDesign, captureTileDesign, copyTileDesignImageAsset } from './tile-design.js';
 import { markNativeHostUnavailable } from './native-device-state.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
@@ -3805,11 +3805,8 @@ function appendTileDesignClipboardControls(container, button) {
     const targetAction = definition(target.actionId);
     const supportsAccent = Boolean(targetAction?.configSchema?.some((field) => field.key === 'accentColor'));
     applyTileDesign(target, tileDesignClipboard.style, { supportsAccent, defaultAccent: targetAction?.config?.accentColor || 'auto' });
-    const imageRef = String(tileDesignClipboard.style.imageRef || '').toLowerCase();
-    if (imageRef && tileDesignClipboard.imageAsset) {
-      state.profile.legacy ||= {};
-      state.profile.legacy.assets ||= {};
-      state.profile.legacy.assets[imageRef] ||= structuredClone(tileDesignClipboard.imageAsset);
+    if (tileDesignClipboard.style.imageRef) {
+      copyTileDesignImageAsset(state.profile, target, tileDesignClipboard.style.imageRef, tileDesignClipboard.imageAsset);
     }
     persistButtonAppearance(target);
     renderEditor();
