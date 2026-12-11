@@ -20,7 +20,7 @@ const words = {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
-    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
@@ -53,7 +53,7 @@ const words = {
     deviceIdentified: 'SS-550 connection opened. Images are sent only on request.', deviceConnectionLost: 'The SS-550 connection was lost. Reconnecting in the background.', deviceHostIssue: 'HID host error: {message}', webhidUnavailable: 'WebHID is unavailable. Use Edge, Chrome or Brave on localhost.',
     deviceAccessDenied: 'Windows denied HID access (CreateFile 5). Check that another app is not using the SS-550, then reconnect.',
     copyDeviceDiagnostics: 'Copy diagnostics', diagnosticsCopied: 'Diagnostics copied', diagnosticsCopyFailed: 'Could not copy; select the HID log manually.',
-    profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
+    profiles: 'PROFILES', manageProfiles: 'Manage profiles', newProfile: 'New profile', duplicateProfile: 'Duplicate', profileCopySuffix: 'copy', profileDuplicated: 'Profile duplicated', renameProfile: 'Rename', deleteProfile: 'Delete', useProfile: 'Use profile', currentProfile: 'Current', pagesCount: '{count} pages', confirmDeleteProfile: 'Delete “{name}”? This cannot be undone.',
     importStreamDockDirectory: 'Import Stream Dock folder', directoryImportProgress: 'Importing profile {done} of {total}…', directoryProfilesImported: 'Stream Dock profiles imported: {count}', directoryImportEmpty: 'No .sdProfile folders found. Select the Stream Dock profiles folder.',
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export current profile',
     backupProfiles: 'Export all profiles', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
@@ -5231,6 +5231,33 @@ function createProfile(name) {
   showToast(t('profileCreated'));
 }
 
+function duplicateProfile(index) {
+  const source = state.profiles[index];
+  if (!source) return;
+  const base = `${source.name || t('newProfile')} ${t('profileCopySuffix')}`.slice(0, 48);
+  const existingNames = new Set(state.profiles.map((profile) => String(profile.name || '').trim().toLocaleLowerCase()));
+  let name = base;
+  let suffix = 2;
+  while (existingNames.has(name.toLocaleLowerCase())) {
+    const ending = ` ${suffix++}`;
+    name = `${base.slice(0, 48 - ending.length)}${ending}`;
+  }
+  const copy = structuredClone(source);
+  copy.name = name;
+  copy.autoSwitchApplication = '';
+  copy.autoSwitchEnabled = false;
+  copy.activePage = 0;
+  copy.folderStack = [];
+  state.profiles.push(copy);
+  state.activeProfileIndex = state.profiles.length - 1;
+  state.profile = copy;
+  state.selectedKey = 0;
+  void saveProfile();
+  renderAll();
+  renderProfileManager();
+  showToast(t('profileDuplicated'));
+}
+
 function renderProfileManager() {
   const list = document.querySelector('#profileList');
   list.replaceChildren();
@@ -5330,6 +5357,11 @@ function renderProfileManager() {
     select.textContent = t(index === state.activeProfileIndex ? 'currentProfile' : 'useProfile');
     select.disabled = index === state.activeProfileIndex;
     select.addEventListener('click', () => selectProfile(index));
+    const duplicate = document.createElement('button');
+    duplicate.type = 'button';
+    duplicate.className = 'mini-button';
+    duplicate.textContent = t('duplicateProfile');
+    duplicate.addEventListener('click', () => duplicateProfile(index));
     const rename = document.createElement('button');
     rename.type = 'button';
     rename.className = 'mini-button';
@@ -5341,7 +5373,7 @@ function renderProfileManager() {
     remove.textContent = t('deleteProfile');
     remove.disabled = state.profiles.length < 2;
     remove.addEventListener('click', () => deleteProfile(index));
-    actions.append(select, rename);
+    actions.append(select, duplicate, rename);
     if (profile.legacy?.originalPackage?.data) {
       const original = document.createElement('button');
       original.type = 'button';
