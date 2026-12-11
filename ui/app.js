@@ -1,6 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
+import { applyTileDesign, captureTileDesign } from './tile-design.js';
 import { markNativeHostUnavailable } from './native-device-state.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
@@ -38,7 +39,7 @@ const words = {
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
-    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignWrongProfile: 'El diseño se puede pegar en tiles del mismo perfil.', tileDesignCopyHint: 'Copia solo la apariencia; no cambia la acción ni el tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageSaved: 'Imagen guardada en el perfil',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
@@ -70,7 +71,7 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignWrongProfile: 'Design can be pasted into tiles in the same profile.', tileDesignCopyHint: 'Copies appearance only; it does not change the action or physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
     closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested subpage depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring the subpage.', folderChooseDifferentPage: 'A subpage must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
@@ -255,6 +256,7 @@ let deviceRuntimeSyncPending = false;
 let deviceRuntimeSyncRetryMs = 1000;
 let iconPickerTarget = null;
 let iconPickerBackgroundDraft = null;
+let tileDesignClipboard = null;
 const automaticPageSyncDelayMs = 140;
 const deviceRuntimeSyncDelayMs = 50;
 const profilePersistenceDelayMs = 120;
@@ -293,7 +295,10 @@ function applyProfileNavigation({ navigation = 'page', targetPage, direction, ph
     state.profile.activePage = entry.fromPage;
   } else if (navigation === 'folder') {
     const target = Number(targetPage);
-    if (!Number.isInteger(target) || target < 0 || target >= count) return false;
+    if (!Number.isInteger(target) || target < 0 || target >= count) {
+      showToast(count < 2 ? t('folderAddPageHint') : t('folderDestinationHint'));
+      return false;
+    }
     if (target === state.profile.activePage) {
       showToast(count < 2 ? t('folderAddPageHint') : t('folderChooseDifferentPage'));
       return false;
@@ -3744,6 +3749,7 @@ function appendTileDesignEditor(container, button, open = false) {
   const controls = document.createElement('div');
   controls.className = 'tile-design-controls';
   const action = button.actionId ? definition(button.actionId) : null;
+  appendTileDesignClipboardControls(controls, button);
   const accentField = action?.configSchema?.find((field) => field.key === 'accentColor');
   if (accentField) appendTileAccentEditor(controls, button, accentField, action.config?.accentColor);
   appendTileTextColorEditor(controls, button);
@@ -3753,6 +3759,61 @@ function appendTileDesignEditor(container, button, open = false) {
   appendButtonSizeEditor(controls, button);
   details.append(controls);
   container.append(details);
+}
+
+function readTileDesign(button) {
+  const action = definition(button.actionId);
+  const supportsAccent = Boolean(action?.configSchema?.some((field) => field.key === 'accentColor'));
+  return captureTileDesign(button, { supportsAccent, defaultAccent: action?.config?.accentColor || 'auto' });
+}
+
+function appendTileDesignClipboardControls(container, button) {
+  const actions = document.createElement('div');
+  actions.className = 'tile-design-clipboard';
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'mini-button';
+  copy.dataset.copyTileDesign = 'true';
+  copy.textContent = t('copyTileDesign');
+  copy.disabled = !readTileDesign(button);
+  copy.addEventListener('click', () => {
+    const style = readTileDesign(button);
+    tileDesignClipboard = style ? { profile: state.profile, style } : null;
+    updateTileDesignClipboardButtons(actions);
+    if (tileDesignClipboard) showToast(t('tileDesignCopied'));
+  });
+  const paste = document.createElement('button');
+  paste.type = 'button';
+  paste.className = 'mini-button';
+  paste.dataset.pasteTileDesign = 'true';
+  paste.textContent = t('pasteTileDesign');
+  paste.disabled = !tileDesignClipboard || tileDesignClipboard.profile !== state.profile;
+  paste.addEventListener('click', () => {
+    if (!tileDesignClipboard || tileDesignClipboard.profile !== state.profile) {
+      showToast(t('tileDesignWrongProfile'));
+      return;
+    }
+    const target = currentPage()?.buttons[state.selectedKey] || button;
+    const targetAction = definition(target.actionId);
+    const supportsAccent = Boolean(targetAction?.configSchema?.some((field) => field.key === 'accentColor'));
+    applyTileDesign(target, tileDesignClipboard.style, { supportsAccent, defaultAccent: targetAction?.config?.accentColor || 'auto' });
+    persistButtonAppearance(target);
+    renderEditor();
+    showToast(t('tileDesignApplied'));
+  });
+  const hint = document.createElement('span');
+  hint.className = 'tile-design-clipboard-hint';
+  hint.textContent = t('tileDesignCopyHint');
+  actions.append(copy, paste, hint);
+  container.append(actions);
+}
+
+function updateTileDesignClipboardButtons(container) {
+  if (!container?.isConnected) return;
+  const copy = container.querySelector('[data-copy-tile-design]');
+  const paste = container.querySelector('[data-paste-tile-design]');
+  if (copy) copy.disabled = !readTileDesign(currentButton());
+  if (paste) paste.disabled = !tileDesignClipboard || tileDesignClipboard.profile !== state.profile;
 }
 
 function appendTileTextColorEditor(container, button) {
