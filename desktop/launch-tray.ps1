@@ -1,4 +1,4 @@
-﻿#requires -version 5.1
+#requires -version 5.1
 <#
   Lightweight Windows tray launcher. The browser window is a client; the Node
   server and native SS-550 reader remain alive when that window is closed.
@@ -988,3 +988,4 @@ try {
   if ($ownsTrayMutex) { $trayMutex.ReleaseMutex() }
   $trayMutex.Dispose()
 }
+

@@ -29,8 +29,7 @@ const appStateBackupFile = `${appStateFile}.bak`;
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 let previousCpuSample = null;
-let hostProvidedStats = { gpu: null, down: null, up: null, gpuSampledAt: 0, networkSampledAt: 0 };
-let systemStatsDemand = { metrics: new Set(), intervalMs: 1000, expiresAt: 0 };
+let hostProvidedStats = { gpu: null, down: null, up: null, sampledAt: 0 };
 let appStateWriteQueue = Promise.resolve();
 
 function cpuUsagePercent() {
@@ -49,15 +48,13 @@ function cpuUsagePercent() {
 async function getSystemStats() {
   const total = os.totalmem();
   const used = Math.max(0, total - os.freemem());
-  const now = Date.now();
-  const gpuIsFresh = now - hostProvidedStats.gpuSampledAt < 15_000;
-  const networkIsFresh = now - hostProvidedStats.networkSampledAt < 15_000;
+  const statsAreFresh = Date.now() - hostProvidedStats.sampledAt < 15_000;
   return {
     cpu: cpuUsagePercent(),
-    gpu: gpuIsFresh ? hostProvidedStats.gpu : null,
+    gpu: statsAreFresh ? hostProvidedStats.gpu : null,
     ram: { used, total, percent: total ? 100 * used / total : 0 },
-    down: networkIsFresh ? hostProvidedStats.down : null,
-    up: networkIsFresh ? hostProvidedStats.up : null,
+    down: statsAreFresh ? hostProvidedStats.down : null,
+    up: statsAreFresh ? hostProvidedStats.up : null,
     sampledAt: new Date().toISOString(),
   };
 }
@@ -939,7 +936,7 @@ function extractWindowsApplicationIcon(target) {
   if (!['.exe', '.lnk'].includes(extension) || !path.isAbsolute(target)) return Promise.resolve(null);
   const windowsRoot = process.env.SystemRoot || 'C:\\Windows';
   const executable = path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = '$ErrorActionPreference=\'Stop\';try{Add-Type -AssemblyName System.Drawing;$native=\'using System;using System.Runtime.InteropServices;[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]public struct SSNextShellFileInfo{public IntPtr hIcon;public int iIcon;public uint dwAttributes;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string szDisplayName;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=80)]public string szTypeName;}[ComImport,Guid("46EB5926-582E-4017-9FDF-E8998DAA0950"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]public interface SSNextImageList{[PreserveSig]int Add(IntPtr a,IntPtr b,out int c);[PreserveSig]int ReplaceIcon(int a,IntPtr b,out int c);[PreserveSig]int SetOverlayImage(int a,int b);[PreserveSig]int Replace(int a,IntPtr b,IntPtr c);[PreserveSig]int AddMasked(IntPtr a,uint b,out int c);[PreserveSig]int Draw(IntPtr a);[PreserveSig]int Remove(int a);[PreserveSig]int GetIcon(int a,uint b,out IntPtr c);}[ComVisible(true)]public static class SSNextShellIcons{[DllImport("shell32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr SHGetFileInfo(string a,uint b,out SSNextShellFileInfo c,uint d,uint e);[DllImport("shell32.dll",EntryPoint="#727",PreserveSig=false)]public static extern void SHGetImageList(int a,ref Guid b,[MarshalAs(UnmanagedType.Interface)]out SSNextImageList c);[DllImport("user32.dll")]public static extern bool DestroyIcon(IntPtr a);}\';Add-Type -TypeDefinition $native -Language CSharp;$path=$env:SSNEXT_ICON_TARGET;if([IO.Path]::GetExtension($path) -ieq \'.lnk\'){$shell=New-Object -ComObject WScript.Shell;$shortcut=$shell.CreateShortcut($path);$path=$shortcut.TargetPath};if(-not (Test-Path -LiteralPath $path -PathType Leaf)){exit 2};$bitmap=$null;$iconHandle=[IntPtr]::Zero;$imageList=$null;try{$fileInfo=New-Object SSNextShellFileInfo;$null=[SSNextShellIcons]::SHGetFileInfo($path,0,[ref]$fileInfo,[uint32][Runtime.InteropServices.Marshal]::SizeOf($fileInfo),0x4000);$iid=[Guid]::Parse(\'46EB5926-582E-4017-9FDF-E8998DAA0950\');[SSNextShellIcons]::SHGetImageList(4,[ref]$iid,[ref]$imageList);$hr=$imageList.GetIcon($fileInfo.iIcon,1,[ref]$iconHandle);if($hr -lt 0 -or $iconHandle -eq [IntPtr]::Zero){throw \"jumbo_icon_unavailable\"};$icon=[System.Drawing.Icon]::FromHandle($iconHandle);$bitmap=$icon.ToBitmap()}catch{$icon=[System.Drawing.Icon]::ExtractAssociatedIcon($path);if(-not $icon){exit 3};$bitmap=$icon.ToBitmap()};if(-not $bitmap){exit 3};if($bitmap.Width -ne 256 -or $bitmap.Height -ne 256){$source=$bitmap;$bitmap=New-Object System.Drawing.Bitmap 256,256;$graphics=[System.Drawing.Graphics]::FromImage($bitmap);$graphics.Clear([System.Drawing.Color]::Transparent);$graphics.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;$graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::HighQuality;$graphics.DrawImage($source,(New-Object System.Drawing.Rectangle 0,0,256,256));$graphics.Dispose();$source.Dispose()};$memory=New-Object System.IO.MemoryStream;$bitmap.Save($memory,[System.Drawing.Imaging.ImageFormat]::Png);[Console]::Out.Write([Convert]::ToBase64String($memory.ToArray()));$memory.Dispose();$bitmap.Dispose();if($iconHandle -ne [IntPtr]::Zero){[void][SSNextShellIcons]::DestroyIcon($iconHandle)};if($imageList -and [Runtime.InteropServices.Marshal]::IsComObject($imageList)){[void][Runtime.InteropServices.Marshal]::ReleaseComObject($imageList)};exit 0}catch{exit 1}';
+  const script = '$ErrorActionPreference=\'Stop\';try{Add-Type -AssemblyName System.Drawing;$path=$env:SSNEXT_ICON_TARGET;if([IO.Path]::GetExtension($path) -ieq \'.lnk\'){$shell=New-Object -ComObject WScript.Shell;$shortcut=$shell.CreateShortcut($path);$path=$shortcut.TargetPath};if(-not (Test-Path -LiteralPath $path -PathType Leaf)){exit 2};$icon=[System.Drawing.Icon]::ExtractAssociatedIcon($path);if(-not $icon){exit 3};$bitmap=New-Object System.Drawing.Bitmap 96,96;$graphics=[System.Drawing.Graphics]::FromImage($bitmap);$graphics.Clear([System.Drawing.Color]::Transparent);$graphics.DrawIcon($icon,(New-Object System.Drawing.Rectangle 0,0,96,96));$memory=New-Object System.IO.MemoryStream;$bitmap.Save($memory,[System.Drawing.Imaging.ImageFormat]::Png);[Console]::Out.Write([Convert]::ToBase64String($memory.ToArray()));$memory.Dispose();$graphics.Dispose();$bitmap.Dispose();$icon.Dispose();exit 0}catch{exit 1}';
   return new Promise((resolve, reject) => {
     const child = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script], {
       env: { ...process.env, SSNEXT_ICON_TARGET: target }, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, shell: false
@@ -1904,16 +1901,12 @@ const server = http.createServer(async (request, response) => {
       const finiteOrNull = (value, maximum) => value === null || value === undefined || value === ''
         ? null
         : Number.isFinite(Number(value)) ? Math.max(0, Math.min(maximum, Number(value))) : null;
-      const sampledAt = Date.now();
-      if (Object.prototype.hasOwnProperty.call(payload, 'gpu')) {
-        hostProvidedStats.gpu = finiteOrNull(payload.gpu, 100);
-        hostProvidedStats.gpuSampledAt = sampledAt;
-      }
-      if (Object.prototype.hasOwnProperty.call(payload, 'down') || Object.prototype.hasOwnProperty.call(payload, 'up')) {
-        if (Object.prototype.hasOwnProperty.call(payload, 'down')) hostProvidedStats.down = finiteOrNull(payload.down, 1_000_000_000_000);
-        if (Object.prototype.hasOwnProperty.call(payload, 'up')) hostProvidedStats.up = finiteOrNull(payload.up, 1_000_000_000_000);
-        hostProvidedStats.networkSampledAt = sampledAt;
-      }
+      hostProvidedStats = {
+        gpu: finiteOrNull(payload.gpu, 100),
+        down: finiteOrNull(payload.down, 1_000_000_000_000),
+        up: finiteOrNull(payload.up, 1_000_000_000_000),
+        sampledAt: Date.now(),
+      };
       sendJson(response, 200, { ok: true });
     } catch (error) {
       sendJson(response, 400, { error: error.message || 'invalid_stats_payload' });
@@ -1977,32 +1970,11 @@ const server = http.createServer(async (request, response) => {
     await completeDesktopLaunch(request, response);
     return;
   }
-  if (request.method === 'GET' && pathname === '/api/system/stats/demand') {
-    const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
-    if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken || !isLoopbackRequest(request)) {
-      sendJson(response, 403, { error: 'stats_demand_not_authorized' });
-      return;
-    }
-    const demandActive = Date.now() < systemStatsDemand.expiresAt;
-    const activeMetrics = demandActive ? [...systemStatsDemand.metrics] : [];
-    sendJson(response, 200, {
-      metrics: activeMetrics.filter((metric) => metric === 'gpu' || metric === 'net'),
-      intervalMs: demandActive ? systemStatsDemand.intervalMs : 1000,
-    });
-    return;
-  }
   if (request.method === 'GET' && pathname === '/api/system/stats') {
     if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
       sendJson(response, 403, { error: 'origin_rejected' });
       return;
     }
-    const metricsUrl = new URL(request.url, `http://${host}:${port}`);
-    const validMetrics = new Set(['cpu', 'gpu', 'ram', 'net']);
-    const requestedMetrics = new Set(String(metricsUrl.searchParams.get('metrics') || '').split(',').filter((metric) => validMetrics.has(metric)));
-    if (requestedMetrics.size === 0) for (const metric of validMetrics) requestedMetrics.add(metric);
-    const intervalInput = Number(metricsUrl.searchParams.get('intervalMs'));
-    const intervalMs = [1000, 2000, 5000].includes(intervalInput) ? intervalInput : 1000;
-    systemStatsDemand = { metrics: requestedMetrics, intervalMs, expiresAt: Date.now() + Math.max(6000, intervalMs + 4000) };
     try { sendJson(response, 200, await getSystemStats()); }
     catch (error) {
       const detail = String(error?.message || error || 'unknown_error').slice(0, 240);
@@ -2176,3 +2148,4 @@ process.once('SIGTERM', () => {
   cancelDesktopLaunchRequests();
   void stopDeviceHost().finally(() => server.close(() => process.exit(0)));
 });
+

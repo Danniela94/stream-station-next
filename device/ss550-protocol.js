@@ -170,14 +170,6 @@ export function createSs550WindowsHidClearAllSequenceCandidate() {
   ];
 }
 
-export function createSs550WindowsHidScreenOffSequenceCandidate() {
-  return [
-    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x44, 0x49, 0x53, 0x00, 0x00])),
-    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x43, 0x4c, 0x45, 0x00, 0x00, 0x00, 0xff])),
-    createSs550WindowsHidCommandReportCandidate(new Uint8Array([0x4c, 0x49, 0x47, 0x00, 0x00, 0x00])),
-  ];
-}
-
 // Verified read-only on SS-550 0200:1000. Unknown reports remain undecoded.
 export function decodeSs550InputReport({ vendorId, productId, reportId, bytes }) {
   if (vendorId !== SS550_CONFIRMED_DEVICE.vendorId
