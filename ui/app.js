@@ -25,14 +25,14 @@ const words = {
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra los tiles configurados para moverlos o intercambiarlos.', clearKey: 'Limpiar tecla',
     backupProfiles: 'Exportar todos los perfiles', backupCreated: 'Respaldo de perfiles exportado', backupImported: 'Respaldo añadido · {count} perfiles',
-    hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
+    hardwareNote: 'La cuadrícula muestra el perfil lógico; el SS-550 no informa qué imagen hay en cada tecla. Next sincroniza las teclas automáticamente al conectar, cambiar de página o editar tiles. Evita que Stream Station original y Next escriban al dispositivo a la vez.', pageImagesSent: 'Informes HID enviados a {count} teclas · pantalla no confirmada', pageImagesPartial: 'Envío parcial: {sent} de {total}; falló la tecla {key}. Detalle: {error}', imageSendFailed: 'Falló el envío. Comprueba la conexión HID y el informe compatible.', actions: 'Acciones', favorites: 'Favoritas', addFavorite: 'Agregar a favoritas', removeFavorite: 'Quitar de favoritas', favoritesSaveError: 'No se pudieron guardar las acciones favoritas en este navegador.', searchActions: 'Buscar acciones', actionListHint: 'Haz clic para asignar al tile seleccionado o arrastra una acción a una tecla. ★ guarda tus acciones favoritas.', metricCpuAction: 'Uso de CPU', metricGpuAction: 'Uso de GPU', metricRamAction: 'Uso de RAM', metricNetAction: 'Velocidad de red', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Red', clockAction: 'Reloj', clockPc: 'Hora del PC', clockLocal: 'Local', clockInvalidZone: 'Zona horaria no válida', clockZone: 'País o ciudad (zona horaria)', metricLive: 'Actualizado en directo',
     preferences: 'PREFERENCIAS', language: 'Idioma', languageDesc: 'Cambia los textos de la aplicación', hardware: 'Hardware',
     hardwareDesc: 'Las imágenes numeradas aparecieron en las 15 teclas y todas siguieron registrando pulsaciones. La sincronización de página de Next se confirmó físicamente con la tecla 1. Evita que Stream Station original y Next escriban a la vez.', clearDeviceKeysHeading: 'Vaciar las 15 teclas físicas', clearDeviceKeys: 'Vaciar dispositivo', clearDeviceKeysDesc: 'Borra las imágenes de las 15 teclas sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.', confirmClearDeviceKeys: 'Se borrarán las imágenes de las 15 teclas físicas. El perfil no cambia; podrás restaurarlas aplicando la página actual. ¿Continuar?', deviceCleared: 'Comando de borrado enviado · comprueba el dispositivo', deviceCommandFailed: 'No se pudo enviar el comando al SS-550.',
     pending: 'Pendiente', pendingOutput: 'Salida visual comprobada', done: 'Listo', profile: 'PERFIL',
     physicalActions: 'Acciones desde teclas físicas', physicalActionsDesc: 'Ejecuta Abrir, Sitio web, Atajo, Escribir texto o controles multimedia al pulsar una tecla. El host de Windows debe seguir ejecutándose; puede permanecer conectado al cerrar esta ventana.', physicalActionsOn: 'Acciones físicas activadas', physicalActionsOff: 'Acciones físicas desactivadas', metricsRefresh: 'Frecuencia de métricas', metricsRefreshDesc: 'Equilibra la respuesta rápida y la actividad del sistema.', metricsRefreshFast: 'Rápida · 1 s', metricsRefreshBalanced: 'Equilibrada · 2 s', metricsRefreshEco: 'Ahorro · 5 s', preferencesSaveError: 'No se pudo guardar el ajuste en este PC.',
     profileName: 'Nombre del perfil', create: 'Crear', all: 'Todas', emptyKey: 'Tecla vacía', selectKey: 'Elige una tecla para configurar su acción.',
     selectedKey: 'Tecla {n}', buttonSize: 'Tamaño en el deck', buttonWidth: 'Largo', buttonHeight: 'Alto', gridCell: 'tecla', gridCells: 'teclas', buttonSizeHint: 'De 1×1 a 5×3. Los tamaños que se salen del deck o cubren otra tecla quedan deshabilitados.', actionTitle: 'Texto del deck', tileTextColor: 'Color del texto', tilePartTitleSize: 'Tamaño del título', tilePartValueSize: 'Tamaño del valor', tilePartDetailSize: 'Tamaño del detalle', tilePartLocationSize: 'Tamaño de la ciudad', tilePartConditionSize: 'Tamaño de la condición', tilePartIconSize: 'Tamaño del icono', tilePartSizeHint: 'Ajusta cada parte por separado. 100 % conserva el tamaño base.', keyAppearance: 'Apariencia personalizada', removeAction: 'Quitar acción', actionRemoved: 'Acción quitada; la apariencia se conservó', assignHint: 'Asigna una acción o personaliza el texto y la imagen de esta tecla.', tileMoved: 'Tile movido', tileMoveInvalid: 'Ese movimiento no cabe sin solapar otros tiles.',
-    deleteTile: 'Eliminar', configuration: 'Configuración', tileContentSettings: 'Contenido y formato', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.', actionLaunchFailedDetail: 'Windows no pudo iniciar la acción: {detail}',
+    deleteTile: 'Eliminar', configuration: 'Configuración', tileContentSettings: 'Contenido y formato', testAction: 'Probar', browseTarget: 'Elegir archivo…', browseTargetFailed: 'No se pudo abrir el selector de archivos.', browseFolder: 'Elegir carpeta…', browseFolderFailed: 'No se pudo abrir el selector de carpetas.', folderPathRequired: 'Elige o escribe una carpeta local.', invalidFolderTarget: 'La ruta no existe o no es una carpeta.', actionStarted: 'Acción iniciada', actionNotSupported: 'Esta acción aún no se puede ejecutar.', targetRequired: 'Indica una aplicación o dirección válida.', invalidUrl: 'La dirección debe empezar por http:// o https://.', invalidShortcut: 'Usa teclas como Ctrl+Shift+S o Alt+F4.', invalidText: 'El texto está vacío o es demasiado largo.', invalidMultiAction: 'La acción múltiple necesita entre 1 y 12 pasos válidos.', multiSteps: 'Pasos secuenciales', multiStepsHint: 'Los bloques se ejecutan en orden. Usa «＋ Espera» para añadir una pausa entre acciones.', multiStepAction: 'Paso {n}', addStep: 'Añadir paso', removeStep: 'Quitar paso', unsupportedPlatform: 'Esta acción requiere Windows.', actionLaunchFailed: 'Windows no pudo iniciar la acción.', actionLaunchFailedDetail: 'Windows no pudo iniciar la acción: {detail}',
     page: 'Página', pageLimit: 'Entre 1 y 10 páginas', profileCreated: 'Perfil creado', pageAdded: 'Página añadida', renamePage: 'Renombrar página', pageName: 'Nombre de la página', renamePageHint: 'Pulsa F2 o haz clic derecho sobre una pestaña para renombrarla. Déjalo vacío para usar el número.', pageRenamed: 'Página renombrada', savePageName: 'Guardar nombre', deletePage: 'Eliminar página', confirmDeletePage: '¿Eliminar la página «{page}» y sus 15 asignaciones?', lastPageRequired: 'El perfil debe conservar al menos una página.', profileExported: 'Perfil exportado', tileRemoved: 'Tile eliminado de la página.', undo: 'Deshacer', tileRestored: 'Tile restaurado.', undoUnavailable: 'No se pudo restaurar: la posición cambió o ahora se solapa con otro tile.',
     profileImported: 'Perfil importado', importedAssets: 'Recursos conservados: {found} · no disponibles: {missing}', importError: 'No pude leer ese perfil JSON', keyCleared: 'Tecla limpiada', assigned: 'Acción asignada',
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
@@ -43,7 +43,7 @@ const words = {
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
     webhidUnavailable: 'Este navegador no ofrece acceso HID. Usa Edge, Chrome o Brave en localhost.',
-    closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de carpetas anidadas.', folderDestinationHint: 'Elige otra página; la página actual no puede ser su propio destino.', folderAddPageHint: 'Añade otra página para configurar una carpeta.', folderChooseDifferentPage: 'Una carpeta debe abrir una página distinta a la actual.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
+    closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de subpáginas anidadas.', folderDestinationHint: 'Elige otra página; la página actual no puede ser su propio destino.', folderAddPageHint: 'Añade otra página para configurar la subpágina.', folderChooseDifferentPage: 'Una subpágina debe abrir una página distinta a la actual.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
     switchTaskRan: 'Ran task {n} of 2',
@@ -58,20 +58,20 @@ const words = {
     settings: 'Settings', languageSpanish: 'Spanish', languageEnglish: 'English', savedLocally: 'Saved locally', saved: 'Saved', saving: 'Saving…', saveError: 'Could not save; export a profile backup.', stateRecovered: 'Recovered the local backup copy.', startupHeading: 'Getting your workspace ready', startupProgressLabel: 'Loading progress', startupProfileLoading: 'Loading profiles and settings…', startupActionsLoading: 'Preparing actions and plugins…', startupUiPreparing: 'Building the interface…', startupDeviceConnecting: 'Connecting to the SS-550…', startupStep: 'Step {step} of 4', startupReady: 'Ready', startupFailed: 'The interface could not start.', diagnostics: 'Device diagnostics', inspectorTabs: 'Actions and properties panel', keyProperties: 'Properties', themePalette: 'Color palette', themePaletteDesc: 'Choose a theme or tune your colors.', themeNebula: 'Nebula · Violet', themeCyber: 'Cyber · Cyan', themeSakura: 'Sakura · Pink', themeMatrix: 'Matrix · Green', themeCustom: 'Custom', themeBackground: 'Background', themePanel: 'Panel', themeAccent: 'Accent', import: 'Import JSON profile', export: 'Export current profile',
     backupProfiles: 'Export all profiles', backupCreated: 'Profile backup exported', backupImported: 'Backup added · {count} profiles',
     deck: 'Redragon SS-550', deckHint: 'Select a key to edit it; drag configured tiles to move or swap them.', clearKey: 'Clear key', hardwareNote: 'The grid shows the logical profile; the SS-550 does not report its displayed key images. Next syncs keys automatically on connection, page changes and tile edits. Do not let Stream Station original and Next write to the device at the same time.', pageImagesSent: 'HID reports sent to {count} keys · display not confirmed', pageImagesPartial: 'Partial send: {sent} of {total}; key {key} failed. Detail: {error}', imageSendFailed: 'The image could not be sent. Check the HID connection and compatible report format.',
-    actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
+    actions: 'Actions', favorites: 'Favorites', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites', favoritesSaveError: 'Favorite actions could not be saved in this browser.', searchActions: 'Search actions', actionListHint: 'Click to assign to the selected tile, or drag an action to a key. ★ saves actions to Favorites.', metricCpuAction: 'CPU usage', metricGpuAction: 'GPU usage', metricRamAction: 'RAM usage', metricNetAction: 'Network speed', 'metric.cpu': 'CPU', 'metric.gpu': 'GPU', 'metric.ram': 'RAM', 'metric.net': 'Network', clockAction: 'Clock', clockPc: 'PC time', clockLocal: 'Local', clockInvalidZone: 'Invalid time zone', clockZone: 'Country or city (time zone)', metricLive: 'Live update', preferences: 'PREFERENCES', language: 'Language', languageDesc: 'Change application text',
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', metricsRefresh: 'Metrics refresh rate', metricsRefreshDesc: 'Balance quick response with lower system activity.', metricsRefreshFast: 'Fast · 1 s', metricsRefreshBalanced: 'Balanced · 2 s', metricsRefreshEco: 'Save resources · 5 s', preferencesSaveError: 'Could not save the setting on this PC.',
     profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.', profileAutoSwitch: 'Switch profile by application', profileAutoSwitchHint: 'Activate this profile when its linked app comes to the foreground.', profileAutoSwitchEnable: 'Enable automatic switching', chooseExecutable: 'Choose .exe file…', removeExecutable: 'Remove link', profileAutoSwitchInvalid: 'Choose the application’s .exe file.', profileAutoSwitchConflict: 'That executable is already linked to another active profile.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
-    deleteTile: 'Delete', configuration: 'Configuration', tileContentSettings: 'Content and format', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
+    deleteTile: 'Delete', configuration: 'Configuration', tileContentSettings: 'Content and format', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', browseFolder: 'Choose folder…', browseFolderFailed: 'The folder picker could not be opened.', folderPathRequired: 'Choose or enter a local folder.', invalidFolderTarget: 'The path does not exist or is not a folder.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', renamePage: 'Rename page', pageName: 'Page name', renamePageHint: 'Press F2 or right-click a tab to rename it. Leave blank to use its number.', pageRenamed: 'Page renamed', savePageName: 'Save name', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.', undo: 'Undo', tileRestored: 'Tile restored.', undoUnavailable: 'Could not restore: that position changed or now overlaps another tile.',
     profileImported: 'Profile imported', importedAssets: 'Assets preserved: {found} · unavailable: {missing}', importError: 'Could not read that JSON profile', keyCleared: 'Key cleared', assigned: 'Action assigned',
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
     keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageSaved: 'Image saved in profile',
-    closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested folder depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring a folder.', folderChooseDifferentPage: 'A folder must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
+    closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested subpage depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring the subpage.', folderChooseDifferentPage: 'A subpage must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
 
@@ -323,6 +323,11 @@ function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
+  if (button.actionId === 'system.openFolder') {
+    const folderPath = String(button.config?.path || '').trim();
+    const folderName = folderPath.split(/[\\/]/).filter(Boolean).at(-1);
+    if (folderName) return folderName.slice(0, 40);
+  }
   if (button.actionId === 'system.open') {
     if (typeof button.config?.applicationName === 'string' && button.config.applicationName.trim()) return button.config.applicationName.trim().slice(0, 40);
     const target = String(button.config?.target || '').trim();
@@ -1697,6 +1702,7 @@ function normalizeManifestAction(action) {
     id: action.id.trim(),
     name: localized(action.name, action.id),
     category: localized(action.category, state.lang === 'es' ? 'Otras' : 'Other'),
+    ...(action.description !== undefined ? { description: localized(action.description, '') } : {}),
     icon: typeof action.icon === 'string' ? action.icon : '•',
     config,
     configSchema
@@ -3268,7 +3274,8 @@ function renderActions() {
   const matching = state.actions.filter((action) => {
     const category = localizedText(action.category);
     const name = localizedText(action.name);
-    return !query || `${name} ${category}`.toLocaleLowerCase(state.lang).includes(query);
+    const description = localizedText(action.description);
+    return !query || `${name} ${category} ${description}`.toLocaleLowerCase(state.lang).includes(query);
   });
   list.replaceChildren();
   const renderGroup = (categoryName, actions, open) => {
@@ -3303,6 +3310,13 @@ function renderActions() {
       name.className = 'action-label';
       name.textContent = localizedText(action.name, action.id);
       copy.append(name);
+      const descriptionText = localizedText(action.description);
+      if (descriptionText) {
+        const description = document.createElement('small');
+        description.className = 'action-description';
+        description.textContent = descriptionText;
+        copy.append(description);
+      }
       const favorite = document.createElement('button');
       favorite.type = 'button';
       favorite.className = 'action-favorite-button';
@@ -3389,7 +3403,7 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = localizedText(action.name, action.id);
-  if (['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  if (['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -3539,6 +3553,14 @@ function renderEditor() {
         fieldLabel.append(installed);
         control.addEventListener('change', () => refreshApplicationIcon(button, control.value.trim()));
       }
+      if (field.key === 'path' && button.actionId === 'system.openFolder') {
+        const browse = document.createElement('button');
+        browse.type = 'button';
+        browse.className = 'mini-button browse-target-button';
+        browse.textContent = t('browseFolder');
+        browse.addEventListener('click', () => chooseFolderTarget(button, control));
+        fieldLabel.append(browse);
+      }
       if (field.key === 'shortcut' && button.actionId === 'system.hotkey') {
         control.readOnly = true;
         control.placeholder = t('hotkeyCaptureHint');
@@ -3584,7 +3606,7 @@ function renderEditor() {
         if (button.actionId === 'system.metric' && field.key === 'alertThreshold' && event?.type === 'change') {
           renderGrid();
         }
-        if (button.actionId === 'system.open' && field.key === 'target') renderGrid();
+        if ((button.actionId === 'system.open' && field.key === 'target') || (button.actionId === 'system.openFolder' && field.key === 'path')) renderGrid();
         if (button.actionId === 'system.weather' && field.key === 'layout') {
           renderEditor(); renderGrid();
           if (control.value === 'air-quality') void refreshWeatherTiles();
@@ -3792,7 +3814,7 @@ function appendSwitchActionEditor(container, button) {
   heading.className = 'field-label config-heading';
   heading.textContent = state.lang === 'es' ? 'Alterna: tarea 1 → tarea 2 → tarea 1' : 'Alternates: task 1 → task 2 → task 1';
   section.append(heading);
-  const supported = ['system.open', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
+  const supported = ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
   button.config.tasks.forEach((task, index) => {
     task.config ||= {};
     const card = document.createElement('div');
@@ -3816,16 +3838,16 @@ function appendSwitchActionEditor(container, button) {
       renderEditor();
     });
     card.append(title, select);
-    const configKey = task.actionId === 'system.open' ? 'target' : task.actionId === 'system.website' ? 'url' : task.actionId === 'system.hotkey' ? 'shortcut' : task.actionId === 'system.text' ? 'text' : '';
+    const configKey = task.actionId === 'system.open' ? 'target' : task.actionId === 'system.openFolder' ? 'path' : task.actionId === 'system.website' ? 'url' : task.actionId === 'system.hotkey' ? 'shortcut' : task.actionId === 'system.text' ? 'text' : '';
     if (configKey) {
       const field = document.createElement('label');
       field.className = 'field-label';
-      field.textContent = ({ target: state.lang === 'es' ? 'Aplicación, archivo o script' : 'Application, file or script', url: state.lang === 'es' ? 'Dirección web' : 'Website address', shortcut: state.lang === 'es' ? 'Atajo capturado' : 'Captured shortcut', text: state.lang === 'es' ? 'Texto' : 'Text' })[configKey];
+      field.textContent = ({ target: state.lang === 'es' ? 'Aplicación, archivo o script' : 'Application, file or script', path: state.lang === 'es' ? 'Carpeta local' : 'Local folder', url: state.lang === 'es' ? 'Dirección web' : 'Website address', shortcut: state.lang === 'es' ? 'Atajo capturado' : 'Captured shortcut', text: state.lang === 'es' ? 'Texto' : 'Text' })[configKey];
       const input = configKey === 'text' ? document.createElement('textarea') : document.createElement('input');
       input.className = 'text-input';
       input.value = configKey === 'target' && task.config.applicationName ? task.config.applicationName : task.config[configKey] || '';
       if (configKey === 'shortcut') input.readOnly = true;
-      input.addEventListener(configKey === 'text' || configKey === 'target' ? 'input' : 'change', () => {
+      input.addEventListener(['text', 'target', 'path'].includes(configKey) ? 'input' : 'change', () => {
         if (configKey === 'target') delete task.config.applicationName;
         task.config[configKey] = input.value;
         saveProfile();
@@ -3835,6 +3857,11 @@ function appendSwitchActionEditor(container, button) {
         const pick = document.createElement('button');
         pick.type = 'button'; pick.className = 'mini-button browse-target-button'; pick.textContent = t('browseTarget');
         pick.addEventListener('click', () => openInstalledApplications(button, input, task.config)); field.append(pick);
+      }
+      if (configKey === 'path') {
+        const pick = document.createElement('button');
+        pick.type = 'button'; pick.className = 'mini-button browse-target-button'; pick.textContent = t('browseFolder');
+        pick.addEventListener('click', () => chooseFolderTarget(button, input)); field.append(pick);
       }
       if (configKey === 'shortcut') {
         const capture = document.createElement('button');
@@ -4144,7 +4171,7 @@ function renderMultiActionEditorContents(container, button) {
   section.className = 'multi-action-editor';
   const list = document.createElement('div');
   list.className = 'multi-step-list workflow-node-canvas';
-  const allowedActions = ['system.open', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
+  const allowedActions = ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
 
   button.config.steps.forEach((step, index) => {
     if (!step || typeof step !== 'object') button.config.steps[index] = step = { actionId: 'system.hotkey', config: { shortcut: '' } };
@@ -4192,7 +4219,7 @@ function renderMultiActionEditorContents(container, button) {
               saveProfile(); renderMultiActionEditorContents(container, button);
             });
             branchRow.append(branchSelect);
-            const configKey = branchAction.actionId === 'system.open' ? 'target' : branchAction.actionId === 'system.website' ? 'url' : branchAction.actionId === 'system.hotkey' ? 'shortcut' : branchAction.actionId === 'system.text' ? 'text' : '';
+            const configKey = branchAction.actionId === 'system.open' ? 'target' : branchAction.actionId === 'system.openFolder' ? 'path' : branchAction.actionId === 'system.website' ? 'url' : branchAction.actionId === 'system.hotkey' ? 'shortcut' : branchAction.actionId === 'system.text' ? 'text' : '';
             if (configKey) {
               const branchInput = document.createElement(configKey === 'text' ? 'textarea' : 'input');
               branchInput.className = 'text-input'; branchInput.value = branchAction.config?.[configKey] || '';
@@ -4205,6 +4232,9 @@ function renderMultiActionEditorContents(container, button) {
                 browse.addEventListener('click', () => chooseApplicationTarget(button, branchInput)); branchRow.append(browse);
                 const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'mini-button'; choose.textContent = t('chooseApplication');
                 choose.addEventListener('click', () => openInstalledApplications(button, branchInput, branchAction.config)); branchRow.append(choose);
+              } else if (configKey === 'path') {
+                const browse = document.createElement('button'); browse.type = 'button'; browse.className = 'mini-button'; browse.textContent = t('browseFolder');
+                browse.addEventListener('click', () => chooseFolderTarget(button, branchInput)); branchRow.append(browse);
               } else if (configKey === 'shortcut') {
                 const capture = document.createElement('button'); capture.type = 'button'; capture.className = 'mini-button'; capture.textContent = t('captureHotkey');
                 capture.addEventListener('click', () => {
@@ -4286,6 +4316,7 @@ function renderMultiActionEditorContents(container, button) {
 
     const fieldInfo = {
       'system.open': { key: 'target', es: 'Aplicación, archivo o script', en: 'Application, file or script', placeholder: 'C:\\Ruta\\programa.exe, documento.pdf o script.cmd/.ps1' },
+      'system.openFolder': { key: 'path', es: 'Carpeta local', en: 'Local folder', placeholder: 'C:\\Ruta\\carpeta' },
       'system.website': { key: 'url', es: 'Dirección web', en: 'Website address', placeholder: 'https://' },
       'system.hotkey': { key: 'shortcut', es: 'Combinación', en: 'Key combination', placeholder: 'Ctrl+Shift+S' },
       'system.text': { key: 'text', es: 'Texto para escribir', en: 'Text to type', placeholder: '' }
@@ -4317,6 +4348,14 @@ function renderMultiActionEditorContents(container, button) {
         installed.type = 'button'; installed.className = 'mini-button browse-target-button'; installed.textContent = t('chooseApplication');
         installed.addEventListener('click', () => openInstalledApplications(button, control, step.config));
         fieldLabel.append(installed);
+      }
+      if (step.actionId === 'system.openFolder') {
+        const browse = document.createElement('button');
+        browse.type = 'button';
+        browse.className = 'mini-button browse-target-button';
+        browse.textContent = t('browseFolder');
+        browse.addEventListener('click', () => chooseFolderTarget(button, control));
+        fieldLabel.append(browse);
       }
       if (step.actionId === 'system.hotkey') {
         control.readOnly = true;
@@ -4881,6 +4920,8 @@ async function executeConfiguredAction(button) {
       const messages = {
         action_not_supported: 'actionNotSupported',
         target_required: 'targetRequired',
+        folder_path_required: 'folderPathRequired',
+        invalid_folder_target: 'invalidFolderTarget',
         invalid_url: 'invalidUrl',
         invalid_shortcut: 'invalidShortcut',
         invalid_text: 'invalidText',
@@ -5041,10 +5082,22 @@ function captureShortcut(control, button) {
 }
 
 async function chooseApplicationTarget(button, control) {
+  return chooseDesktopTarget(button, control, 'file');
+}
+
+async function chooseFolderTarget(button, control) {
+  return chooseDesktopTarget(button, control, 'folder');
+}
+
+async function chooseDesktopTarget(button, control, kind) {
   if (button.disabled) return;
   button.disabled = true;
   try {
-    const { response, data: result } = await requestJsonWithTimeout('/api/desktop/pick-target', { method: 'POST' }, localRequestTimeouts.targetPicker);
+    const { response, data: result } = await requestJsonWithTimeout('/api/desktop/pick-target', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind })
+    }, localRequestTimeouts.targetPicker);
     if (!response.ok) throw new Error(result.error || 'picker_failed');
     if (!result.cancelled && typeof result.target === 'string' && result.target) {
       control.value = result.target;
@@ -5052,7 +5105,7 @@ async function chooseApplicationTarget(button, control) {
       if (button?.actionId === 'system.open') void refreshApplicationIcon(button, result.target);
     }
   } catch {
-    showToast(t('browseTargetFailed'));
+    showToast(t(kind === 'folder' ? 'browseFolderFailed' : 'browseTargetFailed'));
   } finally {
     button.disabled = false;
   }

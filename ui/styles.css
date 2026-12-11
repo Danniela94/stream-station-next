@@ -611,6 +611,7 @@ button{
   overflow:auto;
   max-height:none;
   flex:1}
+.action-list-hint{margin:0 16px 9px;color:#8793a3;font-size:9px;line-height:1.45}
 .inspector-pane{min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden}
 .inspector-pane[hidden]{display:none}
 #propertiesPanel{overflow:auto}
@@ -669,6 +670,13 @@ button{
 .action-label{
   font-size:11px;
   font-weight:600}
+.action-description{
+  display:block;
+  margin-top:3px;
+  color:#8f9baa;
+  font-size:9px;
+  font-weight:400;
+  line-height:1.35}
 .action-category{
   font-size:9px;
   color:#7f8996;

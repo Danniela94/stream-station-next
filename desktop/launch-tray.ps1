@@ -771,22 +771,32 @@ $statusTimer.add_Tick(({
     if ($picker.pending) {
       $pickerStage = 'abrir diálogo'
       $pickerId = [string]$picker.id
-      $dialog = New-Object System.Windows.Forms.OpenFileDialog
-      $dialog.Title = 'Seleccionar aplicación, archivo o acceso directo'
-      $dialog.Filter = 'Aplicaciones, scripts y archivos|*.exe;*.lnk;*.cmd;*.bat;*.ps1;*.*|Todos los archivos|*.*'
-      $dialog.CheckFileExists = $true
-      $dialog.Multiselect = $false
-      $dialog.RestoreDirectory = $true
+      if ($picker.kind -eq 'folder') {
+        $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+        $dialog.Description = 'Seleccionar carpeta local'
+        $dialog.ShowNewFolderButton = $false
+      } else {
+        $dialog = New-Object System.Windows.Forms.OpenFileDialog
+        $dialog.Title = 'Seleccionar aplicación, archivo o acceso directo'
+        $dialog.Filter = 'Aplicaciones, scripts y archivos|*.exe;*.lnk;*.cmd;*.bat;*.ps1;*.*|Todos los archivos|*.*'
+        $dialog.CheckFileExists = $true
+        $dialog.Multiselect = $false
+        $dialog.RestoreDirectory = $true
+      }
       $selectedTarget = ''
       $nextWindowHandle = [StreamStationNext.WindowController]::FindExistingNextWindowHandle()
       $dialogOwner = $null
       try {
+        $dialogResult = [System.Windows.Forms.DialogResult]::Cancel
         if ($nextWindowHandle -ne [IntPtr]::Zero) {
           $dialogOwner = New-Object System.Windows.Forms.NativeWindow
           $dialogOwner.AssignHandle($nextWindowHandle)
-          if ($dialog.ShowDialog($dialogOwner) -eq [System.Windows.Forms.DialogResult]::OK) { $selectedTarget = $dialog.FileName }
+          $dialogResult = $dialog.ShowDialog($dialogOwner)
         } elseif ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-          $selectedTarget = $dialog.FileName
+          $dialogResult = [System.Windows.Forms.DialogResult]::OK
+        }
+        if ($dialogResult -eq [System.Windows.Forms.DialogResult]::OK) {
+          $selectedTarget = if ($picker.kind -eq 'folder') { $dialog.SelectedPath } else { $dialog.FileName }
         }
       } finally {
         if ($dialogOwner) { $dialogOwner.ReleaseHandle() }

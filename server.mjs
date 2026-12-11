@@ -292,7 +292,7 @@ function extractReferencedImages(buffer, manifests) {
 function mapLegacyAction(uuid = '') {
   const id = uuid.toLowerCase();
   if (id.includes('system.hotkey')) return 'system.hotkey';
-  if (id.includes('system.open')) return 'system.open';
+  if (id.includes('system.open') && !id.includes('system.openfolder')) return 'system.open';
   if (id.includes('system.text') || id.includes('plain.text')) return 'system.text';
   if (id.includes('system.website') || id.includes('browser')) return 'system.website';
   if (id.includes('multiactions.routine') || id.includes('multi.action')) return 'multi.action';
@@ -302,7 +302,7 @@ function mapLegacyAction(uuid = '') {
 function legacyActionConfig(uuid = '', settings = {}) {
   const id = uuid.toLowerCase();
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
-  if (id.includes('system.open')) return { target: String(settings.path || '') };
+  if (id.includes('system.open') && !id.includes('system.openfolder')) return { target: String(settings.path || '') };
   if (id.includes('system.website') || id.includes('browser')) return { url: String(settings.path || '') };
   if (id.includes('system.text') || id.includes('plain.text')) return { text: String(settings.text || settings.Text || '') };
   if (id.includes('system.hotkey')) {
@@ -329,7 +329,7 @@ function legacyDefaultTitle(uuid = '', title = '', label = legacyActionLabels[uu
   const id = uuid.toLowerCase();
   const value = title.trim().toLocaleLowerCase();
   const labels = [label?.name?.es, label?.name?.en, ...(label?.sourceNames || [])].filter(Boolean).map((name) => name.trim().toLocaleLowerCase());
-  labels.push(...(id.includes('system.open')
+  labels.push(...(id.includes('system.open') && !id.includes('system.openfolder')
     ? ['open', 'abrir', '打开']
     : id.includes('system.website') || id.includes('browser')
       ? ['website', 'sitio web', '网址']
@@ -713,7 +713,7 @@ async function executePhysicalAction(physicalKey) {
     }
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+    if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
       const executionKey = `key-${physicalKey}`;
       const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
@@ -729,6 +729,17 @@ async function executePhysicalAction(physicalKey) {
 }
 
 async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {
+  if (actionId === 'system.openFolder') {
+    if (process.platform !== 'win32') throw new Error('unsupported_platform');
+    const selectedPath = typeof config?.path === 'string' ? config.path.trim() : '';
+    if (!selectedPath || selectedPath.length > 2048 || /[\0\r\n]/.test(selectedPath)) throw new Error('folder_path_required');
+    const folderPath = path.resolve(selectedPath);
+    let info;
+    try { info = await stat(folderPath); } catch { throw new Error('invalid_folder_target'); }
+    if (!info.isDirectory()) throw new Error('invalid_folder_target');
+    const explorer = path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe');
+    return launchDetached(explorer, [folderPath]).then(() => minimizeNextWindowAfterOpen());
+  }
   if (actionId === 'system.screenOff') {
     if (process.platform !== 'win32') throw new Error('unsupported_platform');
     deviceScreenSaverActive = false;
@@ -1190,7 +1201,7 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (!['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
+    if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
@@ -1200,7 +1211,7 @@ async function executeAction(request, response) {
       : await runConfiguredAction(actionId, config, 0, executionKey);
     sendJson(response, 200, { ok: true, ...(Number.isInteger(result?.taskIndex) ? { taskIndex: result.taskIndex } : {}) });
   } catch (error) {
-    const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
+    const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'folder_path_required', 'invalid_folder_target', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
     const detail = String(error?.detail || error?.code || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').slice(0, 180);
     sendJson(response, status, { error: error?.message === 'unsupported_platform' ? 'unsupported_platform' : status === 422 ? error.message : 'launch_failed', detail });
@@ -1212,13 +1223,29 @@ async function requestDesktopTarget(request, response) {
     sendJson(response, 403, { error: 'origin_rejected' });
     return;
   }
+  let kind = 'file';
+  try {
+    // Older clients sent an empty POST for the file picker. Keep that request
+    // shape working while allowing current clients to request a folder picker.
+    const hasBody = Boolean(request.headers['content-length'] && request.headers['content-length'] !== '0')
+      || Boolean(request.headers['transfer-encoding']);
+    const payload = hasBody ? await readJsonRequest(request, 4096) : null;
+    if (payload?.kind === 'folder') kind = 'folder';
+    else if (payload?.kind !== undefined && payload.kind !== 'file') {
+      sendJson(response, 400, { error: 'invalid_picker_kind' });
+      return;
+    }
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'invalid_picker_request' });
+    return;
+  }
   if (desktopPickerRequest) {
     sendJson(response, 409, { error: 'picker_busy' });
     return;
   }
   const id = randomUUID();
   const result = await new Promise((resolve) => {
-    const entry = { id, offered: false, resolve, timeout: null };
+    const entry = { id, kind, offered: false, resolve, timeout: null };
     entry.timeout = setTimeout(() => {
       if (desktopPickerRequest !== entry) return;
       desktopPickerRequest = null;
@@ -1291,7 +1318,7 @@ async function pollDesktopTargetPicker(request, response) {
     return;
   }
   desktopPickerRequest.offered = true;
-  sendJson(response, 200, { pending: true, id: desktopPickerRequest.id });
+  sendJson(response, 200, { pending: true, id: desktopPickerRequest.id, kind: desktopPickerRequest.kind || 'file' });
 }
 
 async function completeDesktopTargetPicker(request, response) {
@@ -1470,7 +1497,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
@@ -1478,14 +1505,14 @@ async function updateDeviceProfile(request, response) {
       if (!actionId) return null;
       if (actionId === 'system.switch') {
         const tasks = config.tasks;
-        const supportedTasks = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
+        const supportedTasks = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
         if (!Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !supportedTasks.has(task?.actionId))) return null;
         return { actionId, config: { tasks: tasks.map((task) => ({ actionId: task.actionId, config: task.config && typeof task.config === 'object' && !Array.isArray(task.config) ? task.config : {} })) } };
       }
       if (actionId === 'multi.action') {
         const steps = config.steps;
         if (!Array.isArray(steps) || steps.length > 12) return null;
-        const supportedStepActions = new Set(['system.open', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
+        const supportedStepActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
         const safeSteps = steps.map((step) => {
           if (step?.type === 'wait') return Number.isInteger(step.durationMs) && step.durationMs >= 0 && step.durationMs <= 60000 ? { type: 'wait', durationMs: step.durationMs } : { invalid: true };
           if (step?.type === 'condition') {
