@@ -594,6 +594,7 @@ Write-LauncherLog "Icono de bandeja creado. URL=$serverUrl"
 
 $lastStatsUpdate = [DateTime]::MinValue
 $lastStatsDiagnosticAt = [DateTime]::MinValue
+$lastStatsDemandDiagnosticAt = [DateTime]::MinValue
 $lastPublishedForegroundKey = $null
 $lastForegroundPublishAttempt = [DateTime]::MinValue
 $lastForegroundDiagnosticAt = [DateTime]::MinValue
@@ -824,7 +825,12 @@ $statusTimer.add_Tick(({
       $requestedProviderMetrics = @($demand.metrics)
       $requestedInterval = [int]$demand.intervalMs
       if ($requestedInterval -in @(1000, 2000, 5000)) { $statsRefreshIntervalMs = [math]::Max(2000, $requestedInterval) }
-    } catch { }
+    } catch {
+      if (([DateTime]::Now - $lastStatsDemandDiagnosticAt).TotalSeconds -ge 30) {
+        $lastStatsDemandDiagnosticAt = [DateTime]::Now
+        Write-LauncherLog "No se pudo consultar qué métricas necesita la página: $($_.Exception.Message)"
+      }
+    }
   }
   $needsGpu = $requestedProviderMetrics -contains 'gpu'
   $needsNetwork = $requestedProviderMetrics -contains 'net'

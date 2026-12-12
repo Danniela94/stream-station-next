@@ -31,6 +31,7 @@ const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 let previousCpuSample = null;
 let hostProvidedStats = { gpu: null, down: null, up: null, sampledAt: 0 };
+let providerStatsDemand = { metrics: [], intervalMs: 2000, updatedAt: 0 };
 let appStateWriteQueue = Promise.resolve();
 
 function cpuUsagePercent() {
@@ -1942,6 +1943,19 @@ const server = http.createServer(async (request, response) => {
     }
     return;
   }
+  if (request.method === 'GET' && pathname === '/api/system/stats/demand') {
+    const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
+      sendJson(response, 403, { error: 'stats_provider_not_authorized' });
+      return;
+    }
+    const demandIsFresh = Date.now() - providerStatsDemand.updatedAt < 15_000;
+    sendJson(response, 200, {
+      metrics: demandIsFresh ? providerStatsDemand.metrics : [],
+      intervalMs: providerStatsDemand.intervalMs,
+    });
+    return;
+  }
   if (request.method === 'POST' && pathname === '/api/system/foreground-app/provider') {
     const providerToken = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
     if (!providerToken || request.headers['x-stream-station-shutdown'] !== providerToken) {
@@ -2003,6 +2017,20 @@ const server = http.createServer(async (request, response) => {
     if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
       sendJson(response, 403, { error: 'origin_rejected' });
       return;
+    }
+    const statsUrl = new URL(request.url || '/', `http://${host}:${port}`);
+    if (statsUrl.searchParams.has('metrics')) {
+      const allowedProviderMetrics = new Set(['gpu', 'net']);
+      const metrics = [...new Set((statsUrl.searchParams.get('metrics') || '')
+        .split(',')
+        .map((metric) => metric.trim().toLowerCase())
+        .filter((metric) => allowedProviderMetrics.has(metric)))];
+      const requestedInterval = Number(statsUrl.searchParams.get('intervalMs'));
+      providerStatsDemand = {
+        metrics,
+        intervalMs: [1000, 2000, 5000].includes(requestedInterval) ? requestedInterval : 2000,
+        updatedAt: Date.now(),
+      };
     }
     try { sendJson(response, 200, await getSystemStats()); }
     catch (error) {
