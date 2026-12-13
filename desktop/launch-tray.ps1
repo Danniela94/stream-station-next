@@ -556,7 +556,82 @@ $browserCandidates = @(
   "$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe"
 )
 $appBrowser = $browserCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+$backgroundRendererProfile = Join-Path $env:LOCALAPPDATA 'Stream Station Next\background-renderer'
+$backgroundRendererGraceUntil = [DateTime]::UtcNow.AddSeconds(15)
+$backgroundRendererNextAttemptAt = [DateTime]::MinValue
+$backgroundRendererProcess = $null
+function Get-BackgroundRendererProcesses {
+  if (-not $appBrowser -or -not (Test-Path -LiteralPath $backgroundRendererProfile)) { return @() }
+  try {
+    $allBrowserProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'msedge.exe'" -ErrorAction Stop)
+    $roots = @($allBrowserProcesses | Where-Object {
+      [string]$_.CommandLine -and $_.CommandLine.IndexOf($backgroundRendererProfile, [StringComparison]::OrdinalIgnoreCase) -ge 0
+    })
+    if (-not $roots.Count) { return @() }
+    $processIds = New-Object 'System.Collections.Generic.HashSet[int]'
+    foreach ($rootProcess in $roots) { [void]$processIds.Add([int]$rootProcess.ProcessId) }
+    $changed = $true
+    while ($changed) {
+      $changed = $false
+      foreach ($candidate in $allBrowserProcesses) {
+        if ($processIds.Contains([int]$candidate.ParentProcessId) -and $processIds.Add([int]$candidate.ProcessId)) { $changed = $true }
+      }
+    }
+    return @($allBrowserProcesses | Where-Object { $processIds.Contains([int]$_.ProcessId) })
+  } catch {
+    Write-LauncherLog "No se pudo enumerar el renderizador en segundo plano: $($_.Exception.Message)"
+    return @()
+  }
+}
+function Stop-BackgroundRenderer {
+  if (-not $script:backgroundRendererProcess) { return }
+  $processes = @(Get-BackgroundRendererProcesses)
+  if ($processes.Count) {
+    $processIds = @($processes | ForEach-Object { [int]$_.ProcessId } | Select-Object -Unique)
+    foreach ($processId in $processIds) {
+      try { Stop-Process -Id $processId -Force -ErrorAction Stop } catch { }
+    }
+    Write-LauncherLog "Renderizador oculto detenido; procesos=$($processIds.Count)."
+  } elseif ($script:backgroundRendererProcess) {
+    try {
+      $script:backgroundRendererProcess.Refresh()
+      if (-not $script:backgroundRendererProcess.HasExited) { $script:backgroundRendererProcess.Kill() }
+    } catch { }
+  }
+  $script:backgroundRendererProcess = $null
+}
+function Start-BackgroundRenderer {
+  if (-not $ownsServer -or -not $appBrowser -or [DateTime]::UtcNow -lt $script:backgroundRendererNextAttemptAt) { return }
+  if ($script:backgroundRendererProcess) {
+    try {
+      $script:backgroundRendererProcess.Refresh()
+      if (-not $script:backgroundRendererProcess.HasExited) { return }
+    } catch { }
+  }
+  $existingProcesses = @(Get-BackgroundRendererProcesses)
+  if ($existingProcesses.Count) { return }
+  $script:backgroundRendererNextAttemptAt = [DateTime]::UtcNow.AddSeconds(15)
+  try {
+    $backgroundArguments = @(
+      '--headless=new',
+      '--disable-gpu',
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+      '--no-first-run',
+      '--no-default-browser-check',
+      "--user-data-dir=`"$backgroundRendererProfile`"",
+      "--app=$serverUrl"
+    )
+    $script:backgroundRendererProcess = Start-Process -FilePath $appBrowser -ArgumentList $backgroundArguments -WindowStyle Hidden -PassThru -ErrorAction Stop
+    Write-LauncherLog "Renderizador oculto iniciado para mantener el SS-550 actualizado. PID=$($script:backgroundRendererProcess.Id)."
+  } catch {
+    Write-LauncherLog "No se pudo iniciar el renderizador oculto: $($_.Exception.Message)"
+  }
+}
 $openAppWindow = {
+  Stop-BackgroundRenderer
+  $script:backgroundRendererGraceUntil = [DateTime]::UtcNow.AddSeconds(15)
   if ([StreamStationNext.WindowController]::ActivateExistingNextWindow()) { return }
   if ($appBrowser) {
     Start-Process -FilePath $appBrowser -ArgumentList @("--app=$serverUrl")
@@ -712,6 +787,11 @@ $statusTimer.add_Tick(({
     $tray.Icon = [System.Drawing.SystemIcons]::Error
     $statusTimer.Stop()
     return
+  }
+  if ([StreamStationNext.WindowController]::FindExistingNextWindowHandle() -ne [IntPtr]::Zero) {
+    Stop-BackgroundRenderer
+  } elseif ($ownsServer -and [DateTime]::UtcNow -ge $backgroundRendererGraceUntil) {
+    Start-BackgroundRenderer
   }
   try {
     $status = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
@@ -967,6 +1047,7 @@ try {
   Close-LauncherSplash
   Write-LauncherLog 'Bucle de bandeja cerrado; limpiando host y ventanas.'
   if ($stopHostOnExit) {
+    Stop-BackgroundRenderer
     try {
       [StreamStationNext.WindowController]::CloseNextWindows()
       $closeWindowDeadline = [DateTime]::UtcNow.AddSeconds(4)
