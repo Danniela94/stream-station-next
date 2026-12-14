@@ -40,7 +40,7 @@ const words = {
     exportOriginalPackage: 'Exportar paquete original', originalPackageExported: 'Paquete original exportado',
     noActions: 'No hay acciones que coincidan.', maxPages: 'Un perfil puede tener hasta 10 páginas.', deviceNotReady: 'Conecta el SS-550 compatible para iniciar el lector de teclas.',
     profileFile: 'Perfil de Stream Station Next',
-    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignCopyHint: 'Puedes pegarlo en cualquier perfil. Copia la apariencia y la imagen; conserva acción, texto y tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageTargetChanged: 'El tile seleccionado cambió; vuelve a soltar la imagen.', keyImageSaved: 'Imagen guardada en el perfil',
+    keyImage: 'Imagen de la tecla', chooseKeyImage: 'Elegir imagen', browseBuiltInIcons: 'Iconos integrados', builtInIconTitle: 'Elegir icono integrado', builtInIconColor: 'Color', builtInIconHint: 'Elige un color y selecciona un icono.', builtInIconsUnavailable: 'No se pudieron cargar los iconos integrados.', builtInIconSaved: 'Icono integrado aplicado al tile.', noBuiltInIcons: 'No hay iconos para este color.', cancel: 'Cancelar', showDeckText: 'Mostrar texto', iconTab: 'Iconos', tileAppearanceTabs: 'Apariencia del tile', copyTileDesign: 'Copiar diseño', pasteTileDesign: 'Pegar diseño', tileDesignCopied: 'Diseño copiado.', tileDesignApplied: 'Diseño aplicado al tile.', tileDesignCopyHint: 'Puedes pegarlo en cualquier perfil. Copia la apariencia y la imagen; conserva acción, texto y tamaño físico.', tileBackgroundTab: 'Fondo del tile', tileBackgroundTitle: 'Color y degradado', backgroundType: 'Tipo de fondo', backgroundSolid: 'Color sólido', backgroundLinear: 'Degradado lineal', backgroundRadial: 'Degradado radial', backgroundColor: 'Color', backgroundAngle: 'Ángulo', backgroundStops: 'Puntos de color', addBackgroundStop: 'Añadir color', removeBackgroundStop: 'Quitar', backgroundPreview: 'Vista previa', applyTileBackground: 'Aplicar al tile', removeTileBackground: 'Quitar fondo', tileBackgroundSaved: 'Fondo aplicado al tile.', tileBackgroundRemoved: 'Fondo quitado del tile.', removeKeyImage: 'Quitar imagen', keyImageTypes: 'PNG, JPEG, GIF o WebP · hasta 8 MB', keyImageInvalid: 'Elige una imagen compatible de hasta 8 MB.', keyImageTargetChanged: 'El tile seleccionado cambió; vuelve a soltar la imagen.', keyImageSaved: 'Imagen guardada en el perfil', screensaverLimitHint: 'Máximo 2.000 imágenes y 64 MB procesados. Elegir otra carpeta reemplaza la selección anterior.', screensaverProgress: 'Procesando {done}/{total} · {size}', screensaverNoUsableImages: 'No se pudo cargar ninguna imagen compatible.', screensaverSomeSkipped: 'Se cargaron {loaded} de {total}; omitidas: {reasons}.', screensaverLimitImages: 'límite de 2.000 imágenes', screensaverLimitStorage: 'límite de 64 MB', screensaverUnreadable: '{count} archivos no se pudieron leer',
     unknownAction: 'Acción sin complemento', legacyActionId: 'Identificador original', legacyDetails: 'Datos originales conservados',
     deviceIdentified: 'SS-550 conectado. Las imágenes se envían solo cuando lo solicites.', physicalTrigger: 'Activación física', physicalTriggerEdge: 'Ejecutar al', physicalTriggerPress: 'Presionar', physicalTriggerRelease: 'Soltar', physicalTriggerHint: 'Solo cambia la tecla física del SS-550; «Probar» ejecuta la acción de inmediato.',
     copyDeviceDiagnostics: 'Copiar diagnóstico', diagnosticsCopied: 'Diagnóstico copiado', diagnosticsCopyFailed: 'No se pudo copiar; selecciona el registro HID manualmente.',
@@ -72,7 +72,7 @@ const words = {
     exportOriginalPackage: 'Export original package', originalPackageExported: 'Original package exported',
     noActions: 'No matching actions.', maxPages: 'A profile can have up to 10 pages.', deletePage: 'Delete page', confirmDeletePage: 'Delete page “{page}” and its 15 assignments?', lastPageRequired: 'A profile must keep at least one page.', deviceNotReady: 'Connect a compatible SS-550 to start the key reader.',
     profileFile: 'Stream Station Next profile', unknownAction: 'Action plugin unavailable', legacyActionId: 'Original identifier', legacyDetails: 'Original data preserved',
-    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageTargetChanged: 'The selected tile changed; drop the image again.', keyImageSaved: 'Image saved in profile', physicalTrigger: 'Physical key', physicalTriggerEdge: 'Run on', physicalTriggerPress: 'Press', physicalTriggerRelease: 'Release', physicalTriggerHint: 'Only changes the SS-550 physical key; “Test” runs the action immediately.',
+    keyImage: 'Key image', chooseKeyImage: 'Choose image', browseBuiltInIcons: 'Built-in icons', builtInIconTitle: 'Choose a built-in icon', builtInIconColor: 'Color', builtInIconHint: 'Choose a color, then select an icon.', builtInIconsUnavailable: 'Could not load built-in icons.', builtInIconSaved: 'Built-in icon applied to the tile.', noBuiltInIcons: 'There are no icons for this color.', cancel: 'Cancel', showDeckText: 'Show text', iconTab: 'Icons', tileAppearanceTabs: 'Tile appearance', copyTileDesign: 'Copy design', pasteTileDesign: 'Paste design', tileDesignCopied: 'Design copied.', tileDesignApplied: 'Design applied to tile.', tileDesignCopyHint: 'Paste into any profile. Copies appearance and image while keeping the action, text and physical size.', tileBackgroundTab: 'Tile background', tileBackgroundTitle: 'Color and gradient', backgroundType: 'Background type', backgroundSolid: 'Solid color', backgroundLinear: 'Linear gradient', backgroundRadial: 'Radial gradient', backgroundColor: 'Color', backgroundAngle: 'Angle', backgroundStops: 'Color stops', addBackgroundStop: 'Add color', removeBackgroundStop: 'Remove', backgroundPreview: 'Preview', applyTileBackground: 'Apply to tile', removeTileBackground: 'Remove background', tileBackgroundSaved: 'Background applied to the tile.', tileBackgroundRemoved: 'Tile background removed.', removeKeyImage: 'Remove image', keyImageTypes: 'PNG, JPEG, GIF or WebP · up to 8 MB', keyImageInvalid: 'Choose a supported image up to 8 MB.', keyImageTargetChanged: 'The selected tile changed; drop the image again.', keyImageSaved: 'Image saved in profile', screensaverLimitHint: 'Up to 2,000 images and 64 MB processed. Choosing another folder replaces the previous selection.', screensaverProgress: 'Processing {done}/{total} · {size}', screensaverNoUsableImages: 'No supported images could be loaded.', screensaverSomeSkipped: 'Loaded {loaded} of {total}; skipped: {reasons}.', screensaverLimitImages: '2,000 image limit', screensaverLimitStorage: '64 MB limit', screensaverUnreadable: '{count} files could not be read', physicalTrigger: 'Physical key', physicalTriggerEdge: 'Run on', physicalTriggerPress: 'Press', physicalTriggerRelease: 'Release', physicalTriggerHint: 'Only changes the SS-550 physical key; “Test” runs the action immediately.',
     closeDialog: 'Close', folderBackLabel: 'Back', folderDepthLimit: 'The maximum nested subpage depth was reached.', folderDestinationHint: 'Choose another page; the current page cannot be its own destination.', folderAddPageHint: 'Add another page before configuring the subpage.', folderChooseDifferentPage: 'A subpage must open a page other than the current one.', languageButtonLabel: 'Change language', settingsButtonLabel: 'Open settings', keyGridLabel: 'Device keys', pageNavLabel: 'Profile pages', keyEditorLabel: 'Edit the selected key', languagePreferenceSaveError: 'The language changed, but this browser could not save the preference.'
   }
 };
@@ -4959,9 +4959,18 @@ function appendScreensaverEditor(container, button) {
   section.append(heading, hint);
   const count = document.createElement('p'); count.className = 'editor-empty';
   const updateCount = (progress = '') => {
-    count.textContent = progress || (state.lang === 'es' ? `Imágenes seleccionadas: ${config.imageRefs.length}` : `Images selected: ${config.imageRefs.length}`);
+    const assets = state.profile.legacy?.assets || {};
+    const selectedBytes = config.imageRefs.reduce((sum, ref) => {
+      const asset = assets[String(ref).toLowerCase()];
+      const size = Number(asset?.size);
+      return sum + (Number.isFinite(size) ? size : Math.ceil(String(asset?.data || '').length * 0.75));
+    }, 0);
+    count.textContent = progress || `${state.lang === 'es' ? 'Imágenes seleccionadas' : 'Images selected'}: ${config.imageRefs.length} · ${formatBytes(selectedBytes)}`;
   };
   updateCount();
+  const limits = document.createElement('small');
+  limits.className = 'field-hint';
+  limits.textContent = t('screensaverLimitHint');
 
   const makePicker = (label, directory) => {
     const input = document.createElement('input');
@@ -4970,7 +4979,8 @@ function appendScreensaverEditor(container, button) {
     input.className = 'key-image-input';
     const buttonLabel = document.createElement('label'); buttonLabel.className = 'mini-button image-picker'; buttonLabel.textContent = label; buttonLabel.append(input);
     input.addEventListener('change', async () => {
-      const allFiles = [...(input.files || [])].filter((file) => keyImageMimeType(file));
+      const selectedFiles = [...(input.files || [])];
+      const allFiles = selectedFiles.filter((file) => keyImageMimeType(file));
       const maxImages = 2000;
       const files = allFiles.slice(0, maxImages);
       if (!files.length) { if (input.files?.length) showToast(t('keyImageInvalid')); return; }
@@ -4992,18 +5002,21 @@ function appendScreensaverEditor(container, button) {
             totalBytes += image.size;
           } catch { failedCount += 1; }
           if ((index + 1) % 20 === 0) {
-            updateCount(state.lang === 'es' ? `Procesando imágenes: ${index + 1}/${files.length}…` : `Processing images: ${index + 1}/${files.length}…`);
+            updateCount(t('screensaverProgress', { done: String(index + 1), total: String(files.length), size: formatBytes(totalBytes) }));
             await new Promise((resolve) => requestAnimationFrame(resolve));
           }
         }
-        if (!nextImages.length) { showToast(t('keyImageInvalid')); return; }
+        if (!nextImages.length) { showToast(t('screensaverNoUsableImages')); return; }
         for (const image of nextImages) state.profile.legacy.assets[image.ref] = { mimeType: 'image/jpeg', data: image.data, size: image.size };
         replaceScreensaverImages(button, nextImages.map((image) => image.ref));
         saveProfile(); renderEditor();
-        if (allFiles.length > maxImages || failedCount > 0 || storageLimitReached) {
-          showToast(state.lang === 'es'
-            ? `Se cargaron ${nextImages.length} imágenes; algunas se omitieron por límite o formato.`
-            : `${nextImages.length} images loaded; some were skipped due to limits or format.`);
+        const skippedReasons = [];
+        if (allFiles.length > maxImages) skippedReasons.push(t('screensaverLimitImages'));
+        if (storageLimitReached) skippedReasons.push(t('screensaverLimitStorage'));
+        const unreadableCount = failedCount + selectedFiles.length - allFiles.length;
+        if (unreadableCount > 0) skippedReasons.push(t('screensaverUnreadable', { count: String(unreadableCount) }));
+        if (skippedReasons.length) {
+          showToast(t('screensaverSomeSkipped', { loaded: String(nextImages.length), total: String(selectedFiles.length), reasons: skippedReasons.join(' · ') }));
         }
       } catch { showToast(t('keyImageInvalid')); }
       finally { pickers.forEach((picker) => { picker.disabled = false; }); input.value = ''; updateCount(); }
@@ -5012,7 +5025,7 @@ function appendScreensaverEditor(container, button) {
   };
   section.append(makePicker(state.lang === 'es' ? 'Elegir imágenes…' : 'Choose images…', false));
   section.append(makePicker(state.lang === 'es' ? 'Elegir carpeta…' : 'Choose folder…', true));
-  section.append(count);
+  section.append(count, limits);
   const controls = [
     { key: 'slideSeconds', min: 1, max: 3600, label: state.lang === 'es' ? 'Cambiar imagen cada (segundos)' : 'Change image every (seconds)' },
     { key: 'idleSeconds', min: 5, max: 3600, label: state.lang === 'es' ? 'Inactividad antes de iniciar (segundos)' : 'Idle time before starting (seconds)' },

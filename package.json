@@ -1,8 +1,79 @@
 {
   "name": "stream-station-next",
+  "productName": "Stream Station Next",
+  "version": "1.0.0",
+  "description": "Aplicación de escritorio para controlar el Redragon SS-550.",
+  "author": "Stream Station Next",
   "private": true,
   "type": "module",
+  "main": "desktop/electron/main.cjs",
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.streamstation.next",
+    "productName": "Stream Station Next",
+    "directories": {
+      "output": "release-desktop"
+    },
+    "files": [
+      "index.html",
+      "manifest.webmanifest",
+      "package.json",
+      "desktop/electron/main.cjs",
+      "desktop/launch-tray.cmd",
+      "desktop/launch-tray.vbs",
+      "desktop/launch-tray.ps1",
+      "desktop/Desinstalar Stream Station Next.vbs",
+      "ui/**/*",
+      "device/**/*",
+      "plugins/**/*",
+      "server/**/*",
+      "profiles/**/*",
+      "icons/**/*",
+      "server.mjs"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "desktop/launch-tray.ps1",
+      "desktop/launch-tray.vbs",
+      "desktop/Desinstalar Stream Station Next.vbs",
+      "server.mjs",
+      "ui/**/*",
+      "device/**/*",
+      "plugins/**/*",
+      "server/**/*",
+      "profiles/**/*",
+      "icons/**/*"
+    ],
+    "win": {
+      "icon": "icons/app/app-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stream Station Next",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

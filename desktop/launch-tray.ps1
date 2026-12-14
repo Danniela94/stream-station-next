@@ -1,7 +1,7 @@
 #requires -version 5.1
 <#
-  Lightweight Windows tray launcher. The browser window is a client; the Node
-  server and native SS-550 reader remain alive when that window is closed.
+  Windows tray host. The desktop window is a client; the Node server and
+  native SS-550 reader remain alive when that window is closed.
 #>
 param(
   [ValidateRange(1024, 65535)]
@@ -245,6 +245,9 @@ function Close-LauncherSplash {
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$electronApp = Join-Path (Split-Path (Split-Path $projectRoot -Parent) -Parent) 'Stream Station Next.exe'
+if (-not (Test-Path -LiteralPath $electronApp -PathType Leaf)) { $electronApp = $null }
+$appIconPath = Join-Path $projectRoot 'icons\app\app-icon.ico'
 $startupDirectory = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
 $startupShortcutPath = Join-Path $startupDirectory 'Stream Station Next.lnk'
 
@@ -265,9 +268,15 @@ function Set-NextStartupShortcut([bool]$Enabled) {
   $shortcut = $null
   try {
     $shortcut = $shortcutShell.CreateShortcut($startupShortcutPath)
-    $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
-    $shortcut.Arguments = '"' + $startupScriptPath + '"'
-    $shortcut.WorkingDirectory = $PSScriptRoot
+    if ($electronApp) {
+      $shortcut.TargetPath = $electronApp
+      $shortcut.Arguments = ''
+      $shortcut.WorkingDirectory = Split-Path $electronApp -Parent
+    } else {
+      $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
+      $shortcut.Arguments = '"' + $startupScriptPath + '"'
+      $shortcut.WorkingDirectory = $PSScriptRoot
+    }
     $shortcut.Description = 'Inicia Stream Station Next al iniciar sesión en Windows.'
     if ($appIconPath -and (Test-Path -LiteralPath $appIconPath -PathType Leaf)) {
       $shortcut.IconLocation = "$appIconPath,0"
@@ -277,6 +286,12 @@ function Set-NextStartupShortcut([bool]$Enabled) {
     if ($shortcut) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut) }
     if ($shortcutShell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcutShell) }
   }
+}
+
+# Upgrade an existing legacy startup shortcut from the VBS launcher to the
+# packaged app executable so Windows logon no longer starts the old browser flow.
+if ($electronApp -and (Test-Path -LiteralPath $startupShortcutPath -PathType Leaf)) {
+  try { Set-NextStartupShortcut $true } catch { Write-LauncherLog "No se pudo migrar el acceso de inicio de Windows: $($_.Exception.Message)" }
 }
 
 $serverScript = Join-Path $projectRoot 'server.mjs'
@@ -601,7 +616,7 @@ function Stop-BackgroundRenderer {
   $script:backgroundRendererProcess = $null
 }
 function Start-BackgroundRenderer {
-  if (-not $ownsServer -or -not $appBrowser -or [DateTime]::UtcNow -lt $script:backgroundRendererNextAttemptAt) { return }
+  if ($electronApp -or -not $ownsServer -or -not $appBrowser -or [DateTime]::UtcNow -lt $script:backgroundRendererNextAttemptAt) { return }
   if ($script:backgroundRendererProcess) {
     try {
       $script:backgroundRendererProcess.Refresh()
@@ -633,7 +648,9 @@ $openAppWindow = {
   Stop-BackgroundRenderer
   $script:backgroundRendererGraceUntil = [DateTime]::UtcNow.AddSeconds(15)
   if ([StreamStationNext.WindowController]::ActivateExistingNextWindow()) { return }
-  if ($appBrowser) {
+  if ($electronApp) {
+    Start-Process -FilePath $electronApp -ArgumentList @("--stream-station-url=$serverUrl") -WorkingDirectory (Split-Path $electronApp -Parent)
+  } elseif ($appBrowser) {
     Start-Process -FilePath $appBrowser -ArgumentList @("--app=$serverUrl")
   } else {
     Start-Process -FilePath $serverUrl
@@ -655,7 +672,6 @@ $null = $menu.Items.Add($openItem)
 $null = $menu.Items.Add($startupItem)
 $null = $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $null = $menu.Items.Add($exitItem)
-$appIconPath = Join-Path $projectRoot 'icons\app\app-icon.ico'
 $appTrayIcon = $null
 if (Test-Path -LiteralPath $appIconPath -PathType Leaf) {
   try { $appTrayIcon = New-Object System.Drawing.Icon -ArgumentList $appIconPath } catch { }
@@ -1006,10 +1022,10 @@ $startupItem.add_Click(({
 $tray.add_DoubleClick($openAppWindow)
 $exitItem.add_Click({ $script:stopHostOnExit = $true; [System.Windows.Forms.Application]::Exit() })
 $tray.BalloonTipTitle = 'Stream Station Next'
-$tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana del navegador no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
+$tray.BalloonTipText = if ($ownsServer) { 'El host local está activo. Cerrar la ventana de Next no desconecta el SS-550.' } else { 'Se reutilizó un host local activo. Cerrar esta bandeja no detiene ese host.' }
 $tray.ShowBalloonTip(1800)
 Update-LauncherSplash 88 'Abriendo Stream Station Next…'
-Write-LauncherLog "Solicitando ventana al navegador en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
+Write-LauncherLog "Solicitando ventana de escritorio en $([int]([DateTime]::UtcNow - $launcherStartedAt).TotalMilliseconds) ms."
 & $openAppWindow
 try {
   $connectHeaders = @{ Origin = $serverUrl }
