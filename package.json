@@ -1,7 +1,7 @@
 {
   "name": "stream-station-next",
   "productName": "Stream Station Next",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aplicación de escritorio para controlar el Redragon SS-550.",
   "author": "Stream Station Next",
   "private": true,
@@ -43,6 +43,8 @@
     ],
     "asar": true,
     "asarUnpack": [
+      "index.html",
+      "manifest.webmanifest",
       "desktop/launch-tray.ps1",
       "desktop/launch-tray.vbs",
       "desktop/Desinstalar Stream Station Next.vbs",
