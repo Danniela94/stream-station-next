@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
@@ -17,6 +17,8 @@ if (!app.requestSingleInstanceLock()) {
   let quitting = false;
   let hostUnavailableSince = null;
   let hostHealthTimer = null;
+  let hostDiscoveryTimer = null;
+  let hostDiscoveryInFlight = false;
   let launcherProcess = null;
 
   function getArgumentUrl(argv) {
@@ -83,6 +85,41 @@ if (!app.requestSingleInstanceLock()) {
     }, HEALTH_CHECK_INTERVAL_MS);
   }
 
+  async function findLocalHost() {
+    const validStates = new Set(['connected', 'starting', 'reconnecting', 'error', 'disconnected']);
+    const candidates = await Promise.all(Array.from({ length: 17 }, (_, index) => 4174 + index).map(async (port) => {
+      const candidate = `http://127.0.0.1:${port}`;
+      try {
+        const response = await fetch(`${candidate}/api/device/status`, { signal: AbortSignal.timeout(800) });
+        if (!response.ok) return null;
+        const status = await response.json();
+        if (!validStates.has(String(status?.state)) || !Object.hasOwn(status || {}, 'device')) return null;
+        return candidate;
+      } catch {
+        return null;
+      }
+    }));
+    return candidates.find(Boolean) || null;
+  }
+
+  function startHostDiscovery() {
+    if (hostDiscoveryTimer) clearInterval(hostDiscoveryTimer);
+    hostDiscoveryTimer = setInterval(async () => {
+      if (serverUrl || hostDiscoveryInFlight || quitting) return;
+      hostDiscoveryInFlight = true;
+      try {
+        const discoveredUrl = await findLocalHost();
+        if (discoveredUrl) {
+          updateServerUrl(discoveredUrl);
+          clearInterval(hostDiscoveryTimer);
+          hostDiscoveryTimer = null;
+        }
+      } finally {
+        hostDiscoveryInFlight = false;
+      }
+    }, 900);
+  }
+
   function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) {
       focusWindow();
@@ -147,13 +184,18 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     quitting = true;
     if (hostHealthTimer) clearInterval(hostHealthTimer);
+    if (hostDiscoveryTimer) clearInterval(hostDiscoveryTimer);
   });
 
   app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
     updateServerUrl(getArgumentUrl(process.argv));
     startHostHealthMonitor();
     createWindow();
-    if (!serverUrl) startHostLauncher();
+    if (!serverUrl) {
+      startHostDiscovery();
+      startHostLauncher();
+    }
   }).catch((error) => {
     console.error(`${APP_NAME}: error durante el inicio:`, error);
     app.quit();
