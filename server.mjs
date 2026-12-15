@@ -12,7 +12,7 @@ import {
   createSs550WindowsHidImageSequenceCandidate,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
-import { isProfileNavigationAction, shouldRunPhysicalActionOnEdge } from './device/physical-actions.js';
+import { PROFILE_NAVIGATION_ACTION_IDS, isProfileNavigationAction, shouldRunPhysicalActionOnEdge } from './device/physical-actions.js';
 import { containsOpenTarget, createOpenActionDeduplicator } from './server/action-dedup.js';
 import { createSerialQueue } from './server/serial-queue.js';
 
@@ -519,6 +519,8 @@ function publishHostLine(line) {
       }
       const configuredButton = deviceProfileSnapshot.buttons[event.physicalKey - 1];
       if (isProfileNavigationAction(configuredButton?.actionId)) {
+        // Releasing this key belongs to the source page, even after a profile switch.
+        wakeOnlyPhysicalKeys.add(event.physicalKey);
         void executePhysicalAction(event.physicalKey);
         broadcastDeviceEvent({ ...event, wakeOnly: true });
         return;
@@ -1522,7 +1524,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage', ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...PROFILE_NAVIGATION_ACTION_IDS, ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;

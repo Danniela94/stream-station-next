@@ -1,5 +1,5 @@
 export const PROFILE_NAVIGATION_ACTION_IDS = Object.freeze([
-  'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage',
+  'profile.gotoProfile', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage',
 ]);
 
 export const PHYSICAL_TRIGGER_ACTION_IDS = Object.freeze([

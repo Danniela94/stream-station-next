@@ -3,7 +3,7 @@ import { requestJsonWithTimeout } from './local-api.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
 import { applyTileDesign, captureTileDesign, copyTileDesignImageAsset } from './tile-design.js';
 import { markNativeHostUnavailable } from './native-device-state.js';
-import { PHYSICAL_TRIGGER_ACTION_IDS } from '../device/physical-actions.js';
+import { PHYSICAL_TRIGGER_ACTION_IDS, isProfileNavigationAction } from '../device/physical-actions.js';
 
 const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
@@ -21,6 +21,10 @@ const words = {
     switchImageHint: 'El tile muestra la próxima tarea. Si no eliges una imagen, usa el diseño general del tile.',
     switchImage: 'Fondo de la tarea {n}',
     switchNext: 'Siguiente',
+    chooseProfileTarget: 'Elige un perfil',
+    choosePageTarget: 'Elige una página',
+    missingProfileDestination: 'El destino no está disponible. Elige el perfil y la página en Propiedades.',
+    onlyOneProfile: 'Puedes crear otro perfil con el botón + de la barra superior.',
     brightness: 'Brillo del SS-550', brightnessDesc: 'Ajusta el brillo de la pantalla del deck.', applications: 'APLICACIONES', chooseApplication: 'Elegir aplicación', searchApplications: 'Buscar aplicaciones', loadingApplications: 'Cargando aplicaciones instaladas…', noInstalledApplications: 'No encontré aplicaciones en el menú Inicio.', applicationListFailed: 'No se pudo cargar la lista de aplicaciones.', captureHotkey: 'Capturar tecla', hotkeyCaptureHint: 'Pulsa «Capturar» y luego la combinación deseada.', pressShortcutNow: 'Pulsa la combinación…', workflow: 'FLUJO DE ACCIONES',
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
@@ -55,6 +59,10 @@ const words = {
     switchImageHint: 'The tile shows the next task. Tasks without an image use the default tile design.',
     switchImage: 'Task {n} background',
     switchNext: 'Next',
+    chooseProfileTarget: 'Choose a profile',
+    choosePageTarget: 'Choose a page',
+    missingProfileDestination: 'Destination unavailable. Choose a profile and page in Properties.',
+    onlyOneProfile: 'You can create another profile with the + button in the top bar.',
     brightness: 'SS-550 brightness', brightnessDesc: 'Adjust the deck display brightness.', applications: 'APPLICATIONS', chooseApplication: 'Choose application', searchApplications: 'Search applications', loadingApplications: 'Loading installed applications…', noInstalledApplications: 'No applications were found in the Start Menu.', applicationListFailed: 'Could not load the application list.', captureHotkey: 'Capture key', hotkeyCaptureHint: 'Choose Capture, then press the desired combination.', pressShortcutNow: 'Press the combination…', workflow: 'ACTION FLOW',
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Key images update automatically on connection and tile edits.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
@@ -291,6 +299,68 @@ const currentPage = () => state.profile.pages[state.profile.activePage];
 const currentButton = () => currentPage()?.buttons[state.selectedKey] || null;
 const definition = (id) => state.actions.find((action) => action.id === id);
 
+// Page IDs are local to each profile. A restored backup may contain links
+// between several profiles whose original IDs are already in use.
+function prepareNavigationIds(profiles, existing = []) {
+  const used = new Set(existing.map((profile) => profile.navigationId));
+  const remapped = new Map();
+  for (const profile of profiles) {
+    const original = profile.navigationId;
+    if (typeof original !== 'string' || !original || used.has(original)) {
+      profile.navigationId = crypto.randomUUID();
+      if (original && !remapped.has(original)) remapped.set(original, profile.navigationId);
+    }
+    used.add(profile.navigationId);
+    const pageIds = new Set();
+    for (const page of profile.pages) {
+      if (typeof page.navigationId !== 'string' || !page.navigationId || pageIds.has(page.navigationId)) {
+        page.navigationId = crypto.randomUUID();
+      }
+      pageIds.add(page.navigationId);
+    }
+  }
+  if (!remapped.size) return;
+  for (const profile of profiles) {
+    for (const page of profile.pages) {
+      for (const button of page.buttons) {
+        if (button?.actionId !== 'profile.gotoProfile') continue;
+        const target = remapped.get(button.config?.profileId);
+        if (target) button.config.profileId = target;
+      }
+    }
+  }
+}
+
+function profileDestination(config) {
+  const profile = state.profiles.find((item) => item.navigationId === config?.profileId);
+  const pageIndex = profile?.pages.findIndex((page) => page.navigationId === config?.pageId) ?? -1;
+  return { profile, pageIndex };
+}
+
+function navigateFromTile(button, physicalKey) {
+  const actionId = button?.actionId;
+  if (!isProfileNavigationAction(actionId)) return false;
+  if (actionId === 'profile.gotoProfile') {
+    const { profile, pageIndex } = profileDestination(button.config);
+    if (!profile || pageIndex < 0) {
+      showToast(t('missingProfileDestination'));
+      return false;
+    }
+    state.activeProfileIndex = state.profiles.indexOf(profile);
+    state.profile = profile;
+    profile.activePage = pageIndex;
+    profile.folderStack = [];
+    state.selectedKey = 0;
+    state.inspectorTab = 'actions';
+    saveProfile();
+    renderAll();
+    return true;
+  }
+  const navigation = actionId === 'profile.folder' ? 'folder' : actionId === 'profile.folderBack' ? 'folder-back' : 'page';
+  const direction = actionId === 'profile.previousPage' ? 'previous' : actionId === 'profile.nextPage' ? 'next' : undefined;
+  return applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, direction, physicalKey });
+}
+
 function applyProfileNavigation({ navigation = 'page', targetPage, direction, physicalKey = state.selectedKey + 1 } = {}) {
   const pages = state.profile.pages || [];
   const count = pages.length;
@@ -335,6 +405,10 @@ function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
+  if (button.actionId === 'profile.gotoProfile') {
+    const { profile, pageIndex } = profileDestination(button.config);
+    if (profile && pageIndex >= 0) return profile.pages.length > 1 ? `${profile.name} · ${pageIndex + 1}` : profile.name;
+  }
   if (button.actionId === 'system.openFolder') {
     const folderPath = String(button.config?.path || '').trim();
     const folderName = folderPath.split(/[\\/]/).filter(Boolean).at(-1);
@@ -1591,12 +1665,7 @@ function handleNativeDeviceEvent(event) {
     if (event.resolveFromActiveProfile === true) {
       const key = Number(event.physicalKey);
       if (!Number.isInteger(key) || key < 1 || key > 15) return;
-      const button = buttonAnchorAt(currentPage(), key - 1)?.button;
-      const actionId = button?.actionId;
-      if (!['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) return;
-      const navigation = actionId === 'profile.folder' ? 'folder' : actionId === 'profile.folderBack' ? 'folder-back' : 'page';
-      const direction = actionId === 'profile.previousPage' ? 'previous' : actionId === 'profile.nextPage' ? 'next' : undefined;
-      applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, direction, physicalKey: key });
+      navigateFromTile(buttonAnchorAt(currentPage(), key - 1)?.button, key);
       return;
     }
     applyProfileNavigation({ navigation: event.navigation || 'page', targetPage: event.targetPage, direction: event.direction, physicalKey: event.physicalKey });
@@ -1676,13 +1745,7 @@ function handleNativeDeviceEvent(event) {
     if (decoded.pressed) state.physicalKeysDown.add(key);
     else state.physicalKeysDown.delete(key);
     if (decoded.pressed && event.wakeOnly !== true) {
-      const button = buttonAnchorAt(currentPage(), key - 1)?.button;
-      const actionId = button?.actionId;
-      if (['profile.gotoPage', 'profile.folder', 'profile.folderBack', 'profile.nextPage', 'profile.previousPage'].includes(actionId)) {
-        const navigation = actionId === 'profile.folder' ? 'folder' : actionId === 'profile.folderBack' ? 'folder-back' : 'page';
-        const direction = actionId === 'profile.previousPage' ? 'previous' : actionId === 'profile.nextPage' ? 'next' : undefined;
-        applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, direction, physicalKey: key });
-      }
+      navigateFromTile(buttonAnchorAt(currentPage(), key - 1)?.button, key);
     }
     state.hidReportCount += 1;
     state.hidReports.push({ number: state.hidReportCount, reportId: 0, bytes: [], decoded });
@@ -1776,7 +1839,7 @@ function normalizeManifestAction(action) {
   const seenKeys = new Set();
   const configSchema = Array.isArray(action.configSchema) ? action.configSchema.flatMap((field) => {
     if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_.-]{0,63}$/i.test(field.key) || seenKeys.has(field.key)) return [];
-    if (!['text', 'url', 'number', 'textarea', 'select', 'timezone', 'checkbox', 'profile-page'].includes(field.type)) return [];
+    if (!['text', 'url', 'number', 'textarea', 'select', 'timezone', 'checkbox', 'profile-page', 'destination-profile', 'destination-page'].includes(field.type)) return [];
     seenKeys.add(field.key);
     const normalized = { ...field, label: localized(field.label, field.key) };
     if (field.placeholder !== undefined) normalized.placeholder = localized(field.placeholder, '');
@@ -3508,7 +3571,7 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = localizedText(action.name, action.id);
-  if (['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'profile.gotoPage', 'profile.folder', 'profile.folderBack', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  if (isProfileNavigationAction(button.actionId) || ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -3572,6 +3635,23 @@ function renderEditor() {
           control.tabIndex = -1;
           control.setAttribute('aria-hidden', 'true');
         }
+      } else if (field.type === 'destination-profile' || field.type === 'destination-page') {
+        control = document.createElement('select');
+        const pickingProfile = field.type === 'destination-profile';
+        const { profile } = profileDestination(button.config);
+        const choices = pickingProfile ? state.profiles : profile?.pages || [];
+        if (!choices.some((item) => item.navigationId === button.config?.[field.key])) {
+          const placeholder = new Option(t(pickingProfile ? 'chooseProfileTarget' : 'choosePageTarget'), '');
+          placeholder.disabled = true;
+          control.append(placeholder);
+        }
+        for (const [index, item] of choices.entries()) {
+          const number = String(index + 1);
+          const pageName = item.name && item.name !== number ? ` · ${item.name}` : '';
+          const label = pickingProfile ? `${number} · ${item.name || t('newProfile')}` : `${t('page')} ${number}${pageName}`;
+          control.append(new Option(label, item.navigationId));
+        }
+        control.disabled = !choices.length;
       } else if (field.type === 'profile-page') {
         control = document.createElement('select');
         const folderAction = button.actionId === 'profile.folder';
@@ -3627,6 +3707,15 @@ function renderEditor() {
       if (field.type === 'checkbox') control.className = 'setting-toggle';
       else if (!visualChoiceField) control.className = 'text-input';
       if (field.type !== 'checkbox') control.value = button.config?.[field.key] ?? action.config?.[field.key] ?? '';
+      if (field.type === 'destination-profile' || field.type === 'destination-page') {
+        if (control.selectedIndex < 0) control.value = '';
+        if (field.type === 'destination-profile' && state.profiles.length === 1) {
+          const hint = document.createElement('span');
+          hint.className = 'field-hint';
+          hint.textContent = t('onlyOneProfile');
+          fieldLabel.append(hint);
+        }
+      }
       if (field.placeholder) control.placeholder = localizedText(field.placeholder);
       fieldLabel.append(control);
       if (field.type === 'profile-page' && button.actionId === 'profile.folder') {
@@ -3704,10 +3793,18 @@ function renderEditor() {
         } else {
           button.config[field.key] = control.value;
         }
+        if (field.type === 'destination-profile') {
+          button.config.pageId = profileDestination(button.config).profile?.pages[0]?.navigationId || '';
+        }
         if (button.actionId === 'system.metric' && field.key === 'metric' && control.value === 'net' && button.config.presentation === 'ring') {
           button.config.presentation = 'dashboard';
         }
         saveProfile();
+        if (field.type === 'destination-profile' || field.type === 'destination-page') {
+          renderGrid();
+          renderEditor();
+          return;
+        }
         if (button.actionId === 'system.metric' && field.key === 'alertThreshold' && event?.type === 'change') {
           renderGrid();
         }
@@ -3730,7 +3827,7 @@ function renderEditor() {
           if (button.actionId === 'system.clock') refreshClockTiles();
         }
       };
-      const commitOnChange = ['select', 'timezone', 'checkbox', 'profile-page'].includes(field.type)
+      const commitOnChange = ['select', 'timezone', 'checkbox', 'profile-page', 'destination-profile', 'destination-page'].includes(field.type)
         || (button.actionId === 'system.metric' && field.key === 'alertThreshold');
       control.addEventListener(commitOnChange ? 'change' : 'input', update);
       if (field.type === 'checkbox') fieldLabel.classList.add('field-checkbox');
@@ -5157,9 +5254,8 @@ function showActionLaunchFailure(detail = '') {
 }
 
 async function executeConfiguredAction(button) {
-  if (['profile.gotoPage', 'profile.folder', 'profile.folderBack'].includes(button?.actionId)) {
-    const navigation = button.actionId === 'profile.folder' ? 'folder' : button.actionId === 'profile.folderBack' ? 'folder-back' : 'page';
-    const changed = applyProfileNavigation({ navigation, targetPage: button.config?.pageIndex, physicalKey: state.selectedKey + 1 });
+  if (isProfileNavigationAction(button?.actionId)) {
+    const changed = navigateFromTile(button, state.selectedKey + 1);
     if (changed) showToast(t('actionStarted'));
     return;
   }
@@ -5438,6 +5534,11 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   state.inspectorTab = 'properties';
   const previous = currentPage().buttons[keyIndex];
   const config = structuredClone(action.config || {});
+  if (actionId === 'profile.gotoProfile') {
+    const destination = state.profiles[(state.activeProfileIndex + 1) % state.profiles.length];
+    config.profileId = destination.navigationId;
+    config.pageId = destination.pages[0].navigationId;
+  }
   if (actionId === 'profile.folder' && state.profile.pages.length > 1 && Number(config.pageIndex) === state.profile.activePage) {
     config.pageIndex = (state.profile.activePage + 1) % state.profile.pages.length;
   }
@@ -5491,7 +5592,7 @@ function addPage() {
     return;
   }
   const index = state.profile.pages.length;
-  state.profile.pages.push({ name: String(index + 1), buttons: Array(15).fill(null) });
+  state.profile.pages.push({ navigationId: crypto.randomUUID(), name: String(index + 1), buttons: Array(15).fill(null) });
   state.profile.activePage = index;
   state.profile.folderStack = [];
   state.selectedKey = 0;
@@ -5540,6 +5641,7 @@ function deletePage(index) {
 
 function createProfile(name) {
   const fresh = defaultProfile();
+  prepareNavigationIds([fresh], state.profiles);
   fresh.name = name.trim() || fresh.name;
   state.profiles.push(fresh);
   state.activeProfileIndex = state.profiles.length - 1;
@@ -5563,6 +5665,7 @@ function duplicateProfile(index) {
     name = `${base.slice(0, 48 - ending.length)}${ending}`;
   }
   const copy = structuredClone(source);
+  prepareNavigationIds([copy], state.profiles);
   copy.name = name;
   copy.autoSwitchApplication = '';
   copy.autoSwitchEnabled = false;
@@ -5745,6 +5848,8 @@ function saveProfileName(index, name) {
   profile.name = trimmed;
   if (index === state.activeProfileIndex) localizePage();
   else renderProfileNavigation();
+  renderGrid();
+  renderEditor();
   saveProfile();
   renderProfileManager();
   showToast(t('profileRenamed'));
@@ -5846,6 +5951,7 @@ async function importProfile(file) {
     }
     if (incoming?.format === 'org.streamstation.next.backup' && incoming.version === 1 && Array.isArray(incoming.profiles) && incoming.profiles.length) {
       const restored = incoming.profiles.map(normalizeImportedProfile);
+      prepareNavigationIds(restored, state.profiles);
       const firstIndex = state.profiles.length;
       state.profiles.push(...restored);
       const requestedIndex = Number(incoming.activeProfileIndex);
@@ -5874,6 +5980,7 @@ async function importProfile(file) {
       return;
     }
     normalizeImportedProfile(incoming);
+    prepareNavigationIds([incoming], state.profiles);
     if (incoming.preferences?.theme && typeof incoming.preferences.theme === 'object') {
       state.theme = normalizeTheme(incoming.preferences.theme);
       writeThemePreference();
@@ -5945,6 +6052,7 @@ async function importStreamDockDirectory(fileList) {
     const oldLength = state.profiles.length;
     const oldIndex = state.activeProfileIndex;
     const oldProfile = state.profile;
+    prepareNavigationIds(imported, state.profiles);
     state.profiles.push(...imported);
     state.activeProfileIndex = oldLength;
     state.profile = state.profiles[state.activeProfileIndex];
@@ -5997,6 +6105,7 @@ async function init() {
     state.actions = [];
   }
   await profileHydration;
+  prepareNavigationIds(state.profiles);
   setStartupProgress('startupUiPreparing', 64, 3);
   await new Promise((resolve) => requestAnimationFrame(resolve));
   renderAll();
