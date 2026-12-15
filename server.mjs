@@ -76,6 +76,17 @@ const physicalActionsInFlight = new Set();
 const lastPhysicalActionAt = new Map();
 const physicalActionRepeatGuardMs = 300;
 const switchActionState = new Map();
+
+function switchRuntime(config) {
+  const switchId = typeof config.switchId === 'string' && /^[a-f0-9-]{36}$/i.test(config.switchId) ? config.switchId : null;
+  const turn = Number.isSafeInteger(config.turn) && config.turn >= 0 && config.turn < Number.MAX_SAFE_INTEGER ? config.turn : 0;
+  return { switchId, turn };
+}
+
+function switchResult(result) {
+  if (!Number.isInteger(result?.taskIndex)) return {};
+  return { taskIndex: result.taskIndex, switchId: result.switchId, turn: result.turn };
+}
 const openActionRepeatGuardMs = 1000;
 const runOpenActionOnce = createOpenActionDeduplicator(openActionRepeatGuardMs);
 const pendingDeviceWrites = new Map();
@@ -722,7 +733,7 @@ async function executePhysicalAction(physicalKey) {
       const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
         ? await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey))
         : await runConfiguredAction(actionId, config, 0, executionKey);
-      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true, ...(Number.isInteger(result?.taskIndex) ? { taskIndex: result.taskIndex } : {}) });
+      broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: true, ...switchResult(result) });
     } catch (error) {
       broadcastDeviceEvent({ event: 'action', physicalKey, actionId, ok: false, message: error.detail || error.message || 'action_failed', code: error.code || '' });
     }
@@ -782,10 +793,21 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
   if (actionId === 'system.switch') {
     const tasks = config?.tasks;
     if (depth > 0 || !Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !task?.actionId || task.actionId === 'system.switch' || task.actionId === 'multi.action')) throw new Error('invalid_switch_action');
-    const nextIndex = ((switchActionState.get(executionKey) ?? -1) + 1) % 2;
-    await runConfiguredAction(tasks[nextIndex].actionId, tasks[nextIndex].config || {}, depth + 1, executionKey);
-    switchActionState.set(executionKey, nextIndex);
-    return { taskIndex: nextIndex };
+    const { switchId, turn } = switchRuntime(config);
+    const key = switchId || executionKey;
+    // All cells of a resized tile and the Test button share one ordered sequence.
+    let runtime = switchActionState.get(key);
+    if (!runtime) {
+      runtime = { turn, queue: createSerialQueue() };
+      switchActionState.set(key, runtime);
+    }
+    return runtime.queue.enqueue(async () => {
+      const taskIndex = runtime.turn % 2;
+      const task = tasks[taskIndex];
+      await runConfiguredAction(task.actionId, task.config || {}, depth + 1, executionKey);
+      runtime.turn += 1;
+      return { taskIndex, switchId, turn: runtime.turn };
+    });
   }
   if (actionId === 'multi.action') {
     const steps = config?.steps;
@@ -1212,7 +1234,7 @@ async function executeAction(request, response) {
     const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
       ? await runOpenActionOnce(actionId, config, (id, value) => runConfiguredAction(id, value, 0, executionKey))
       : await runConfiguredAction(actionId, config, 0, executionKey);
-    sendJson(response, 200, { ok: true, ...(Number.isInteger(result?.taskIndex) ? { taskIndex: result.taskIndex } : {}) });
+    sendJson(response, 200, { ok: true, ...switchResult(result) });
   } catch (error) {
     const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'folder_path_required', 'invalid_folder_target', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
@@ -1510,7 +1532,11 @@ async function updateDeviceProfile(request, response) {
         const tasks = config.tasks;
         const supportedTasks = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', ...Object.keys(mediaVirtualKeys)]);
         if (!Array.isArray(tasks) || tasks.length !== 2 || tasks.some((task) => !supportedTasks.has(task?.actionId))) return null;
-        return { actionId, config: { tasks: tasks.map((task) => ({ actionId: task.actionId, config: task.config && typeof task.config === 'object' && !Array.isArray(task.config) ? task.config : {} })) } };
+        return { actionId, config: {
+          ...switchRuntime(config),
+          triggerEdge: config.triggerEdge === 'release' ? 'release' : 'press',
+          tasks: tasks.map((task) => ({ actionId: task.actionId, config: task.config && typeof task.config === 'object' && !Array.isArray(task.config) ? task.config : {} }))
+        } };
       }
       if (actionId === 'multi.action') {
         const steps = config.steps;
@@ -1538,7 +1564,10 @@ async function updateDeviceProfile(request, response) {
       return { actionId, config };
     });
     deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
-    switchActionState.clear();
+    const activeSwitches = new Set(buttons.filter((button) => button?.actionId === 'system.switch').map((button) => button.config.switchId));
+    for (const key of switchActionState.keys()) {
+      if (!activeSwitches.has(key)) switchActionState.delete(key);
+    }
     resetDeviceScreenSaverTimer();
     sendJson(response, 200, { ok: true });
   } catch (error) {

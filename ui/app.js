@@ -18,6 +18,9 @@ const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state
 const words = {
   es: {
     switchTaskRan: 'Ejecutada la tarea {n} de 2',
+    switchImageHint: 'El tile muestra la próxima tarea. Si no eliges una imagen, usa el diseño general del tile.',
+    switchImage: 'Fondo de la tarea {n}',
+    switchNext: 'Siguiente',
     brightness: 'Brillo del SS-550', brightnessDesc: 'Ajusta el brillo de la pantalla del deck.', applications: 'APLICACIONES', chooseApplication: 'Elegir aplicación', searchApplications: 'Buscar aplicaciones', loadingApplications: 'Cargando aplicaciones instaladas…', noInstalledApplications: 'No encontré aplicaciones en el menú Inicio.', applicationListFailed: 'No se pudo cargar la lista de aplicaciones.', captureHotkey: 'Capturar tecla', hotkeyCaptureHint: 'Pulsa «Capturar» y luego la combinación deseada.', pressShortcutNow: 'Pulsa la combinación…', workflow: 'FLUJO DE ACCIONES',
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
@@ -49,6 +52,9 @@ const words = {
   },
   en: {
     switchTaskRan: 'Ran task {n} of 2',
+    switchImageHint: 'The tile shows the next task. Tasks without an image use the default tile design.',
+    switchImage: 'Task {n} background',
+    switchNext: 'Next',
     brightness: 'SS-550 brightness', brightnessDesc: 'Adjust the deck display brightness.', applications: 'APPLICATIONS', chooseApplication: 'Choose application', searchApplications: 'Search applications', loadingApplications: 'Loading installed applications…', noInstalledApplications: 'No applications were found in the Start Menu.', applicationListFailed: 'Could not load the application list.', captureHotkey: 'Capture key', hotkeyCaptureHint: 'Choose Capture, then press the desired combination.', pressShortcutNow: 'Press the combination…', workflow: 'ACTION FLOW',
     device: 'DEVICE', demo: 'DEMO', identified: 'SS-550 connected', devicePending: 'Connect the SS-550 to read its descriptor and detect key presses. Key images update automatically on connection and tile edits.',
     connectDevice: 'Connect SS-550', disconnectDevice: 'Disconnect', descriptorSummary: 'Collections: {collections} · Input {input} · Output {output} · Feature {feature}', reportWaiting: 'Waiting for HID reports…', reportReceived: 'Report {number} · ID {report}: {bytes}', physicalKeyPressed: 'Physical key {key} · pressed', physicalKeyReleased: 'Physical key {key} · released', keysPressedNow: 'Pressed now: {keys}', noKeysPressed: 'none', recentHidEvents: 'Recent events (history)', disconnectError: 'Could not close the device.',
@@ -1417,6 +1423,57 @@ function appendButtonSizeEditor(container, button) {
   container.append(section);
 }
 
+// The config object follows a tile when it moves and is shared by its physical cells.
+// The running turn belongs to this session, never to an exported profile.
+const switchTurns = new WeakMap();
+
+function switchTurn(button) {
+  const config = button.config ||= {};
+  if (!switchTurns.has(config)) switchTurns.set(config, { switchId: crypto.randomUUID(), turn: 0 });
+  return switchTurns.get(config);
+}
+
+function actionConfig(button) {
+  if (button.actionId !== 'system.switch') return button.config || {};
+  const tasks = button.config?.tasks;
+  return {
+    ...switchTurn(button),
+    triggerEdge: button.config.triggerEdge,
+    tasks: Array.isArray(tasks) ? tasks.map((task) => ({ actionId: task?.actionId, config: task?.config })) : []
+  };
+}
+
+function tileImageAsset(button, assets) {
+  if (button?.actionId === 'system.switch') {
+    const task = button.config?.tasks?.[switchTurn(button).turn % 2];
+    const image = typeof task?.imageRef === 'string' && assets?.[task.imageRef.toLowerCase()];
+    if (image?.mimeType?.startsWith('image/')) return image;
+  }
+  return typeof button?.imageRef === 'string' ? assets?.[button.imageRef.toLowerCase()] : null;
+}
+
+function applySwitchResult(result) {
+  if (!result.switchId || !Number.isSafeInteger(result.turn)) return;
+  for (const profile of state.profiles) {
+    for (const page of profile.pages || []) {
+      const button = page.buttons?.find((item) => item?.actionId === 'system.switch'
+        && switchTurns.get(item.config)?.switchId === result.switchId);
+      if (!button) continue;
+      const runtime = switchTurn(button);
+      if (result.turn <= runtime.turn) return;
+      const previousImage = tileImageAsset(button, profile.legacy?.assets);
+      runtime.turn = result.turn;
+      if (page !== currentPage()) return;
+      if (button === page.buttons[state.selectedKey]) updateSwitchTaskBadges(button);
+      if (previousImage !== tileImageAsset(button, profile.legacy?.assets)) {
+        renderGrid();
+        scheduleAutomaticPageImages();
+      }
+      return;
+    }
+  }
+}
+
 function syncDeviceRuntime() {
   deviceRuntimeSyncPending = true;
   clearTimeout(deviceRuntimeSyncTimer);
@@ -1433,7 +1490,7 @@ async function flushDeviceRuntimeSync() {
     physicalActionsEnabled: state.physicalActionsEnabled,
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
-      return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: button.config || {} } : null;
+      return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: actionConfig(button) } : null;
     })
   };
   let synced = false;
@@ -1682,7 +1739,10 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'action' && event.ok === false) showActionLaunchFailure(event.message === 'open_target_failed' ? event.code : event.message);
-  if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) showToast(t('switchTaskRan', { n: String(event.taskIndex + 1) }));
+  if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) {
+    applySwitchResult(event);
+    showToast(t('switchTaskRan', { n: String(event.taskIndex + 1) }));
+  }
   if (event.event === 'error') {
     state.deviceError = String(event.message || t('deviceConnectionLost')).slice(-1200);
     state.deviceErrorCode = String(event.errorCode || '');
@@ -2122,7 +2182,7 @@ function renderGrid() {
     const size = buttonSize(button);
     const hasAction = Boolean(button?.actionId);
     const action = hasAction ? definition(button.actionId) : null;
-    const asset = button?.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+    const asset = tileImageAsset(button, state.profile.legacy?.assets);
     const hasImage = Boolean(asset?.mimeType?.startsWith('image/'));
     const hasVisual = Boolean(hasAction || buttonDeckDisplayText(button).trim() || (typeof button?.icon === 'string' && button.icon.trim()) || hasImage || size.width > 1 || size.height > 1);
     const slot = document.createElement('div');
@@ -2616,7 +2676,7 @@ async function drawWeatherIcon(context, weather, button, centerX, centerY, size)
 }
 
 async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.legacy?.assets, blank = false, tileAnchor = physicalKey - 1) {
-  const asset = button?.imageRef ? profileAssets?.[button.imageRef.toLowerCase()] : null;
+  const asset = tileImageAsset(button, profileAssets);
   const action = button ? definition(button.actionId) : null;
   const faceTitle = buttonDeckDisplayText(button).trim();
   const faceTextColor = tileTextColor(button);
@@ -3211,8 +3271,7 @@ function dynamicKeyImageSignature(button) {
 
 function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, tileAnchor, cachePage }) {
   if (!cachePage) return null;
-  const ref = typeof button?.imageRef === 'string' ? button.imageRef.toLowerCase() : '';
-  const asset = ref ? profileAssets?.[ref] : null;
+  const asset = tileImageAsset(button, profileAssets);
   let assetId = 0;
   if (asset && typeof asset === 'object') {
     assetId = keyFaceAssetIds.get(asset) || 0;
@@ -3938,6 +3997,14 @@ function appendTileAccentEditor(container, button, field, defaultValue) {
   container.append(fieldLabel);
 }
 
+function updateSwitchTaskBadges(button) {
+  const next = switchTurn(button).turn % 2;
+  document.querySelectorAll('.switch-task-card').forEach((card, index) => {
+    card.classList.toggle('is-next', index === next);
+    card.querySelector('.switch-next').hidden = index !== next;
+  });
+}
+
 function appendSwitchActionEditor(container, button) {
   button.config ||= {};
   if (!Array.isArray(button.config.tasks) || button.config.tasks.length !== 2) {
@@ -3948,7 +4015,10 @@ function appendSwitchActionEditor(container, button) {
   const heading = document.createElement('div');
   heading.className = 'field-label config-heading';
   heading.textContent = state.lang === 'es' ? 'Alterna: tarea 1 → tarea 2 → tarea 1' : 'Alternates: task 1 → task 2 → task 1';
-  section.append(heading);
+  const hint = document.createElement('small');
+  hint.className = 'image-hint';
+  hint.textContent = t('switchImageHint');
+  section.append(heading, hint);
   const supported = ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'];
   button.config.tasks.forEach((task, index) => {
     task.config ||= {};
@@ -3957,6 +4027,10 @@ function appendSwitchActionEditor(container, button) {
     const title = document.createElement('div');
     title.className = 'field-label config-heading';
     title.textContent = state.lang === 'es' ? `Tarea ${index + 1}` : `Task ${index + 1}`;
+    const badge = document.createElement('span');
+    badge.className = 'switch-next';
+    badge.textContent = t('switchNext');
+    title.append(badge);
     const select = document.createElement('select');
     select.className = 'text-input';
     supported.forEach((id) => {
@@ -4015,9 +4089,11 @@ function appendSwitchActionEditor(container, button) {
       }
       card.append(field);
     }
+    appendKeyImageEditor(card, button, task, t('switchImage', { n: String(index + 1) }));
     section.append(card);
   });
   container.append(section);
+  updateSwitchTaskBadges(button);
 }
 
 function persistButtonAppearance(button) {
@@ -4657,8 +4733,8 @@ function selectBuiltInIconTab(tabName) {
 }
 
 function applyTileBackgroundDraft(remove = false) {
-  const button = iconPickerTarget;
-  if (!button) return;
+  const button = iconPickerTarget?.button;
+  if (!button || iconPickerTarget.task) return;
   if (remove) delete button.background;
   else {
     const background = normalizeTileBackground(iconPickerBackgroundDraft);
@@ -4733,10 +4809,10 @@ function renderBuiltInIconChoices(color) {
     choice.addEventListener('click', async () => {
       if (!iconPickerTarget) return;
       choice.disabled = true;
-      const selectedButton = iconPickerTarget;
+      const target = iconPickerTarget;
       try {
-        await applyBuiltInKeyIcon(selectedButton, icon);
-        document.querySelector('#builtInIconDialog').close();
+        await applyBuiltInKeyIcon(target, icon);
+        if (target === iconPickerTarget) document.querySelector('#builtInIconDialog').close();
       } catch {
         choice.disabled = false;
         showToast(t('builtInIconsUnavailable'));
@@ -4746,11 +4822,12 @@ function renderBuiltInIconChoices(color) {
   }
 }
 
-async function applyBuiltInKeyIcon(button, icon) {
-  const ref = `builtin-${icon.color}-${icon.name}`.toLowerCase();
+async function applyBuiltInKeyIcon(target, icon) {
+  const { button, task } = target;
   state.profile.legacy ||= {};
-  state.profile.legacy.assets ||= {};
-  if (!state.profile.legacy.assets[ref]) {
+  const assets = state.profile.legacy.assets ||= {};
+  const ref = `builtin-${icon.color}-${icon.name}`.toLowerCase();
+  if (!assets[ref]) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
@@ -4759,18 +4836,19 @@ async function applyBuiltInKeyIcon(button, icon) {
       const blob = await response.blob();
       if (blob.type !== icon.mimeType || blob.size > 512 * 1024) throw new Error('invalid_icon_asset');
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      state.profile.legacy.assets[ref] = { mimeType: blob.type, data: bytesToBase64(bytes), size: blob.size };
+      assets[ref] = { mimeType: blob.type, data: bytesToBase64(bytes), size: blob.size };
     } finally {
       clearTimeout(timeout);
     }
   }
-  button.imageRef = ref;
+  if (target !== iconPickerTarget || !isCurrentImageTarget(button, task)) return;
+  (task || button).imageRef = ref;
   persistButtonAppearance(button);
   renderEditor();
   showToast(t('builtInIconSaved'));
 }
 
-async function openBuiltInIconPicker(button) {
+async function openBuiltInIconPicker(button, task) {
   const dialog = document.querySelector('#builtInIconDialog');
   const select = document.querySelector('#builtInIconColor');
   try {
@@ -4786,7 +4864,9 @@ async function openBuiltInIconPicker(button) {
     }
     select.value = colors.includes('white') ? 'white' : colors[0];
     select.onchange = () => renderBuiltInIconChoices(select.value);
-    iconPickerTarget = button;
+    if (!isCurrentImageTarget(button, task)) return;
+    iconPickerTarget = { button, task };
+    document.querySelector('#tileBackgroundTab').hidden = Boolean(task);
     iconPickerBackgroundDraft = normalizeTileBackground(button.background) || { type: 'solid', color: '#000000' };
     selectBuiltInIconTab('icons');
     renderBuiltInIconChoices(select.value);
@@ -4804,7 +4884,12 @@ function keyImageMimeType(file) {
   return ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' })[extension] || '';
 }
 
-async function applyKeyImageFile(button, selected) {
+function isCurrentImageTarget(button, task) {
+  const selected = currentPage()?.buttons[state.selectedKey];
+  return (!selected || selected === button) && (!task || (selected === button && button.config?.tasks?.includes(task)));
+}
+
+async function applyKeyImageFile(button, selected, task) {
   const mimeType = keyImageMimeType(selected);
   if (!mimeType || selected.size > 8 * 1024 * 1024) {
     showToast(t('keyImageInvalid'));
@@ -4822,7 +4907,7 @@ async function applyKeyImageFile(button, selected) {
     });
     const data = String(dataUrl).split(',')[1];
     if (!data) throw new Error('Image data missing');
-    if (state.profile !== sourceProfile || currentPage() !== sourcePage || state.selectedKey !== sourceKey) {
+    if (state.profile !== sourceProfile || currentPage() !== sourcePage || state.selectedKey !== sourceKey || !isCurrentImageTarget(button, task)) {
       showToast(t('keyImageTargetChanged'));
       return false;
     }
@@ -4830,7 +4915,7 @@ async function applyKeyImageFile(button, selected) {
     state.profile.legacy ||= {};
     state.profile.legacy.assets ||= {};
     state.profile.legacy.assets[ref] = { mimeType, data, size: selected.size };
-    button.imageRef = ref;
+    (task || button).imageRef = ref;
     if (button.actionId === 'system.screensaver') replaceScreensaverImages(button, [ref]);
     persistButtonAppearance(button);
     renderEditor();
@@ -4842,19 +4927,20 @@ async function applyKeyImageFile(button, selected) {
   }
 }
 
-function appendKeyImageEditor(container, button) {
+function appendKeyImageEditor(container, button, task = null, label = t('keyImage')) {
+  const target = task || button;
   const section = document.createElement('section');
   section.className = 'key-image-editor';
   const title = document.createElement('div');
   title.className = 'field-label';
-  title.textContent = t('keyImage');
+  title.textContent = label;
   section.append(title);
 
-  const currentAsset = button.imageRef ? state.profile.legacy?.assets?.[button.imageRef.toLowerCase()] : null;
+  const currentAsset = typeof target.imageRef === 'string' ? state.profile.legacy?.assets?.[target.imageRef.toLowerCase()] : null;
   if (currentAsset?.mimeType?.startsWith('image/')) {
     const preview = document.createElement('img');
     preview.className = 'key-image-preview';
-    preview.alt = t('keyImage');
+    preview.alt = label;
     preview.src = `data:${currentAsset.mimeType};base64,${currentAsset.data}`;
     section.append(preview);
   }
@@ -4863,13 +4949,13 @@ function appendKeyImageEditor(container, button) {
   builtIn.type = 'button';
   builtIn.className = 'mini-button';
   builtIn.textContent = t('browseBuiltInIcons');
-  builtIn.addEventListener('click', () => { void openBuiltInIconPicker(button); });
+  builtIn.addEventListener('click', () => { void openBuiltInIconPicker(button, task); });
 
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = 'image/png,image/jpeg,image/gif,image/webp';
   file.className = 'key-image-input';
-  file.setAttribute('aria-label', t('chooseKeyImage'));
+  file.setAttribute('aria-label', task ? `${t('chooseKeyImage')} · ${label}` : t('chooseKeyImage'));
   const choose = document.createElement('label');
   choose.className = 'mini-button image-picker';
   choose.textContent = t('chooseKeyImage');
@@ -4877,14 +4963,14 @@ function appendKeyImageEditor(container, button) {
   const hint = document.createElement('small');
   hint.className = 'image-hint';
   hint.textContent = t('keyImageTypes');
-  section.append(builtIn, choose, hint);
-  if (button.imageRef) {
+  section.append(builtIn, choose);
+  if (target.imageRef) {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'mini-button danger';
     remove.textContent = t('removeKeyImage');
     remove.addEventListener('click', () => {
-      delete button.imageRef;
+      delete target.imageRef;
       persistButtonAppearance(button);
       renderEditor();
     });
@@ -4893,9 +4979,10 @@ function appendKeyImageEditor(container, button) {
   file.addEventListener('change', async () => {
     const selected = file.files?.[0];
     if (!selected) return;
-    await applyKeyImageFile(button, selected);
+    await applyKeyImageFile(button, selected, task);
     file.value = '';
   });
+  section.append(hint);
   container.append(section);
 }
 
@@ -4912,8 +4999,13 @@ function replaceScreensaverImages(button, refs) {
   const stillUsed = new Set();
   for (const page of state.profile.pages || []) {
     for (const other of page.buttons || []) {
-      if (other === button || !other?.imageRef) continue;
-      stillUsed.add(String(other.imageRef).toLowerCase());
+      if (!other || other === button) continue;
+      if (other.imageRef) stillUsed.add(String(other.imageRef).toLowerCase());
+      if (other.actionId === 'system.switch' && Array.isArray(other.config?.tasks)) {
+        for (const task of other.config.tasks) {
+          if (task?.imageRef) stillUsed.add(String(task.imageRef).toLowerCase());
+        }
+      }
     }
   }
   for (const ref of previousRefs) {
@@ -5075,7 +5167,7 @@ async function executeConfiguredAction(button) {
     const { response, data: result } = await requestJsonWithTimeout('/api/execute-action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actionId: button.actionId, config: button.config || {}, physicalKey: state.selectedKey + 1 })
+      body: JSON.stringify({ actionId: button.actionId, config: actionConfig(button), physicalKey: state.selectedKey + 1 })
     }, localRequestTimeouts.action);
     if (!response.ok) {
       const messages = {
@@ -5097,6 +5189,7 @@ async function executeConfiguredAction(button) {
       showToast(t(messages[result.error] || 'actionLaunchFailed'));
       return;
     }
+    if (Number.isInteger(result.taskIndex)) applySwitchResult(result);
     showToast(Number.isInteger(result.taskIndex) ? t('switchTaskRan', { n: String(result.taskIndex + 1) }) : t('actionStarted'));
   } catch (error) {
     showActionLaunchFailure(error?.message);

@@ -21,6 +21,7 @@ El host guarda perfiles y preferencias en `%LOCALAPPDATA%\Stream Station Next\ap
 
 ## Estado actual
 
+- En **Alternar entre dos tareas**, cada tarea admite una imagen propia o un icono integrado. La marca **Siguiente** indica qué tarea ejecutarán la tecla física y **Probar**. El tile comienza con la tarea 1 y muestra el fondo de la próxima tarea tras cada ejecución correcta. Al quitar una imagen se recupera el diseño general para esa tarea. Las imágenes se guardan con el perfil y la secuencia comienza de nuevo al reiniciar Next.
 - Interfaz localizable en español e inglés, con selector persistente.
 - Vista simulada del SS-550 de 15 teclas. Cada perfil nuevo empieza con una página y admite entre 1 y 10; las páginas se pueden añadir o quitar.
 - Catálogo de acciones leído desde `plugins/core.json`; etiquetas ES/EN de 97 acciones conocidas de Stream Station en `plugins/legacy-labels.json`.
