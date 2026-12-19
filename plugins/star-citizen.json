@@ -1,0 +1,13 @@
+{
+  "pluginId": "org.streamstation.next.star-citizen",
+  "version": 1,
+  "actions": [{
+    "id": "star.panel",
+    "name": {"es":"Instrumento o acción de Star Citizen","en":"Star Citizen instrument or action"},
+    "description": {"es":"Muestra telemetría local y permite asignar una orden del juego.","en":"Show local telemetry and bind a game action."},
+    "category": {"es":"Star Citizen","en":"Star Citizen"},
+    "kind": "telemetry",
+    "icon": "✦",
+    "config": {"field":"game","command":"","style":"number","accent":"#61defa"}
+  }]
+}

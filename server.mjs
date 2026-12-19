@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createStarLink } from './server/star-link.mjs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -17,6 +18,7 @@ import { containsOpenTarget, createOpenActionDeduplicator } from './server/actio
 import { createSerialQueue } from './server/serial-queue.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const starLink = createStarLink();
 const legacyActionLabels = JSON.parse(await readFile(path.join(root, 'plugins', 'legacy-labels.json'), 'utf8'));
 const deviceScreenOffJpeg = await readFile(path.join(root, 'device', 'screen-off.jpg'));
 const host = '127.0.0.1';
@@ -729,7 +731,7 @@ async function executePhysicalAction(physicalKey) {
     }
     if (!deviceProfileSnapshot.physicalActionsEnabled) return;
     const config = button?.config && typeof button.config === 'object' ? button.config : {};
-    if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
+    if (!['star.panel', 'system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) return;
     try {
       const executionKey = `key-${physicalKey}`;
       const result = actionId !== 'system.switch' && containsOpenTarget(actionId, config)
@@ -745,6 +747,7 @@ async function executePhysicalAction(physicalKey) {
 }
 
 async function runConfiguredAction(actionId, config = {}, depth = 0, executionKey = 'preview') {
+  if (actionId === 'star.panel' && depth === 0) return starLink.trigger(config);
   if (actionId === 'system.openFolder') {
     if (process.platform !== 'win32') throw new Error('unsupported_platform');
     const selectedPath = typeof config?.path === 'string' ? config.path.trim() : '';
@@ -1228,7 +1231,7 @@ async function executeAction(request, response) {
     const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const actionId = payload?.actionId;
     const config = payload?.config && typeof payload.config === 'object' ? payload.config : {};
-    if (!['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
+    if (!['star.panel', 'system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...Object.keys(mediaVirtualKeys)].includes(actionId)) {
       sendJson(response, 422, { error: 'action_not_supported' });
       return;
     }
@@ -1238,6 +1241,7 @@ async function executeAction(request, response) {
       : await runConfiguredAction(actionId, config, 0, executionKey);
     sendJson(response, 200, { ok: true, ...switchResult(result) });
   } catch (error) {
+    if (error.message?.startsWith('sc_')) return sendJson(response, 422, { error:error.message });
     const validationErrors = new Set(['invalid_shortcut', 'invalid_text', 'target_required', 'folder_path_required', 'invalid_folder_target', 'invalid_url', 'invalid_multi_action', 'invalid_switch_action', 'action_not_supported']);
     const status = validationErrors.has(error?.message) ? 422 : 500;
     const detail = String(error?.detail || error?.code || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').slice(0, 180);
@@ -1524,7 +1528,7 @@ async function updateDeviceProfile(request, response) {
   }
   try {
     const payload = await readJsonRequest(request);
-    const allowedActions = new Set(['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...PROFILE_NAVIGATION_ACTION_IDS, ...Object.keys(mediaVirtualKeys)]);
+    const allowedActions = new Set(['star.panel', 'system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', ...PROFILE_NAVIGATION_ACTION_IDS, ...Object.keys(mediaVirtualKeys)]);
     const buttons = Array.from({ length: 15 }, (_, index) => {
       const button = payload?.buttons?.[index];
       const actionId = allowedActions.has(button?.actionId) ? button.actionId : null;
@@ -2171,6 +2175,14 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'POST' && pathname === '/api/import-streamdock-directory-profile') {
     await importStreamDockDirectoryProfile(request, response);
+    return;
+  }
+  if (request.method === 'POST' && pathname === '/api/star-citizen') {
+    if (!allowedOrigins.has(request.headers.origin)) return sendJson(response, 403, {error:'origin_rejected'});
+    if (!request.headers['content-type']?.startsWith('application/json')) return sendJson(response, 415, {error:'json_required'});
+    try {
+      sendJson(response, 200, starLink.update(await readJsonRequest(request, 1024)));
+    } catch { sendJson(response, 400, { error:'invalid_request' }); }
     return;
   }
   if (request.method === 'POST' && pathname === '/api/execute-action') {

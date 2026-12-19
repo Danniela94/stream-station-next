@@ -1,5 +1,18 @@
 # Stream Station Next
 
+## Star Citizen en el SS-550
+
+Integración independiente para Star Citizen, sin afiliación ni soporte de RSI o Cloud Imperium Games. Usa el [servicio de telemetría local](https://github.com/cig-oss/sc-stardeck-plugin#readme) del juego. Las composiciones del perfil y los gráficos son propios de Next. No requiere el software de Elgato.
+
+1. Pulsa **+** en la barra superior de perfiles y selecciona **Star Citizen**. Se crea una copia editable con 10 páginas. También puedes añadir un instrumento a cualquier otro perfil desde Acciones.
+2. En una versión compatible de Star Citizen, activa **Game Telemetry** y **Game Telemetry Actions** en **Options → Comms**. Copia la clave de telemetría allí.
+3. Selecciona la primera tecla de **Cabina**. En Propiedades pega la clave de telemetría y pulsa **Conectar**. Usa solo la clave de telemetría, nunca tu contraseña de RSI. Para controlar el juego desde el SS-550 activa **Acciones desde teclas físicas** en Ajustes.
+4. En Cabina, las teclas 2 a 10 abren las nueve páginas. En cada una, las teclas 13, 14 y 15 van a la anterior, a Cabina y a la siguiente. Puedes desactivar el cambio automático por rol o ajustar su retardo en cualquier instrumento. Un cambio manual se conserva hasta que cambia la actividad del personaje.
+
+Los instrumentos admiten valor, barra, anillo, escala e historial. Los indicadores sin dato muestran un guion. Algunos valores, como FPS, requieren estadísticas de depuración del juego. El catálogo de edición incluye 193 acciones y se amplía con las que anuncie el juego. Cada pulsación o uso de **Probar** envía una sola orden si el juego la admite. Las acciones de juego quedan fuera de las macros. Los diales y la tira táctil de otros dispositivos no forman parte del SS-550.
+
+El host usa gRPC en `127.0.0.1:2942`. La telemetría y la clave se conservan en memoria. No se incluyen en perfiles ni respaldos. **Desconectar** o detener el host olvida la clave. Tras cinco segundos sin datos se bloquean las órdenes hasta recuperar la conexión. Si cambia la clave, pega la nueva en Propiedades. [Soporte y consultas de privacidad](https://github.com/Danniela94/stream-station-next/issues). Evita publicar claves, identificadores o datos personales.
+
 ## Aplicación de escritorio para Windows
 
 Stream Station Next se empaqueta como aplicación de escritorio con Electron. La ventana usa Chromium incluido en la propia app; no abre Edge, Brave ni otro navegador. La bandeja de Windows conserva el host HID del SS-550 y cerrar la ventana solo la oculta, de modo que el deck sigue actualizándose. El instalador NSIS crea accesos directos en el escritorio y el menú Inicio; la opción de inicio con Windows sigue disponible en la bandeja. Los perfiles, preferencias, imágenes y registros permanecen en `%LOCALAPPDATA%\Stream Station Next`.

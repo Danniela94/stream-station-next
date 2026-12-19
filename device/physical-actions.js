@@ -3,6 +3,7 @@ export const PROFILE_NAVIGATION_ACTION_IDS = Object.freeze([
 ]);
 
 export const PHYSICAL_TRIGGER_ACTION_IDS = Object.freeze([
+  'star.panel',
   'system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text',
   'multi.action', 'system.switch', 'media.playPause', 'media.mute', 'media.previous',
   'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown',

@@ -1,5 +1,8 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
+import { starProfile } from './star-profile.js';
+import { drawPanel, panelData, panelName } from './star-panel.js';
+import { link as starLink, watchStarProfile, appendStarEditor, starError } from './star-link.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
 import { applyTileDesign, captureTileDesign, copyTileDesignImageAsset } from './tile-design.js';
 import { markNativeHostUnavailable } from './native-device-state.js';
@@ -405,6 +408,7 @@ function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
+  if (button.actionId === 'star.panel') return panelName(button.config || {},state.lang);
   if (button.actionId === 'profile.gotoProfile') {
     const { profile, pageIndex } = profileDestination(button.config);
     if (profile && pageIndex >= 0) return profile.pages.length > 1 ? `${profile.name} · ${pageIndex + 1}` : profile.name;
@@ -1298,7 +1302,7 @@ async function sendMetricKeyImages() {
   const physical = [];
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
-    if (!['system.metric', 'system.clock', 'system.weather'].includes(button?.actionId)) continue;
+    if (!['system.metric', 'system.clock', 'system.weather', 'star.panel'].includes(button?.actionId)) continue;
     for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, anchor, button: { ...button } });
   }
   if (!physical.length) return;
@@ -1429,7 +1433,7 @@ function refreshTileLayoutChoicePreviews(button) {
 }
 
 function refreshTileFacePreview(tile, button) {
-  if (!tile?.isConnected || !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator'].includes(button?.actionId)) return;
+  if (!tile?.isConnected || !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator','star.panel'].includes(button?.actionId)) return;
   const display = tile.querySelector('.key-display');
   if (!display) return;
   const revision = String((Number(tile.dataset.facePreviewRevision) || 0) + 1);
@@ -1801,6 +1805,7 @@ function handleNativeDeviceEvent(event) {
     }
     return;
   }
+  if (event.event === 'action' && event.ok === false && event.actionId === 'star.panel') return showToast(starError(event.message,state.lang));
   if (event.event === 'action' && event.ok === false) showActionLaunchFailure(event.message === 'open_target_failed' ? event.code : event.message);
   if (event.event === 'action' && event.ok === true && Number.isInteger(event.taskIndex)) {
     applySwitchResult(event);
@@ -2295,7 +2300,7 @@ function renderGrid() {
     el.style.setProperty('--weather-location-size', `${previewSizes.weatherLocation}px`);
     el.style.setProperty('--weather-condition-size', `${previewSizes.weatherCondition}px`);
     const catalogName = localizedText(button?.actionLabel?.name);
-    const actionName = button?.title || (button?.actionId === 'legacy.action' ? catalogName || localizedText(action?.name) : localizedText(action?.name) || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
+    const actionName = (button?.actionId === 'star.panel' && buttonDeckText(button)) || button?.title || (button?.actionId === 'legacy.action' ? catalogName || localizedText(action?.name) : localizedText(action?.name) || catalogName) || (hasAction ? t('unknownAction') : hasVisual ? t('keyAppearance') : t('emptyKey'));
     el.setAttribute('aria-label', `${t('selectedKey', { n: i + 1 })}: ${actionName}`);
     if (hasVisual) {
       if (hasImage) {
@@ -2578,7 +2583,8 @@ function renderGrid() {
       slot.append(remove);
     }
     grid.append(slot);
-    if (metricTile || clockTile || weatherTile || pageIndicatorTile) refreshTileFacePreview(el, button);
+    if (button?.actionId === 'star.panel') el.classList.add('star-key');
+    if (metricTile || clockTile || weatherTile || pageIndicatorTile || button?.actionId === 'star.panel') refreshTileFacePreview(el, button);
   }
 
   const nav = document.querySelector('#pageNav');
@@ -2645,6 +2651,24 @@ function renderGrid() {
   nav.append(add);
   updateTilePreviewScales(grid);
   observeTilePreviewScale(grid);
+  watchStarProfile(state.profile, {
+    canSwitch: () => !state.physicalKeysDown.size && !state.deckScreenSleeping && !state.deckScreenSaverActive
+      && !document.querySelector('dialog[open], #selectionEditor :focus'),
+    navigate: targetPage => applyProfileNavigation({targetPage}),
+    status: () => { if (currentButton()?.actionId === 'star.panel') renderEditor(); },
+    refresh: () => {
+      let changed = false;
+      for (const tile of grid.querySelectorAll('.star-key')) {
+        const panel = currentPage().buttons[Number(tile.dataset.keyIndex)];
+        const signature = JSON.stringify(dynamicKeyImageSignature(panel));
+        if (tile.dataset.starSignature === signature) continue;
+        tile.dataset.starSignature = signature;
+        refreshTileFacePreview(tile,panel);
+        changed = true;
+      }
+      if (changed && state.hidDevice?.native) scheduleMetricImages();
+    }
+  });
   updateDeviceOutputButtons();
 }
 
@@ -2761,6 +2785,24 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillRect(0, 0, 300, 300);
   if (blank) return canvas;
   paintTileBackground(context, button, tileWidth, tileHeight, tileX, tileY);
+  if (button?.actionId === 'star.panel') {
+    const cfg = button.config || {};
+    if (asset?.mimeType?.startsWith('image/')) {
+      const image = new Image();
+      image.src = `data:${asset.mimeType};base64,${asset.data}`;
+      try {
+        await image.decode();
+        context.drawImage(image,-tileX*300,-tileY*300,300*tileWidth,300*tileHeight);
+        context.fillStyle='#0009';
+        context.fillRect(0,0,300,300);
+      } catch { /* Preserve the instruments even if an imported image is missing. */ }
+    }
+    context.translate(-tileX*300,-tileY*300);
+    context.scale(tileWidth,tileHeight);
+    drawPanel(context,panelData(cfg,starLink,state.lang),resized ? '' : faceTitle,cfg.style,faceTextColor,
+      tilePartCssScale(button,cfg.field ? 'value' : 'icon'),tilePartScale(button,'title'),Boolean(asset || normalizeTileBackground(button.background)));
+    return canvas;
+  }
   if (asset?.mimeType?.startsWith('image/')) {
     const image = new Image();
     try {
@@ -3302,6 +3344,7 @@ async function prepareKeyImageBatch(entries) {
 }
 
 function dynamicKeyImageSignature(button) {
+  if (button?.actionId === 'star.panel') return [button.config,panelData(button.config || {},starLink,state.lang)];
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
     const presentation = button.config?.presentation || 'dashboard';
@@ -3571,7 +3614,7 @@ function renderEditor() {
   const kind = document.createElement('span');
   kind.className = 'action-category';
   kind.textContent = localizedText(action.name, action.id);
-  if (isProfileNavigationAction(button.actionId) || ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
+  if ((button.actionId === 'star.panel' && button.config?.command) || isProfileNavigationAction(button.actionId) || ['system.open', 'system.openFolder', 'system.website', 'system.hotkey', 'system.text', 'multi.action', 'system.switch', 'system.screenOff', 'system.screensaver', 'media.playPause', 'media.mute', 'media.previous', 'media.next', 'media.stop', 'media.volumeUp', 'media.volumeDown'].includes(button.actionId)) {
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'mini-button';
@@ -3598,6 +3641,11 @@ function renderEditor() {
   heading.className = 'editor-title';
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
   editor.append(heading, actions);
+  if (button.actionId === 'star.panel') appendStarEditor(editor,button,state.profile,state.lang,() => {
+    saveProfile();
+    renderGrid();
+    renderEditor();
+  });
   if (button.actionId === 'system.screensaver') appendScreensaverEditor(editor, button);
   const configFields = action.configSchema.filter((field) => field.key !== 'accentColor');
   if (configFields.length) {
@@ -3848,7 +3896,7 @@ function renderEditor() {
     }
     editor.append(section);
   }
-  if (PHYSICAL_TRIGGER_ACTION_IDS.includes(button.actionId)) {
+  if (PHYSICAL_TRIGGER_ACTION_IDS.includes(button.actionId) && (button.actionId !== 'star.panel' || button.config?.command)) {
     const section = document.createElement('div');
     section.className = 'config-section physical-trigger-section';
     const title = document.createElement('div');
@@ -4247,7 +4295,8 @@ function appendTilePartSizeEditors(container, button) {
   const metricTile = button.actionId === 'system.metric';
   const clockTile = button.actionId === 'system.clock';
   const titleVisible = size.width === 1 && size.height === 1 && button.showTitle !== false && Boolean(buttonDeckDisplayText(button).trim());
-    const iconVisible = button.actionId !== 'profile.pageIndicator' && !button.imageRef && (weatherTile
+  const starTile = button.actionId === 'star.panel';
+  const iconVisible = starTile ? !button.config?.field : button.actionId !== 'profile.pageIndicator' && !button.imageRef && (weatherTile
     ? button.config?.layout === 'icon'
     : metricTile
       ? !['compact', 'ring', 'minimal'].includes(button.config?.presentation)
@@ -4256,7 +4305,7 @@ function appendTilePartSizeEditors(container, button) {
     || (weatherTile && button.config?.layout === 'air-quality');
   const parts = [
     ...(titleVisible ? [['title', t('tilePartTitleSize')]] : []),
-    ...((weatherTile || metricTile || clockTile) ? [['value', t('tilePartValueSize')]] : []),
+    ...((weatherTile || metricTile || clockTile || (starTile && button.config?.field)) ? [['value', t('tilePartValueSize')]] : []),
     ...(weatherTile && button.config?.layout !== 'compact' && button.config?.layout !== 'icon' ? [['condition', t('tilePartConditionSize')]] : []),
     ...(weatherTile ? [['location', t('tilePartLocationSize')]] : []),
     ...(detailVisible ? [['detail', t('tilePartDetailSize')]] : []),
@@ -4284,6 +4333,7 @@ function appendTilePartSizeEditors(container, button) {
       value.textContent = `${range.value}%`;
       const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
       if (tile) tile.style.setProperty(`--tile-${part}-scale`, tilePartCssScale(button, part).toFixed(3));
+      if (starTile) refreshTileFacePreview(tile,button);
     });
     range.addEventListener('change', () => persistButtonAppearance(button));
   }
@@ -5266,6 +5316,7 @@ async function executeConfiguredAction(button) {
       body: JSON.stringify({ actionId: button.actionId, config: actionConfig(button), physicalKey: state.selectedKey + 1 })
     }, localRequestTimeouts.action);
     if (!response.ok) {
+      if (button.actionId === 'star.panel') return showToast(starError(result?.error,state.lang));
       const messages = {
         action_not_supported: 'actionNotSupported',
         target_required: 'targetRequired',
@@ -5512,6 +5563,9 @@ function openNewProfileDialog() {
   const input = document.querySelector('#profileInput');
   const dialog = document.querySelector('#profileDialog');
   delete dialog.dataset.renameIndex;
+  const template = document.querySelector('#starTemplate');
+  template.hidden = false;
+  template.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil de 10 páginas para el SS-550' : 'Create a 10-page profile for the SS-550';
   dialog.querySelector('h2').textContent = t('newProfile');
   dialog.querySelector('.primary-button').textContent = t('create');
   input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
@@ -5639,8 +5693,8 @@ function deletePage(index) {
   renderAll();
 }
 
-function createProfile(name) {
-  const fresh = defaultProfile();
+function createProfile(name, preset = {}) {
+  const fresh = {...defaultProfile(), ...preset};
   prepareNavigationIds([fresh], state.profiles);
   fresh.name = name.trim() || fresh.name;
   state.profiles.push(fresh);
@@ -5831,6 +5885,7 @@ function renameProfile(index) {
   if (!profile) return;
   const dialog = document.querySelector('#profileDialog');
   dialog.dataset.renameIndex = String(index);
+  document.querySelector('#starTemplate').hidden = true;
   dialog.querySelector('h2').textContent = t('renameProfile');
   dialog.querySelector('.primary-button').textContent = t('savePageName');
   const input = document.querySelector('#profileInput');
@@ -6296,6 +6351,13 @@ async function init() {
     const files = [...(event.target.files || [])];
     event.target.value = '';
     if (files.length) importStreamDockDirectory(files);
+  });
+  document.querySelector('#starTemplate').addEventListener('click', () => {
+    const preset = starProfile(state.lang);
+    let name = preset.name;
+    for (let i=2; state.profiles.some(p => p.name === name); i++) name = preset.name + ' ' + i;
+    createProfile(name,preset);
+    setInspectorTab('properties');
   });
   document.querySelector('#profileForm').addEventListener('submit', (event) => {
     event.preventDefault();
