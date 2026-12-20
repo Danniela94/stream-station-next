@@ -1,5 +1,17 @@
 # Stream Station Next
 
+## Path of Exile 2 en el SS-550
+
+En la barra de perfiles, pulsa **+** y selecciona **Path of Exile 2**. Se crea una página editable con 12 paneles y tres teclas libres. Activa **Acciones desde teclas físicas** en Ajustes y mantén el juego en primer plano. Cada pulsación envía el atajo configurado a la ventana activa.
+
+| 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| Inventario · I | Habilidades · G | Pasivas · P | Personaje · C | Mundo · U |
+| Mapa superpuesto · Tab | Social · J | Mercado · / | Desafíos y logros · H | Eventos · sin asignar |
+| Cosméticos · K | Opciones · O | Libre | Libre | Libre |
+
+Para cambiar un atajo selecciona su tecla en Next, pulsa **Capturar tecla** y presiona la combinación que usas en el juego. Si tu distribución de teclado usa otra tecla para el mercado, graba el atajo correspondiente. Eventos permanece inactivo hasta que grabes una tecla válida para ese panel.
+
 ## Star Citizen en el SS-550
 
 Integración independiente para Star Citizen, sin afiliación ni soporte de RSI o Cloud Imperium Games. Usa el [servicio de telemetría local](https://github.com/cig-oss/sc-stardeck-plugin#readme) del juego. Las composiciones del perfil y los gráficos son propios de Next. No requiere el software de Elgato.

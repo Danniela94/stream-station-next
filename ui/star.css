@@ -1,13 +1,17 @@
-#starTemplate:not([hidden]){
+.game-template:not([hidden]){
+  --card-accent:#65dcff;--card-text:#dbfaff;--card-muted:#aac9de;--card-glow:#1d4964;--card-bg:#091722;
   display:grid;grid-template-columns:42px 1fr;align-items:center;text-align:left;
   margin:18px 0 4px;width:100%;padding:15px 12px;gap:4px 10px;
-  border:1px solid #65dcff52;border-radius:13px;color:#dbfaff;
-  background:radial-gradient(ellipse at top left,#1d4964,transparent 75%),#091722;
+  border:1px solid color-mix(in srgb,var(--card-accent) 35%,transparent);border-radius:13px;color:var(--card-text);
+  background:radial-gradient(ellipse at top left,var(--card-glow),transparent 75%),var(--card-bg);
   transition:transform .18s ease-out,border-color .18s}
-#starTemplate span{grid-row:1/3;font-size:29px;text-align:center;color:#65dcff}
-#starTemplate strong{font-size:15px;letter-spacing:.03em}
-#starTemplate small{color:#aac9de;line-height:1.45}
-#starTemplate:hover{transform:translateY(-2px);border-color:#65dcff}
+#poe2Template:not([hidden]){
+  --card-accent:#eac483;--card-text:#fff4de;--card-muted:#e1c9a4;--card-glow:#51381f;--card-bg:#15100d;
+  margin-top:10px}
+.game-template span{grid-row:1/3;font-size:29px;text-align:center;color:var(--card-accent)}
+.game-template strong{font-size:15px;letter-spacing:.03em}
+.game-template small{color:var(--card-muted);line-height:1.45}
+.game-template:hover{transform:translateY(-2px);border-color:var(--card-accent)}
 .star-editor{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .star-editor label{display:grid;gap:6px;min-width:0}
 .star-editor label:has(input:is([type=checkbox],[type=color])){display:flex;align-items:center;justify-content:space-between}
@@ -24,4 +28,4 @@
   .star-key .tile-face-preview{animation:star-entry .19s ease-out both}
   @keyframes star-entry{from{opacity:.5;transform:translateY(3px)}}
 }
-@media (prefers-reduced-motion:reduce){#starTemplate:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.game-template:hover{transform:none}}

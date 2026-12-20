@@ -1,6 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { starProfile } from './star-profile.js';
+import { poe2Profile, isPoePanel, hasShortcut, drawPoePanel } from './poe2-profile.js';
 import { drawPanel, panelData, panelName } from './star-panel.js';
 import { link as starLink, watchStarProfile, appendStarEditor, starError } from './star-link.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
@@ -1433,7 +1434,7 @@ function refreshTileLayoutChoicePreviews(button) {
 }
 
 function refreshTileFacePreview(tile, button) {
-  if (!tile?.isConnected || !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator','star.panel'].includes(button?.actionId)) return;
+  if (!tile?.isConnected || (!isPoePanel(button) && !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator','star.panel'].includes(button?.actionId))) return;
   const display = tile.querySelector('.key-display');
   if (!display) return;
   const revision = String((Number(tile.dataset.facePreviewRevision) || 0) + 1);
@@ -1568,6 +1569,7 @@ async function flushDeviceRuntimeSync() {
     physicalActionsEnabled: state.physicalActionsEnabled,
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
+      if (isPoePanel(button) && !hasShortcut(button)) return null;
       return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: actionConfig(button) } : null;
     })
   };
@@ -2584,7 +2586,7 @@ function renderGrid() {
     }
     grid.append(slot);
     if (button?.actionId === 'star.panel') el.classList.add('star-key');
-    if (metricTile || clockTile || weatherTile || pageIndicatorTile || button?.actionId === 'star.panel') refreshTileFacePreview(el, button);
+    if (metricTile || clockTile || weatherTile || pageIndicatorTile || button?.actionId === 'star.panel' || isPoePanel(button)) refreshTileFacePreview(el, button);
   }
 
   const nav = document.querySelector('#pageNav');
@@ -2785,6 +2787,16 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillRect(0, 0, 300, 300);
   if (blank) return canvas;
   paintTileBackground(context, button, tileWidth, tileHeight, tileX, tileY);
+  if (isPoePanel(button) && !asset) {
+    context.translate(-tileX * 300, -tileY * 300);
+    context.scale(tileWidth, tileHeight);
+    drawPoePanel(context,button,{
+      title:faceTitle, lang:state.lang, textColor:faceTextColor, resized,
+      titleScale:tilePartCssScale(button,'title'), iconScale:tilePartScale(button,'icon'),
+      background:normalizeTileBackground(button.background)
+    });
+    return canvas;
+  }
   if (button?.actionId === 'star.panel') {
     const cfg = button.config || {};
     if (asset?.mimeType?.startsWith('image/')) {
@@ -3344,6 +3356,7 @@ async function prepareKeyImageBatch(entries) {
 }
 
 function dynamicKeyImageSignature(button) {
+  if (isPoePanel(button)) return [button.config.poePanel,button.config.shortcut];
   if (button?.actionId === 'star.panel') return [button.config,panelData(button.config || {},starLink,state.lang)];
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -3619,6 +3632,7 @@ function renderEditor() {
     run.type = 'button';
     run.className = 'mini-button';
     run.textContent = t('testAction');
+    if (isPoePanel(button) && !hasShortcut(button)) run.disabled = true;
     let testActionBusy = false;
     run.addEventListener('click', async () => {
       if (testActionBusy) return;
@@ -3641,6 +3655,14 @@ function renderEditor() {
   heading.className = 'editor-title';
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
   editor.append(heading, actions);
+  if (isPoePanel(button)) {
+    const hint = document.createElement('small');
+    hint.className = 'field-hint';
+    hint.textContent = !hasShortcut(button)
+      ? (state.lang === 'es' ? 'Sin asignar. Si el juego permite vincular este panel a una tecla, usa «Capturar tecla» para grabarla aquí.' : 'Unbound. If the game supports a key for this panel, record it here with Capture key.')
+      : (state.lang === 'es' ? 'Usa el SS-550 con Path of Exile 2 en primer plano. Si cambiaste el atajo en el juego, grábalo aquí.' : 'Use the SS-550 with Path of Exile 2 in the foreground. Record your in-game binding here if it differs.');
+    editor.append(hint);
+  }
   if (button.actionId === 'star.panel') appendStarEditor(editor,button,state.profile,state.lang,() => {
     saveProfile();
     renderGrid();
@@ -4333,7 +4355,7 @@ function appendTilePartSizeEditors(container, button) {
       value.textContent = `${range.value}%`;
       const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
       if (tile) tile.style.setProperty(`--tile-${part}-scale`, tilePartCssScale(button, part).toFixed(3));
-      if (starTile) refreshTileFacePreview(tile,button);
+      if (starTile || isPoePanel(button)) refreshTileFacePreview(tile,button);
     });
     range.addEventListener('change', () => persistButtonAppearance(button));
   }
@@ -5472,6 +5494,10 @@ function captureShortcut(control, button) {
     button.config.shortcut = value;
     control.value = value;
     saveProfile();
+    if (isPoePanel(button)) {
+      renderGrid();
+      renderEditor();
+    }
   };
   const onKey = (event) => {
     event.preventDefault();
@@ -5566,6 +5592,9 @@ function openNewProfileDialog() {
   const template = document.querySelector('#starTemplate');
   template.hidden = false;
   template.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil de 10 páginas para el SS-550' : 'Create a 10-page profile for the SS-550';
+  const poeTemplate = document.querySelector('#poe2Template');
+  poeTemplate.hidden = false;
+  poeTemplate.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil con 12 paneles y 3 teclas libres' : 'Create a profile with 12 panels and 3 free keys';
   dialog.querySelector('h2').textContent = t('newProfile');
   dialog.querySelector('.primary-button').textContent = t('create');
   input.value = state.lang === 'es' ? 'Nuevo perfil' : 'New profile';
@@ -5886,6 +5915,7 @@ function renameProfile(index) {
   const dialog = document.querySelector('#profileDialog');
   dialog.dataset.renameIndex = String(index);
   document.querySelector('#starTemplate').hidden = true;
+  document.querySelector('#poe2Template').hidden = true;
   dialog.querySelector('h2').textContent = t('renameProfile');
   dialog.querySelector('.primary-button').textContent = t('savePageName');
   const input = document.querySelector('#profileInput');
@@ -6352,13 +6382,19 @@ async function init() {
     event.target.value = '';
     if (files.length) importStreamDockDirectory(files);
   });
-  document.querySelector('#starTemplate').addEventListener('click', () => {
-    const preset = starProfile(state.lang);
-    let name = preset.name;
-    for (let i=2; state.profiles.some(p => p.name === name); i++) name = preset.name + ' ' + i;
-    createProfile(name,preset);
+  function createGameProfile(preset) {
+    const input = document.querySelector('#profileInput').value.trim();
+    const base = input && input !== (state.lang === 'es' ? 'Nuevo perfil' : 'New profile') ? input : preset.name;
+    let name = base;
+    for (let i = 2; state.profiles.some(p => p.name === name); i++) {
+      const suffix = ' (' + i + ')';
+      name = base.slice(0, 48 - suffix.length) + suffix;
+    }
+    createProfile(name, preset);
     setInspectorTab('properties');
-  });
+  }
+  document.querySelector('#starTemplate').addEventListener('click', () => createGameProfile(starProfile(state.lang)));
+  document.querySelector('#poe2Template').addEventListener('click', () => createGameProfile(poe2Profile(state.lang)));
   document.querySelector('#profileForm').addEventListener('submit', (event) => {
     event.preventDefault();
     const dialog = document.querySelector('#profileDialog');
