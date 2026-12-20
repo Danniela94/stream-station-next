@@ -4,6 +4,7 @@ import { starProfile } from './star-profile.js';
 import { createAutoProfileSession } from './auto-profile.js';
 import { poe2Profile } from './poe2-profile.js';
 import { silverPalaceProfile, isSilverPanel } from './silver-palace.js';
+import { spaceProfile, spacePanel } from './space-profiles.js';
 import { isGamePanel, hasShortcut, drawGamePanel } from './game-panel.js';
 import { providerOf, usageModel, drawUsage, createUsageClient, appendUsageEditor } from './usage.js';
 import { drawPanel, panelData, panelName } from './star-panel.js';
@@ -27,7 +28,7 @@ const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state
 const words = {
   es: {
     singlePageRefresh: 'Refresco conjunto del SS-550',
-    singlePageRefreshDesc: 'Al cambiar de página o perfil, solicita un solo refresco al final. Si faltan imágenes, desactívalo para reenviar las 15 teclas por separado.',
+    singlePageRefreshDesc: 'Actualiza en conjunto páginas, perfiles, apagado, reactivación y salvapantallas. Desactívalo si faltan imágenes.',
     switchTaskRan: 'Ejecutada la tarea {n} de 2',
     switchImageHint: 'El tile muestra la próxima tarea. Si no eliges una imagen, usa el diseño general del tile.',
     switchImage: 'Fondo de la tarea {n}',
@@ -67,7 +68,7 @@ const words = {
   },
   en: {
     singlePageRefresh: 'Refresh the SS-550 all at once',
-    singlePageRefreshDesc: 'Request a single refresh after changing pages or profiles. If images are missing, turn this off to resend all 15 keys individually.',
+    singlePageRefreshDesc: 'Refresh pages, profiles, sleep, wake and screensaver frames together. Turn off if images are missing.',
     switchTaskRan: 'Ran task {n} of 2',
     switchImageHint: 'The tile shows the next task. Tasks without an image use the default tile design.',
     switchImage: 'Task {n} background',
@@ -287,6 +288,7 @@ let automaticPageSyncTimer = null;
 let scheduledPage = null;
 let navigationStartedAt = null;
 let forceIndividualRefresh = false;
+let restoreDisplayPending = false;
 let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
@@ -1620,6 +1622,7 @@ async function flushDeviceRuntimeSync() {
   const page = currentPage();
   const payload = {
     physicalActionsEnabled: state.physicalActionsEnabled,
+    singleRefresh: state.singlePageRefresh,
     watchedApplications: autoProfiles.targets(),
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
@@ -1751,6 +1754,11 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'screen-sleep') {
     navigationStartedAt = null;
+    state.deckScreenSaverActive = false;
+    state.screenSaverGeneration += 1;
+    state.screenSaverFramePending = null;
+    clearInterval(state.screenSaverTimer);
+    state.screenSaverTimer = null;
     state.deckScreenSleeping = true;
     if (state.metricImageTimer) clearTimeout(state.metricImageTimer);
     state.metricImageTimer = null;
@@ -1760,6 +1768,7 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'screen-wake') {
     state.deckScreenSleeping = false;
+    restoreDisplayPending = true;
     state.physicalImageCache.clear();
     updateMetricPolling();
     if (state.hidDevice?.native) void sendCurrentPageImages();
@@ -1787,6 +1796,7 @@ function handleNativeDeviceEvent(event) {
   }
   if (event.event === 'screensaver-exit') {
     state.deckScreenSaverActive = false;
+    restoreDisplayPending = true;
     state.screenSaverGeneration += 1;
     state.screenSaverFramePending = null;
     if (state.screenSaverTimer) clearInterval(state.screenSaverTimer);
@@ -3391,18 +3401,19 @@ async function showScreensaverFrame(frameIndex, clearFirst) {
     const context = tile.getContext('2d');
     const column = (physicalKey - 1) % 5; const row = Math.floor((physicalKey - 1) / 5);
     context.drawImage(wide, column * 100, row * 100, 100, 100, 0, 0, 100, 100);
-    const jpeg = await encodeSs550KeyImage(tile);
-    entries.push({ physicalKey, jpegBase64: bytesToBase64(jpeg) });
+    const jpegBase64 = await encodeSs550KeyImage(tile,{base64:true});
+    entries.push({ physicalKey, jpegBase64 });
   }
   image?.removeAttribute('src');
   if (!state.deckScreenSaverActive || generation !== state.screenSaverGeneration) return;
   try {
     const { response, data } = await requestJsonWithTimeout('/api/device/images', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ images: entries, ...(clearFirst ? { clearBeforeSync: true } : {}) })
+      body: JSON.stringify({ images: entries, screensaver:true, singleRefresh:state.singlePageRefresh,
+        clearBeforeSync:clearFirst && !state.singlePageRefresh })
     }, localRequestTimeouts.imageBatch);
     if (!response.ok) throw new Error(data?.error || 'screensaver_send_failed');
-    entries.forEach((entry) => state.physicalImageCache.set(entry.physicalKey, entry.jpegBase64));
+    // Screensaver frames never belong to the page cache.
   } catch { /* On wake, the normal active page is restored by the next HID event. */ }
   } finally {
     state.screenSaverFrameBusy = false;
@@ -3443,7 +3454,7 @@ async function prepareKeyImageBatch(entries) {
 
 function dynamicKeyImageSignature(button) {
   if (providerOf(button)) return [providerOf(button),usageFace(button)];
-  if (isGamePanel(button)) return [button.config.poePanel,button.config.silverPanel,button.config.shortcut];
+  if (isGamePanel(button)) return [button.config.poePanel,button.config.silverPanel,button.config.game,button.config.panel,button.config.shortcut];
   if (button?.actionId === 'star.panel') return [button.config,panelData(button.config || {},starLink,state.lang)];
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -3557,7 +3568,10 @@ async function sendCurrentPageImages(clearBeforeSync = false) {
   const page = currentPage();
   const started = navigationStartedAt;
   navigationStartedAt = null;
-  const resendAll = clearBeforeSync || forceIndividualRefresh;
+  const restoring = restoreDisplayPending;
+  restoreDisplayPending = false;
+  const resendAll = clearBeforeSync || forceIndividualRefresh || restoring;
+  const singleRefresh = (started !== null || restoring) && !clearBeforeSync && !forceIndividualRefresh && state.singlePageRefresh;
   forceIndividualRefresh = false;
   const profileAssets = state.profile.legacy?.assets ?? null;
   const entries = Array.from({ length: 15 }, (_, index) => {
@@ -3570,10 +3584,7 @@ async function sendCurrentPageImages(clearBeforeSync = false) {
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    const result = await sendKeyImageBatch(entries, {
-      clearBeforeSync, changedOnly: !resendAll,
-      singleRefresh: started !== null && !resendAll && state.singlePageRefresh
-    });
+    const result = await sendKeyImageBatch(entries, {clearBeforeSync, changedOnly: !resendAll, singleRefresh});
     sent = result.sent;
     if (page === currentPage() && (sent > 0 || clearBeforeSync)) {
       const elapsed = started === null ? '' : ' · ' + Math.round(performance.now() - started) + ' ms';
@@ -3763,6 +3774,10 @@ function renderEditor() {
       ? (state.lang === 'es' ? 'Sin asignar. Si el juego permite vincular este panel a una tecla, usa «Capturar tecla» para grabarla aquí.' : 'Unbound. If the game supports a key for this panel, record it here with Capture key.')
       : (state.lang === 'es' ? 'Usa el SS-550 con Path of Exile 2 en primer plano. Si cambiaste el atajo en el juego, grábalo aquí.' : 'Use the SS-550 with Path of Exile 2 in the foreground. Record your in-game binding here if it differs.');
     if (isSilverPanel(button)) hint.textContent = hint.textContent.replace('Path of Exile 2','Silver Palace');
+    const space = spacePanel(button);
+    if (space) hint.textContent = space.galaxy
+      ? (state.lang === 'es' ? 'Usa las teclas naranjas dentro del mapa galáctico de No Man’s Sky.' : 'Use the orange keys inside the No Man’s Sky galaxy map.')
+      : hint.textContent.replace('Path of Exile 2', space.name);
     editor.append(hint);
   }
   if (button.actionId === 'star.panel') appendStarEditor(editor,button,state.profile,state.lang,() => {
@@ -5702,6 +5717,14 @@ function openNewProfileDialog() {
   template.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil de 10 páginas para el SS-550' : 'Create a 10-page profile for the SS-550';
   const poeTemplate = document.querySelector('#poe2Template');
   const silver = document.querySelector('#silverTemplate');
+  for (const [game,es,en] of [
+    ['helldivers','Equipo, combate y comunicación','Equipment, combat and communication'],
+    ['nms','Exploración y mapa galáctico','Exploration and galaxy map']
+  ]) {
+    const card = document.querySelector('#' + game + 'Template');
+    card.hidden = false;
+    card.querySelector('small').textContent = state.lang === 'es' ? '15 atajos · ' + es : '15 shortcuts · ' + en;
+  }
   silver.hidden = false;
   silver.querySelector('small').textContent = state.lang === 'es' ? '28 atajos en dos páginas · Paneles y exploración' : '28 shortcuts on two pages · Panels and exploration';
   poeTemplate.hidden = false;
@@ -6029,6 +6052,8 @@ function renameProfile(index) {
   document.querySelector('#starTemplate').hidden = true;
   document.querySelector('#poe2Template').hidden = true;
   document.querySelector('#silverTemplate').hidden = true;
+  document.querySelector('#helldiversTemplate').hidden = true;
+  document.querySelector('#nmsTemplate').hidden = true;
   dialog.querySelector('h2').textContent = t('renameProfile');
   dialog.querySelector('.primary-button').textContent = t('savePageName');
   const input = document.querySelector('#profileInput');
@@ -6354,6 +6379,7 @@ async function init() {
   });
   document.querySelector('#singlePageRefresh').addEventListener('change', (event) => {
     state.singlePageRefresh = event.target.checked;
+    syncDeviceRuntime(true);
     try { localStorage.setItem(SINGLE_PAGE_REFRESH_KEY, String(state.singlePageRefresh)); }
     catch { showToast(t('preferencesSaveError')); }
     if (!state.singlePageRefresh && state.hidDevice?.native && !state.deckScreenSleeping && !state.deckScreenSaverActive) {
@@ -6520,6 +6546,9 @@ async function init() {
   document.querySelector('#starTemplate').addEventListener('click', () => createGameProfile(starProfile(state.lang)));
   document.querySelector('#poe2Template').addEventListener('click', () => createGameProfile(poe2Profile(state.lang)));
   document.querySelector('#silverTemplate').addEventListener('click', () => createGameProfile(silverPalaceProfile(state.lang)));
+  for (const game of ['helldivers','nms']) {
+    document.querySelector('#' + game + 'Template').addEventListener('click', () => createGameProfile(spaceProfile(game,state.lang)));
+  }
   document.querySelector('#profileForm').addEventListener('submit', (event) => {
     event.preventDefault();
     const dialog = document.querySelector('#profileDialog');

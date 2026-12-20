@@ -5,6 +5,13 @@
   border:1px solid color-mix(in srgb,var(--card-accent) 35%,transparent);border-radius:13px;color:var(--card-text);
   background:radial-gradient(ellipse at top left,var(--card-glow),transparent 75%),var(--card-bg);
   transition:transform .18s ease-out,border-color .18s}
+#profileDialog{max-height:90vh;overflow-y:auto}
+#helldiversTemplate:not([hidden]){
+  --card-accent:#ffe24e;--card-text:#fff8cd;--card-muted:#e4d5a4;--card-glow:#51452a;--card-bg:#101319;
+  margin-top:10px}
+#nmsTemplate:not([hidden]){
+  --card-accent:#61f5e8;--card-text:#ebfffc;--card-muted:#b3e5e8;--card-glow:#124c58;--card-bg:#071327;
+  margin-top:10px}
 #silverTemplate:not([hidden]){
   --card-accent:#acf0ff;--card-text:#effbff;--card-muted:#c0d3ec;--card-glow:#25415e;--card-bg:#10142a;
   margin-top:10px}

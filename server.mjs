@@ -429,12 +429,12 @@ function broadcastDeviceEvent(event) {
 function resetDeviceScreenSaverTimer() {
   if (deviceScreenSaverTimer) clearTimeout(deviceScreenSaverTimer);
   deviceScreenSaverTimer = null;
-  if (deviceScreenSaverActive || deviceHostState !== 'connected') return;
+  if (deviceScreenSleeping || deviceScreenSaverActive || deviceHostState !== 'connected') return;
   const saver = deviceProfileSnapshot.buttons.find((button) => button?.actionId === 'system.screensaver');
   const idleSeconds = Number(saver?.config?.idleSeconds);
   if (!Number.isFinite(idleSeconds) || idleSeconds < 5 || idleSeconds > 3600) return;
   deviceScreenSaverTimer = setTimeout(() => {
-    if (deviceScreenSaverActive || deviceHostState !== 'connected') return;
+    if (deviceScreenSleeping || deviceScreenSaverActive || deviceHostState !== 'connected') return;
     deviceScreenSaverActive = true;
     broadcastDeviceEvent({ event: 'screensaver-start', source: 'idle' });
   }, idleSeconds * 1000);
@@ -770,14 +770,19 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     deviceScreenSaverTimer = null;
     deviceScreenSleeping = true;
     try {
-      const reports = Array.from({ length: 15 }, (_, index) => {
+      const sequences = Array.from({ length: 15 }, (_, index) => {
         const slot = ss550ReferenceImageSlot(index + 1);
-        return createSs550WindowsHidImageSequenceCandidate(slot, deviceScreenOffJpeg);
-      }).flat();
-      await deviceOutputQueue.enqueue(() => writeDeviceReports(reports));
+        return {physicalKey:index+1, reports:createSs550WindowsHidImageSequenceCandidate(slot, deviceScreenOffJpeg)};
+      });
+      await deviceOutputQueue.enqueue(async () => {
+        for (const batch of ss550ImageBatches(sequences,512,deviceProfileSnapshot.singleRefresh === true)) {
+          await writeDeviceReports(batch.reports);
+        }
+      });
       await new Promise((resolve) => setTimeout(resolve, 120));
       const brightnessReport = createSs550WindowsHidBrightnessSequenceCandidate(0).slice(-1);
-      await deviceOutputQueue.enqueue(() => writeDeviceReports(brightnessReport));
+      await deviceOutputQueue.enqueue(() => deviceScreenSleeping && writeDeviceReports(brightnessReport));
+      if (!deviceScreenSleeping) return;
     } catch (error) {
       deviceScreenSleeping = false;
       throw error;
@@ -793,6 +798,7 @@ async function runConfiguredAction(actionId, config = {}, depth = 0, executionKe
     return;
   }
   if (actionId === 'system.screensaver') {
+    if (deviceScreenSleeping) throw new Error('device_display_sleeping');
     deviceScreenSaverActive = true;
     if (deviceScreenSaverTimer) clearTimeout(deviceScreenSaverTimer);
     deviceScreenSaverTimer = null;
@@ -1048,6 +1054,7 @@ async function wakeDeviceAfterKeyPress() {
   deviceScreenSleepGuard = null;
   try {
     await deviceOutputQueue.enqueue(() => writeDeviceReports(createSs550WindowsHidBrightnessSequenceCandidate(lastDeviceBrightnessPercent)));
+    resetDeviceScreenSaverTimer();
     broadcastDeviceEvent({ event: 'screen-wake' });
   } catch (error) {
     deviceScreenSleeping = true;
@@ -1577,7 +1584,8 @@ async function updateDeviceProfile(request, response) {
       ? payload.watchedApplications.filter(target => typeof target === 'string' && target.length <= 2048
         && path.win32.isAbsolute(target) && /\.exe$/i.test(target) && !/[\u0000-\u001f\u007f]/.test(target))
       : [];
-    deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons, watchedApplications };
+    deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true,
+      singleRefresh: payload?.singleRefresh === true, buttons, watchedApplications };
     const activeSwitches = new Set(buttons.filter((button) => button?.actionId === 'system.switch').map((button) => button.config.switchId));
     for (const key of switchActionState.keys()) {
       if (!activeSwitches.has(key)) switchActionState.delete(key);
@@ -1665,6 +1673,7 @@ async function sendDeviceImages(request, response) {
     const payload = await readJsonRequest(request, 6 * 1024 * 1024);
     if (!Array.isArray(payload?.images) || payload.images.length < 1 || payload.images.length > 15
       || (payload.singleRefresh !== undefined && typeof payload.singleRefresh !== 'boolean')
+      || (payload.screensaver !== undefined && typeof payload.screensaver !== 'boolean')
       || (payload.clearBeforeSync !== undefined && typeof payload.clearBeforeSync !== 'boolean')) {
       throw new Error('invalid_image_batch');
     }
@@ -1682,12 +1691,13 @@ async function sendDeviceImages(request, response) {
 
     const queuedSequence = deviceOutputQueue.enqueue(async () => {
       if (deviceScreenSleeping) throw new Error('device_display_sleeping');
+      if ((payload.screensaver === true) !== deviceScreenSaverActive) throw new Error('display_mode_changed');
       if (payload.clearBeforeSync) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
         await writeDeviceReports(reports);
       }
       const singleRefresh = payload.singleRefresh === true && sequences.length > 1
-        && !payload.clearBeforeSync && !deviceScreenSaverActive;
+        && !payload.clearBeforeSync;
       for (const batch of ss550ImageBatches(sequences, 512, singleRefresh)) {
         failedKey = batch.keys[0];
         await writeDeviceReports(batch.reports);
@@ -1702,7 +1712,7 @@ async function sendDeviceImages(request, response) {
     const clientErrors = new Set(['invalid_image_batch', 'invalid_physical_key', 'invalid_image_slot', 'invalid_jpeg']);
     const status = error.message === 'request_too_large' ? 413
       : error.message === 'device_not_connected' ? 409
-        : error.message === 'device_display_sleeping' ? 409
+        : ['device_display_sleeping','display_mode_changed'].includes(error.message) ? 409
         : error instanceof SyntaxError || clientErrors.has(error.message) ? 400
           : 502;
     sendJson(response, status, { error: error.message || 'image_send_failed', sent, failedKey });

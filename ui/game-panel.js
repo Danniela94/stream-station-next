@@ -1,7 +1,8 @@
 import { isSilverPanel, silverOutlines } from './silver-palace.js';
 import { isPoePanel } from './poe2-profile.js';
+import { spacePanel, spaceOutlines } from './space-profiles.js';
 
-export const isGamePanel = button => isPoePanel(button) || isSilverPanel(button);
+export const isGamePanel = button => isPoePanel(button) || isSilverPanel(button) || Boolean(spacePanel(button));
 
 export function hasShortcut(button) {
   return typeof button?.config?.shortcut === 'string' && Boolean(button.config.shortcut.trim());
@@ -30,12 +31,15 @@ const outlines = {
 
 export function drawGamePanel(ctx, button, { title, lang, textColor, titleScale, iconScale, background, resized }) {
   const silver = isSilverPanel(button);
+  const space = spacePanel(button);
   const bound = hasShortcut(button);
-  const accent = silver ? '#95e6ff' : bound ? '#eac483' : '#afa79b';
+  const [accent,center,edge,shade] = space?.palette || (silver
+    ? ['#95e6ff','#203c59','#070c1e','#9a9ded']
+    : bound ? ['#eac483','#42301e','#0b0909','#bc8544'] : ['#afa79b','#2b2928','#0b0909','#766f68']);
   if (!background) {
     const glow = ctx.createRadialGradient(150, 77, 12, 150, 77, 220);
-    glow.addColorStop(0, silver ? '#203c59' : bound ? '#42301e' : '#2b2928');
-    glow.addColorStop(1, silver ? '#070c1e' : '#0b0909');
+    glow.addColorStop(0, center);
+    glow.addColorStop(1, edge);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 300, 300);
   }
@@ -49,13 +53,14 @@ export function drawGamePanel(ctx, button, { title, lang, textColor, titleScale,
   ctx.scale(size, size);
   ctx.translate(-24,-24);
   const metal = ctx.createLinearGradient(0, 0, 6, 48);
-  metal.addColorStop(0, silver ? '#f6fbff' : '#fff4ce');
+  metal.addColorStop(0, silver || space ? '#f6fbff' : '#fff4ce');
   metal.addColorStop(0.6, accent);
-  metal.addColorStop(1, silver ? '#9a9ded' : bound ? '#bc8544' : '#766f68');
+  metal.addColorStop(1, shade);
   ctx.lineWidth = 3.6;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.strokeStyle = metal;
-  ctx.stroke(new Path2D(silver ? (silverOutlines[button.config.silverPanel] || outlines[button.config.silverPanel]) : outlines[button.config.poePanel]));
+  const symbol = space?.symbol ?? (silver ? button.config.silverPanel : button.config.poePanel);
+  ctx.stroke(new Path2D(spaceOutlines[symbol] || silverOutlines[symbol] || outlines[symbol]));
   ctx.restore();
   if (!showLabel) return;
 

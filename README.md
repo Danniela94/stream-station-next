@@ -21,7 +21,14 @@ Pulsa **+ → Silver Palace** para crear dos páginas. La tecla 15 alterna entre
 
 ## Cambio de página y perfil
 
-Al navegar, Next prepara la página sin la demora que agrupa las ediciones del diseñador. Prioriza la página más reciente frente a las actualizaciones periódicas y entrega las imágenes modificadas al lector en un lote. Con **Ajustes → Refresco conjunto del SS-550** activado, envía un único comando de refresco al final del cambio de página o perfil. El efecto visual depende del firmware. Si faltan imágenes, desactiva la opción para reenviar las 15 teclas con refrescos individuales. El ajuste se guarda en el equipo. El apagado, la reactivación, la reconexión y las métricas siguen usando refrescos individuales. El aviso de envío indica el tiempo hasta la confirmación del host USB en milisegundos. La pantalla física puede tardar algo más.
+Al navegar, Next prepara la página sin la demora que agrupa las ediciones del diseñador. Prioriza la página más reciente frente a las actualizaciones periódicas y entrega las imágenes modificadas al lector en un lote. Con **Ajustes → Refresco conjunto del SS-550** activado, envía un único comando de refresco al final del cambio de página o perfil. El efecto visual depende del firmware. Si faltan imágenes, desactiva la opción para reenviar las 15 teclas con refrescos individuales. El ajuste se guarda en el equipo. El apagado, la reactivación, cada imagen del salvapantallas y el regreso a la página usan el mismo ajuste. La reconexión y las métricas conservan el refresco individual. El aviso de envío indica el tiempo hasta la confirmación del host USB en milisegundos. La pantalla física puede tardar algo más.
+
+## Helldivers 2 y No Man’s Sky
+
+Pulsa **+** junto a los perfiles y elige el juego. Activa **Acciones desde teclas físicas** y mantén el juego en primer plano. Cada botón envía una pulsación. Si tu configuración difiere, cambia el atajo con **Capturar tecla**.
+
+- **Helldivers 2** incluye equipo, combate y comunicación. La tecla 4 equipa una granada y la tecla 10 usa el lanzamiento rápido. Consulta los [controles de PC](https://keymap.io/controls/helldivers-2/).
+- **No Man’s Sky** agrupa los controles de exploración y nave en turquesa. Usa la tecla 10 para abrir el mapa galáctico desde la nave. La fila naranja se usa dentro de ese mapa. Consulta la [guía de controles contextuales](https://www.frenetiq.design/help/no-mans-sky/).
 
 ## Regreso al cerrar una aplicación vinculada
 
