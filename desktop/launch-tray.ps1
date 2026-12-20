@@ -1,4 +1,4 @@
-#requires -version 5.1
+﻿#requires -version 5.1
 <#
   Windows tray host. The desktop window is a client; the Node server and
   native SS-550 reader remain alive when that window is closed.
@@ -499,6 +499,8 @@ if (-not $ready) {
     $startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
     $startInfo.RedirectStandardOutput = $true
     $startInfo.RedirectStandardError = $true
+    $startInfo.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $startInfo.StandardErrorEncoding = [Text.Encoding]::UTF8
     $startInfo.EnvironmentVariables['STREAM_STATION_PORT'] = [string]$Port
     $startInfo.EnvironmentVariables['STREAM_STATION_SHUTDOWN_TOKEN'] = $shutdownToken
 
@@ -769,17 +771,17 @@ $desktopActionTimer.add_Tick(({
       })
     }
     $resultBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
-    $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $resultBody -TimeoutSec 2
+    $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $resultBody -TimeoutSec 2
   } catch {
     if ($launchId) {
       try {
         $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
         if ($launchStarted) {
           $successBody = [ordered]@{ id = $launchId; ok = $true } | ConvertTo-Json -Compress
-          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $successBody -TimeoutSec 2
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $successBody -TimeoutSec 2
         } else {
           $failureBody = [ordered]@{ id = $launchId; ok = $false; code = 'windows_start_failed'; detail = [string]$_.Exception.Message } | ConvertTo-Json -Compress
-          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json' -Body $failureBody -TimeoutSec 2
+          $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-launch/result" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $failureBody -TimeoutSec 2
         }
       } catch { }
     } elseif (([DateTime]::UtcNow - $lastDesktopLaunchDiagnosticAt).TotalSeconds -ge 30) {
@@ -851,7 +853,7 @@ $statusTimer.add_Tick(({
       if ($foregroundKey -ne $lastPublishedForegroundKey) {
         $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
         $body = [ordered]@{ target = $foregroundTarget; isNextWindow = $foregroundIsNext } | ConvertTo-Json -Compress
-        $null = Invoke-RestMethod -Uri "$serverUrl/api/system/foreground-app/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/system/foreground-app/provider" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 2
         $lastPublishedForegroundKey = $foregroundKey
       }
     } catch {
@@ -901,13 +903,13 @@ $statusTimer.add_Tick(({
       $dialog.Dispose()
       $pickerStage = 'entregar resultado'
       $pickerBody = [ordered]@{ id = [string]$picker.id; target = $selectedTarget } | ConvertTo-Json -Compress
-      $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/result" -Method Post -ContentType 'application/json' -Body $pickerBody -TimeoutSec 4
+      $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/result" -Method Post -ContentType 'application/json; charset=utf-8' -Body $pickerBody -TimeoutSec 4
     }
   } catch {
     if ($pickerId -and $pickerStage -ne 'sondeo') {
       try {
         $releaseBody = [ordered]@{ id = $pickerId } | ConvertTo-Json -Compress
-        $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/release" -Method Post -ContentType 'application/json' -Body $releaseBody -TimeoutSec 4
+        $null = Invoke-RestMethod -Uri "$serverUrl/api/internal/desktop-picker/release" -Method Post -ContentType 'application/json; charset=utf-8' -Body $releaseBody -TimeoutSec 4
       } catch { }
     }
     Write-LauncherLog "Selector de archivos; etapa=$pickerStage; id=$pickerId; error=$($_.Exception.Message)"
@@ -984,7 +986,7 @@ $statusTimer.add_Tick(({
       if ($needsGpu) { $statsPayload.gpu = $gpu }
       if ($needsNetwork) { $statsPayload.down = $down; $statsPayload.up = $up }
       $body = $statsPayload | ConvertTo-Json -Compress
-      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 2
+      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/stats/provider" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 2
     } catch { Write-LauncherLog "No se pudieron publicar las métricas del host: $($_.Exception.Message)" }
     if ((($needsGpu -and $null -eq $gpu) -or ($needsNetwork -and ($null -eq $down -or $null -eq $up))) -and ([DateTime]::Now - $lastStatsDiagnosticAt).TotalSeconds -ge 30) {
       $lastStatsDiagnosticAt = [DateTime]::Now
@@ -999,7 +1001,7 @@ $statusTimer.add_Tick(({
       })
       $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
       $body = [ordered]@{ applications = $applicationEntries } | ConvertTo-Json -Depth 4 -Compress
-      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/applications/provider" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 5
+      $null = Invoke-RestMethod -Uri "$serverUrl/api/system/applications/provider" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 5
       $trayStartupState.ApplicationsPublished = $true
       Write-LauncherLog "Catálogo de aplicaciones de Windows publicado: $($applicationEntries.Count)."
     } catch { Write-LauncherLog "No se pudo publicar el catálogo de aplicaciones: $($_.Exception.Message)" }

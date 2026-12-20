@@ -327,6 +327,10 @@ namespace StreamStationNext.Device {
         }
 
         public static void Run() {
+            // The Node host reads newline-delimited JSON as UTF-8, including localized errors.
+            if (Console.IsOutputRedirected) {
+                Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true });
+            }
             HidCaps caps;
             SafeFileHandle device = FindDevice(out caps);
             OutputReportBytes = caps.OutputReportByteLength;
