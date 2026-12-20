@@ -1,7 +1,7 @@
 {
   "name": "stream-station-next",
   "productName": "Stream Station Next",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Aplicación de escritorio para controlar el Redragon SS-550.",
   "author": "Stream Station Next",
   "private": true,

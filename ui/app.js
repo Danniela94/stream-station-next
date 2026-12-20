@@ -1,6 +1,7 @@
 import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { starProfile } from './star-profile.js';
+import { createAutoProfileSession } from './auto-profile.js';
 import { poe2Profile, isPoePanel, hasShortcut, drawPoePanel } from './poe2-profile.js';
 import { drawPanel, panelData, panelName } from './star-panel.js';
 import { link as starLink, watchStarProfile, appendStarEditor, starError } from './star-link.js';
@@ -33,7 +34,7 @@ const words = {
     device: 'DISPOSITIVO', demo: 'DEMO', identified: 'SS-550 conectado', devicePending: 'Conecta el SS-550 para leer su descriptor y detectar pulsaciones. Las imágenes se actualizan automáticamente al conectar y editar tiles.', connectDevice: 'Conectar SS-550', disconnectDevice: 'Desconectar', deviceConnectionLost: 'Se perdió la conexión con el SS-550. Intentando reconectar en segundo plano.', deviceHostIssue: 'Error del host HID: {message}',
     deviceAccessDenied: 'Windows denegó el acceso HID (CreateFile 5). Comprueba que otra aplicación no esté usando el SS-550 y vuelve a conectar.',
     descriptorSummary: 'Colecciones: {collections} · Entrada {input} · Salida {output} · Funciones {feature}', reportWaiting: 'Esperando informes HID…', reportReceived: 'Informe {number} · ID {report}: {bytes}', physicalKeyPressed: 'Tecla física {key} · pulsada', physicalKeyReleased: 'Tecla física {key} · liberada', keysPressedNow: 'Pulsadas ahora: {keys}', noKeysPressed: 'ninguna', recentHidEvents: 'Últimos eventos (historial)', disconnectError: 'No se pudo cerrar el dispositivo.',
-    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', profileRenamed: 'Perfil renombrado', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación vinculada al frente.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
+    profiles: 'PERFILES', manageProfiles: 'Gestionar perfiles', newProfile: 'Nuevo perfil', duplicateProfile: 'Duplicar', profileCopySuffix: 'copia', profileDuplicated: 'Perfil duplicado', renameProfile: 'Renombrar', profileRenamed: 'Perfil renombrado', deleteProfile: 'Eliminar', useProfile: 'Usar perfil', currentProfile: 'En uso', pagesCount: '{count} páginas', confirmDeleteProfile: '¿Eliminar “{name}”? Esta acción no se puede deshacer.', profileAutoSwitch: 'Cambiar perfil según aplicación', profileAutoSwitchHint: 'Activa este perfil al traer la aplicación al frente. Al cerrarla, vuelve al perfil y la página anteriores.', profileAutoSwitchEnable: 'Activar cambio automático', chooseExecutable: 'Elegir archivo .exe…', removeExecutable: 'Quitar vínculo', profileAutoSwitchInvalid: 'Selecciona el archivo ejecutable .exe de una aplicación.', profileAutoSwitchConflict: 'Ese ejecutable ya está vinculado a otro perfil activo.',
     importStreamDockDirectory: 'Importar carpeta Stream Dock', directoryImportProgress: 'Importando perfil {done} de {total}…', directoryProfilesImported: 'Perfiles de Stream Dock importados: {count}', directoryImportEmpty: 'No encontré carpetas .sdProfile. Selecciona la carpeta profiles de Stream Dock.',
     settings: 'Ajustes', languageSpanish: 'Español', languageEnglish: 'Inglés', savedLocally: 'Se guarda localmente', saved: 'Guardado', saving: 'Guardando…', saveError: 'No se pudo guardar; exporta una copia del perfil.', stateRecovered: 'Se recuperó la copia de respaldo local.', startupHeading: 'Preparando tu espacio', startupProgressLabel: 'Progreso de carga', startupProfileLoading: 'Cargando perfiles y ajustes…', startupActionsLoading: 'Preparando acciones y complementos…', startupUiPreparing: 'Construyendo la interfaz…', startupDeviceConnecting: 'Conectando con el SS-550…', startupStep: 'Paso {step} de 4', startupReady: 'Listo', startupFailed: 'No se pudo iniciar la interfaz.', diagnostics: 'Diagnóstico del dispositivo', inspectorTabs: 'Panel de acciones y propiedades', keyProperties: 'Propiedades', themePalette: 'Paleta de colores', themePaletteDesc: 'Elige un tema o ajusta tus colores.', themeNebula: 'Nebula · Violeta', themeCyber: 'Cyber · Cian', themeSakura: 'Sakura · Rosa', themeMatrix: 'Matrix · Verde', themeCustom: 'Personalizado', themeBackground: 'Fondo', themePanel: 'Panel', themeAccent: 'Acento',
     import: 'Importar perfil JSON', export: 'Exportar perfil actual', deck: 'Redragon SS-550', deckHint: 'Selecciona una tecla para editarla; arrastra tiles para moverlos o suelta una imagen para asignarla.', clearKey: 'Limpiar tecla',
@@ -82,7 +83,7 @@ const words = {
     hardware: 'Hardware', hardwareDesc: 'Numbered images appeared on all 15 keys and each still registered presses. Next page sync was physically confirmed on key 1. Do not let Stream Station original and Next write at the same time.', clearDeviceKeysHeading: 'Clear all 15 physical keys', clearDeviceKeys: 'Clear device', clearDeviceKeysDesc: 'Clear images from all 15 keys without changing the profile. You can apply this page again afterward.', confirmClearDeviceKeys: 'This clears images from all 15 physical keys. The profile stays unchanged; restore it by applying the current page. Continue?', deviceCleared: 'Clear command sent · check the device', deviceCommandFailed: 'Could not send the command to the SS-550.',
     pending: 'Pending', pendingOutput: 'Images visually verified', done: 'Done',
     physicalActions: 'Actions from physical keys', physicalActionsDesc: 'Run Open, Website, Hotkey, Type text or media controls when a key is pressed. The Windows host must remain running; it can stay connected after this window closes.', physicalActionsOn: 'Physical actions enabled', physicalActionsOff: 'Physical actions disabled', metricsRefresh: 'Metrics refresh rate', metricsRefreshDesc: 'Balance quick response with lower system activity.', metricsRefreshFast: 'Fast · 1 s', metricsRefreshBalanced: 'Balanced · 2 s', metricsRefreshEco: 'Save resources · 5 s', preferencesSaveError: 'Could not save the setting on this PC.',
-    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.', profileAutoSwitch: 'Switch profile by application', profileAutoSwitchHint: 'Activate this profile when its linked app comes to the foreground.', profileAutoSwitchEnable: 'Enable automatic switching', chooseExecutable: 'Choose .exe file…', removeExecutable: 'Remove link', profileAutoSwitchInvalid: 'Choose the application’s .exe file.', profileAutoSwitchConflict: 'That executable is already linked to another active profile.',
+    profile: 'PROFILE', profileName: 'Profile name', create: 'Create', all: 'All', emptyKey: 'Empty key', selectKey: 'Choose a key to configure its action.', profileAutoSwitch: 'Switch profile by application', profileAutoSwitchHint: 'Switch to this profile when the app comes to the foreground. Closing it restores the previous profile and page.', profileAutoSwitchEnable: 'Enable automatic switching', chooseExecutable: 'Choose .exe file…', removeExecutable: 'Remove link', profileAutoSwitchInvalid: 'Choose the application’s .exe file.', profileAutoSwitchConflict: 'That executable is already linked to another active profile.',
     selectedKey: 'Key {n}', buttonSize: 'Deck size', buttonWidth: 'Width', buttonHeight: 'Height', buttonSizeHint: 'From 1×1 to 5×3. Sizes outside the deck or covering another key are disabled.', actionTitle: 'Deck text', tileTextColor: 'Text color', tilePartTitleSize: 'Title size', tilePartValueSize: 'Value size', tilePartDetailSize: 'Detail size', tilePartLocationSize: 'City size', tilePartConditionSize: 'Condition size', tilePartIconSize: 'Icon size', tilePartSizeHint: 'Adjust each part independently. 100% keeps its base size.', keyAppearance: 'Custom appearance', removeAction: 'Remove action', actionRemoved: 'Action removed; appearance kept', assignHint: 'Assign an action or customize this key’s text and image.', tileMoved: 'Tile moved', tileMoveInvalid: 'That move does not fit without overlapping other tiles.',
     deleteTile: 'Delete', configuration: 'Configuration', tileContentSettings: 'Content and format', testAction: 'Test', browseTarget: 'Choose file…', browseTargetFailed: 'The file picker could not be opened.', browseFolder: 'Choose folder…', browseFolderFailed: 'The folder picker could not be opened.', folderPathRequired: 'Choose or enter a local folder.', invalidFolderTarget: 'The path does not exist or is not a folder.', actionStarted: 'Action started', actionNotSupported: 'This action cannot run yet.', targetRequired: 'Enter an application or valid address.', invalidUrl: 'The address must start with http:// or https://.', invalidShortcut: 'Use keys such as Ctrl+Shift+S or Alt+F4.', invalidText: 'Text is empty or too long.', invalidMultiAction: 'A multi action needs 1 to 12 valid steps.', multiSteps: 'Sequential steps', multiStepsHint: 'Blocks run in order. Use “＋ Wait” to add a pause between actions.', multiStepAction: 'Step {n}', addStep: 'Add step', removeStep: 'Remove step', unsupportedPlatform: 'This action requires Windows.', actionLaunchFailed: 'Windows could not start the action.', actionLaunchFailedDetail: 'Windows could not start the action: {detail}',
     page: 'Page', pageLimit: 'Limit of 10 pages', profileCreated: 'Profile created', pageAdded: 'Page added', renamePage: 'Rename page', pageName: 'Page name', renamePageHint: 'Press F2 or right-click a tab to rename it. Leave blank to use its number.', pageRenamed: 'Page renamed', savePageName: 'Save name', profileExported: 'Profile exported', tileRemoved: 'Tile removed from page.', undo: 'Undo', tileRestored: 'Tile restored.', undoUnavailable: 'Could not restore: that position changed or now overlaps another tile.',
@@ -118,6 +119,7 @@ const defaultProfile = () => ({
 });
 
 const startupProfiles = { profiles: [defaultProfile()], activeProfileIndex: 0 };
+const autoProfiles = createAutoProfileSession();
 const startupProgressStartedAt = performance.now();
 const defaultTheme = { preset: 'nebula', background: '#090d16', panel: '#151b2b', accent: '#8b5cf6' };
 const themePresets = new Set(['nebula', 'cyber', 'sakura', 'matrix', 'custom']);
@@ -1567,6 +1569,7 @@ async function flushDeviceRuntimeSync() {
   const page = currentPage();
   const payload = {
     physicalActionsEnabled: state.physicalActionsEnabled,
+    watchedApplications: autoProfiles.targets(),
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
       if (isPoePanel(button) && !hasShortcut(button)) return null;
@@ -1653,14 +1656,14 @@ function showNativeHostUnavailable() {
 
 function handleNativeDeviceEvent(event) {
   if (event.event === 'foreground-app') {
-    if (event.isNextWindow === true || typeof event.target !== 'string' || !event.target) return;
-    const target = event.target.replaceAll('/', '\\').toLocaleLowerCase('en-US');
-    const profileIndex = state.profiles.findIndex((profile) => profile?.autoSwitchEnabled === true
-      && typeof profile.autoSwitchApplication === 'string'
-      && profile.autoSwitchApplication.replaceAll('/', '\\').toLocaleLowerCase('en-US') === target);
-    if (profileIndex < 0 || profileIndex === state.activeProfileIndex) return;
-    state.activeProfileIndex = profileIndex;
-    state.profile = state.profiles[profileIndex];
+    const watched = autoProfiles.targets().length;
+    const destination = autoProfiles.update(state.profiles, state.profile, event);
+    if (destination === state.profile) {
+      if (watched !== autoProfiles.targets().length) void syncDeviceRuntime();
+      return;
+    }
+    state.activeProfileIndex = state.profiles.indexOf(destination);
+    state.profile = destination;
     state.selectedKey = 0;
     state.inspectorTab = 'actions';
     void saveProfile();
@@ -1883,6 +1886,7 @@ function isSafePluginManifestPath(file) {
 
 function saveProfile() {
   state.profiles[state.activeProfileIndex] = state.profile;
+  autoProfiles.reconcile(state.profiles, state.profile);
   const revision = ++saveRevision;
   void syncDeviceRuntime();
   const status = document.querySelector('#saveState');
@@ -1903,7 +1907,10 @@ async function flushProfilePersistence() {
   const waiters = persistenceWaiters;
   persistenceWaiters = [];
   const revision = waiters.at(-1).revision;
-  const snapshot = { profiles: structuredClone(state.profiles), activeProfileIndex: state.activeProfileIndex };
+  const snapshot = {
+    profiles: structuredClone(state.profiles),
+    activeProfileIndex: autoProfiles.startupIndex(state.profiles, state.activeProfileIndex)
+  };
   try {
     await persistProfiles(snapshot);
     if (revision === saveRevision) {

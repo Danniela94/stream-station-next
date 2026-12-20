@@ -103,7 +103,7 @@ let deviceReconnectDelayMs = 1000;
 let nextDeviceWriteId = 0;
 let nextDeviceActionId = 0;
 const deviceOutputQueue = createSerialQueue();
-let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [] };
+let deviceProfileSnapshot = { physicalActionsEnabled: false, buttons: [], watchedApplications: [] };
 let desktopPickerRequest = null;
 const desktopLaunchRequests = new Map();
 const desktopLaunchQueue = [];
@@ -1569,7 +1569,11 @@ async function updateDeviceProfile(request, response) {
       }
       return { actionId, config };
     });
-    deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons };
+    const watchedApplications = Array.isArray(payload.watchedApplications)
+      ? payload.watchedApplications.filter(target => typeof target === 'string' && target.length <= 2048
+        && path.win32.isAbsolute(target) && /\.exe$/i.test(target) && !/[\u0000-\u001f\u007f]/.test(target))
+      : [];
+    deviceProfileSnapshot = { physicalActionsEnabled: payload?.physicalActionsEnabled === true, buttons, watchedApplications };
     const activeSwitches = new Set(buttons.filter((button) => button?.actionId === 'system.switch').map((button) => button.config.switchId));
     for (const key of switchActionState.keys()) {
       if (!activeSwitches.has(key)) switchActionState.delete(key);
@@ -1998,7 +2002,7 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     try {
-      const payload = await readJsonRequest(request, 4096);
+      const payload = await readJsonRequest(request);
       let target = typeof payload.target === 'string' ? payload.target.trim() : '';
       if (target.length > 2048 || /[\u0000-\u001f\u007f]/.test(target)
         || (target && (!path.win32.isAbsolute(target) || !/\.exe$/i.test(target)))) {
@@ -2007,12 +2011,15 @@ const server = http.createServer(async (request, response) => {
       }
       target = target ? path.win32.normalize(target) : '';
       const isNextWindow = payload.isNextWindow === true;
-      const nextInfo = { target, isNextWindow };
-      const changed = !foregroundAppInfo
+      const closed = new Set(Array.isArray(payload.closedApplications) ? payload.closedApplications : []);
+      const closedApplications = deviceProfileSnapshot.watchedApplications.filter(app => closed.has(app));
+      const nextInfo = { target, isNextWindow, closedApplications };
+      const focusChanged = !foregroundAppInfo
         || foregroundAppInfo.target.toLocaleLowerCase('en-US') !== target.toLocaleLowerCase('en-US')
         || foregroundAppInfo.isNextWindow !== isNextWindow;
+      const changed = focusChanged || JSON.stringify(foregroundAppInfo.closedApplications) !== JSON.stringify(closedApplications);
       foregroundAppInfo = nextInfo;
-      if (changed) broadcastDeviceEvent({ event: 'foreground-app', ...nextInfo });
+      if (changed) broadcastDeviceEvent({ event: 'foreground-app', ...nextInfo, focusChanged });
       sendJson(response, 200, { ok: true, changed });
     } catch (error) {
       sendJson(response, 400, { error: error.message || 'invalid_foreground_payload' });
@@ -2080,7 +2087,12 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   if (request.method === 'GET' && pathname === '/api/device/status') {
-    sendJson(response, 200, getDeviceStatus());
+    const status = getDeviceStatus();
+    const token = process.env.STREAM_STATION_SHUTDOWN_TOKEN;
+    if (token && request.headers['x-stream-station-shutdown'] === token) {
+      status.watchedApplications = deviceProfileSnapshot.watchedApplications;
+    }
+    sendJson(response, 200, status);
     return;
   }
   if (request.method === 'GET' && pathname === '/api/device/events') {

@@ -1,5 +1,9 @@
 # Stream Station Next
 
+## Regreso al cerrar una aplicación vinculada
+
+En **Gestionar perfiles**, vincula un ejecutable al perfil y activa **Cambiar perfil según aplicación**. Next conserva la página que estabas usando antes del cambio. Al cerrar la última instancia del ejecutable vinculado, regresa a esa página. Minimizar o usar Alt+Tab mantiene el perfil del programa abierto. Si activaste varias aplicaciones vinculadas, vuelve a la anterior que siga abierta. Elegir otro perfil manualmente cancela el regreso pendiente.
+
 ## Path of Exile 2 en el SS-550
 
 En la barra de perfiles, pulsa **+** y selecciona **Path of Exile 2**. Se crea una página editable con 12 paneles y tres teclas libres. Activa **Acciones desde teclas físicas** en Ajustes y mantén el juego en primer plano. Cada pulsación envía el atajo configurado a la ventana activa.

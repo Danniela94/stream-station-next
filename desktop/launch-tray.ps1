@@ -104,6 +104,30 @@ namespace StreamStationNext {
       return new[] { target, isNextWindow ? "true" : "false" };
     }
 
+    public static bool HasExited(string target) {
+      // A background window still owns its profile. Wait for the last instance
+      // of this exact executable, not just a foreground change or a PID change.
+      var name = System.IO.Path.GetFileNameWithoutExtension(target);
+      if (String.IsNullOrWhiteSpace(name)) return false;
+      var candidates = Process.GetProcessesByName(name);
+      try {
+        foreach (var process in candidates) {
+          try {
+            if (process.HasExited) continue;
+            var module = process.MainModule;
+            if (module == null || String.Equals(module.FileName, target, StringComparison.OrdinalIgnoreCase)) return false;
+          } catch (System.ComponentModel.Win32Exception) {
+            return false; // Access denied is not evidence of an exit.
+          } catch (InvalidOperationException) {
+            if (!process.HasExited) return false;
+          }
+        }
+        return true;
+      } finally {
+        foreach (var process in candidates) process.Dispose();
+      }
+    }
+
     public static bool ActivateProcessWindow(int processId) {
       if (processId <= 0) return false;
       var target = IntPtr.Zero;
@@ -689,7 +713,6 @@ $lastStatsUpdate = [DateTime]::MinValue
 $lastStatsDiagnosticAt = [DateTime]::MinValue
 $lastStatsDemandDiagnosticAt = [DateTime]::MinValue
 $lastPublishedForegroundKey = $null
-$lastForegroundPublishAttempt = [DateTime]::MinValue
 $lastForegroundDiagnosticAt = [DateTime]::MinValue
 $lastNetworkTotals = $null
 $lastNetworkSampleAt = [DateTime]::UtcNow
@@ -811,8 +834,12 @@ $statusTimer.add_Tick(({
   } elseif ($ownsServer -and [DateTime]::UtcNow -ge $backgroundRendererGraceUntil) {
     Start-BackgroundRenderer
   }
+  $watchedApplications = @()
   try {
-    $status = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -TimeoutSec 1
+    $statusHeaders = @{}
+    if ($ownsServer) { $statusHeaders['x-stream-station-shutdown'] = $shutdownToken }
+    $status = Invoke-RestMethod -Uri "$serverUrl/api/device/status" -Headers $statusHeaders -TimeoutSec 1
+    $watchedApplications = @($status.watchedApplications)
     switch ([string]$status.state) {
       'connected' {
         $statusItem.Text = 'SS-550: conectado'
@@ -843,16 +870,20 @@ $statusTimer.add_Tick(({
     $tray.Text = 'Stream Station Next · host sin respuesta'
     $tray.Icon = [System.Drawing.SystemIcons]::Warning
   }
-  if ($ownsServer -and ([DateTime]::UtcNow - $lastForegroundPublishAttempt).TotalSeconds -ge 2) {
-    $lastForegroundPublishAttempt = [DateTime]::UtcNow
+  if ($ownsServer) {
     try {
       $foregroundInfo = [StreamStationNext.WindowController]::GetForegroundApplicationInfo()
       $foregroundTarget = [string]$foregroundInfo[0]
       $foregroundIsNext = [string]$foregroundInfo[1] -eq 'true'
-      $foregroundKey = $foregroundTarget.ToLowerInvariant() + '|' + [string]$foregroundIsNext
+      $closedApplications = @(foreach ($target in $watchedApplications) {
+        if ($target -and $target -ine $foregroundTarget -and [StreamStationNext.WindowController]::HasExited($target)) {
+          [string]$target
+        }
+      })
+      $foregroundKey = $foregroundTarget.ToLowerInvariant() + '|' + [string]$foregroundIsNext + '|' + ($closedApplications -join '|')
       if ($foregroundKey -ne $lastPublishedForegroundKey) {
         $headers = @{ 'x-stream-station-shutdown' = $shutdownToken }
-        $body = [ordered]@{ target = $foregroundTarget; isNextWindow = $foregroundIsNext } | ConvertTo-Json -Compress
+        $body = [ordered]@{ target = $foregroundTarget; isNextWindow = $foregroundIsNext; closedApplications = $closedApplications } | ConvertTo-Json -Compress
         $null = Invoke-RestMethod -Uri "$serverUrl/api/system/foreground-app/provider" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 2
         $lastPublishedForegroundKey = $foregroundKey
       }
