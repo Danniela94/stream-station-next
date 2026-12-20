@@ -21,7 +21,7 @@ Pulsa **+ → Silver Palace** para crear dos páginas. La tecla 15 alterna entre
 
 ## Cambio de página y perfil
 
-Al navegar, Next prepara la página sin la demora que agrupa las ediciones del diseñador. Prioriza la página más reciente frente a las actualizaciones periódicas y entrega las imágenes modificadas al lector en un lote. Conserva el comando de refresco de cada tecla. El aviso de envío indica el tiempo hasta la confirmación del host USB en milisegundos. La pantalla física puede tardar algo más.
+Al navegar, Next prepara la página sin la demora que agrupa las ediciones del diseñador. Prioriza la página más reciente frente a las actualizaciones periódicas y entrega las imágenes modificadas al lector en un lote. Con **Ajustes → Refresco conjunto del SS-550** activado, envía un único comando de refresco al final del cambio de página o perfil. El efecto visual depende del firmware. Si faltan imágenes, desactiva la opción para reenviar las 15 teclas con refrescos individuales. El ajuste se guarda en el equipo. El apagado, la reactivación, la reconexión y las métricas siguen usando refrescos individuales. El aviso de envío indica el tiempo hasta la confirmación del host USB en milisegundos. La pantalla física puede tardar algo más.
 
 ## Regreso al cerrar una aplicación vinculada
 

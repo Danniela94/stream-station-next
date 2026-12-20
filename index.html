@@ -104,6 +104,10 @@
           </div>
         </div>
         <label class="setting-row"><span><b data-i18n="metricsRefresh">Frecuencia de métricas</b><small data-i18n="metricsRefreshDesc">Ajusta el equilibrio entre respuesta rápida y menor actividad del sistema.</small></span><select id="metricsRefreshInterval" class="text-input" data-i18n-aria-label="metricsRefresh"><option value="1000" data-i18n="metricsRefreshFast">Rápida · 1 s</option><option value="2000" data-i18n="metricsRefreshBalanced">Equilibrada · 2 s</option><option value="5000" data-i18n="metricsRefreshEco">Ahorro · 5 s</option></select></label>
+        <label class="setting-row">
+          <span><b data-i18n="singlePageRefresh">Refresco conjunto del SS-550</b><small data-i18n="singlePageRefreshDesc">Al cambiar de página o perfil, solicita un solo refresco al final. Si faltan imágenes, desactívalo para reenviar las 15 teclas por separado.</small></span>
+          <input class="setting-toggle" id="singlePageRefresh" type="checkbox">
+        </label>
         <label class="setting-row"><span><b data-i18n="physicalActions">Acciones desde teclas físicas</b><small data-i18n="physicalActionsDesc">Ejecuta acciones compatibles cuando pulses teclas en el SS-550.</small></span><input class="setting-toggle" id="physicalActionsEnabled" type="checkbox"></label>
         <div class="setting-row"><span><b data-i18n="hardware">Hardware</b><small data-i18n="hardwareDesc">La salida visual y el cambio automático de página se verificaron en el SS-550.</small></span><span class="pending-pill" data-i18n="pendingOutput">Salida visual comprobada</span></div>
         <div class="setting-row"><span><b data-i18n="clearDeviceKeysHeading">Vaciar las 15 teclas físicas</b><small data-i18n="clearDeviceKeysDesc">Borra las imágenes del dispositivo sin modificar el perfil. Después puedes volver a aplicar las imágenes de la página.</small></span><button id="clearDeviceKeysButton" class="quiet-button danger-button" type="button" data-i18n="clearDeviceKeys" disabled>Vaciar dispositivo</button></div>

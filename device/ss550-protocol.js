@@ -106,19 +106,22 @@ export function createSs550WindowsHidImageSequenceCandidate(imageSlot, jpegBytes
   ];
 }
 
-// Keep complete BAT/data/STP sequences together. One native round trip per
-// ordinary page, with a bound for unusually large imported JPEGs.
-export function* ss550ImageBatches(sequences, maxReports = 512) {
+// Each input sequence comes from createSs550WindowsHidImageSequenceCandidate.
+// For a page flip keep every BAT + JPEG, but only the last STP. Splitting the
+// native write to bound its size must not introduce an intermediate refresh.
+export function* ss550ImageBatches(sequences, maxReports = 512, singleRefresh = false) {
   let reports = [];
   let keys = [];
-  for (const sequence of sequences) {
-    if (keys.length && reports.length + sequence.reports.length > maxReports) {
+  for (const [index, sequence] of sequences.entries()) {
+    const part = singleRefresh && index < sequences.length - 1
+      ? sequence.reports.slice(0, -1) : sequence.reports;
+    if (keys.length && reports.length + part.length > maxReports) {
       yield { keys, reports };
       reports = [];
       keys = [];
     }
     keys.push(sequence.physicalKey);
-    reports.push(...sequence.reports);
+    reports.push(...part);
   }
   if (keys.length) yield { keys, reports };
 }

@@ -17,6 +17,7 @@ const STORAGE_KEY = 'stream-station-next.profile.v1';
 const localStorageProfileLimit = 1_500_000;
 const PREF_KEY = 'stream-station-next.preferences.v1';
 const METRICS_REFRESH_KEY = 'stream-station-next.metrics-refresh.v1';
+const SINGLE_PAGE_REFRESH_KEY = 'stream-station-next.single-page-refresh.v1';
 const FAVORITES_KEY = 'stream-station-next.favorite-actions.v1';
 const DB_NAME = 'stream-station-next';
 const DB_VERSION = 1;
@@ -25,6 +26,8 @@ const localRequestTimeouts = { metrics: 3000, status: 4000, profile: 5000, state
 
 const words = {
   es: {
+    singlePageRefresh: 'Refresco conjunto del SS-550',
+    singlePageRefreshDesc: 'Al cambiar de página o perfil, solicita un solo refresco al final. Si faltan imágenes, desactívalo para reenviar las 15 teclas por separado.',
     switchTaskRan: 'Ejecutada la tarea {n} de 2',
     switchImageHint: 'El tile muestra la próxima tarea. Si no eliges una imagen, usa el diseño general del tile.',
     switchImage: 'Fondo de la tarea {n}',
@@ -63,6 +66,8 @@ const words = {
     closeDialog: 'Cerrar', folderBackLabel: 'Volver', folderDepthLimit: 'Se alcanzó el máximo de subpáginas anidadas.', folderDestinationHint: 'Elige otra página; la página actual no puede ser su propio destino.', folderAddPageHint: 'Añade otra página para configurar la subpágina.', folderChooseDifferentPage: 'Una subpágina debe abrir una página distinta a la actual.', languageButtonLabel: 'Cambiar idioma', settingsButtonLabel: 'Abrir ajustes', keyGridLabel: 'Teclas del dispositivo', pageNavLabel: 'Páginas del perfil', keyEditorLabel: 'Editar la tecla seleccionada', languagePreferenceSaveError: 'El idioma cambió, pero no se pudo guardar la preferencia en este navegador.'
   },
   en: {
+    singlePageRefresh: 'Refresh the SS-550 all at once',
+    singlePageRefreshDesc: 'Request a single refresh after changing pages or profiles. If images are missing, turn this off to resend all 15 keys individually.',
     switchTaskRan: 'Ran task {n} of 2',
     switchImageHint: 'The tile shows the next task. Tasks without an image use the default tile design.',
     switchImage: 'Task {n} background',
@@ -140,6 +145,11 @@ function normalizeTheme(value) {
 function readThemePreference() {
   try { return normalizeTheme(JSON.parse(localStorage.getItem(PREF_KEY) || 'null')?.theme); }
   catch { return { ...defaultTheme }; }
+}
+
+function readSinglePageRefresh() {
+  try { return localStorage.getItem(SINGLE_PAGE_REFRESH_KEY) !== 'false'; }
+  catch { return true; }
 }
 
 function readMetricsRefreshInterval() {
@@ -220,6 +230,7 @@ const state = {
   theme: readThemePreference(),
   physicalActionsEnabled: readPhysicalActionsPreference(),
   metricsRefreshIntervalMs: readMetricsRefreshInterval(),
+  singlePageRefresh: readSinglePageRefresh(),
   profiles: startupProfiles.profiles,
   activeProfileIndex: startupProfiles.activeProfileIndex,
   profile: startupProfiles.profiles[startupProfiles.activeProfileIndex],
@@ -275,6 +286,7 @@ let browserProfileBackupQueue = Promise.resolve();
 let automaticPageSyncTimer = null;
 let scheduledPage = null;
 let navigationStartedAt = null;
+let forceIndividualRefresh = false;
 let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
@@ -1738,6 +1750,7 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'screen-sleep') {
+    navigationStartedAt = null;
     state.deckScreenSleeping = true;
     if (state.metricImageTimer) clearTimeout(state.metricImageTimer);
     state.metricImageTimer = null;
@@ -1753,6 +1766,7 @@ function handleNativeDeviceEvent(event) {
     return;
   }
   if (event.event === 'screensaver-start') {
+    navigationStartedAt = null;
     state.deckScreenSaverActive = true;
     state.screenSaverGeneration += 1;
     state.screenSaverFramePending = null;
@@ -2007,6 +2021,7 @@ function flushPendingPageImages() {
 }
 
 function scheduleDeviceConnectSync() {
+  navigationStartedAt = null;
   deviceConnectSyncPending = true;
   scheduleAutomaticPageImages();
 }
@@ -2247,6 +2262,7 @@ function localizePage() {
   document.querySelector('#languageButton').textContent = state.lang.toUpperCase();
   document.querySelector('#physicalActionsEnabled').checked = state.physicalActionsEnabled;
   document.querySelector('#metricsRefreshInterval').value = String(state.metricsRefreshIntervalMs);
+  document.querySelector('#singlePageRefresh').checked = state.singlePageRefresh;
   document.querySelector('#themeSelect').value = state.theme.preset;
   document.querySelector('#themeBackground').value = state.theme.background;
   document.querySelector('#themePanel').value = state.theme.panel;
@@ -3496,7 +3512,7 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
   return { images, signature };
 }
 
-async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly = false } = {}) {
+async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly = false, singleRefresh = false } = {}) {
   const images = await prepareKeyImageBatch(entries);
   if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native ||
       (!clearBeforeSync && entries[0]?.cachePage !== currentPage())) {
@@ -3512,7 +3528,11 @@ async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly
   const { response, data: result } = await requestJsonWithTimeout('/api/device/images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ images: changedImages, ...(clearBeforeSync ? { clearBeforeSync: true } : {}) })
+    body: JSON.stringify({
+      images: changedImages,
+      ...(clearBeforeSync ? { clearBeforeSync: true } : {}),
+      ...(singleRefresh && changedImages.length > 1 ? { singleRefresh: true } : {})
+    })
   }, localRequestTimeouts.imageBatch);
   if (!response.ok) {
     if (!clearBeforeSync && Number.isInteger(result?.sent) && result.sent > 0) {
@@ -3537,6 +3557,8 @@ async function sendCurrentPageImages(clearBeforeSync = false) {
   const page = currentPage();
   const started = navigationStartedAt;
   navigationStartedAt = null;
+  const resendAll = clearBeforeSync || forceIndividualRefresh;
+  forceIndividualRefresh = false;
   const profileAssets = state.profile.legacy?.assets ?? null;
   const entries = Array.from({ length: 15 }, (_, index) => {
     const resolved = buttonAnchorAt(page, index);
@@ -3548,7 +3570,10 @@ async function sendCurrentPageImages(clearBeforeSync = false) {
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    const result = await sendKeyImageBatch(entries, { clearBeforeSync, changedOnly: !clearBeforeSync });
+    const result = await sendKeyImageBatch(entries, {
+      clearBeforeSync, changedOnly: !resendAll,
+      singleRefresh: started !== null && !resendAll && state.singlePageRefresh
+    });
     sent = result.sent;
     if (page === currentPage() && (sent > 0 || clearBeforeSync)) {
       const elapsed = started === null ? '' : ' · ' + Math.round(performance.now() - started) + ' ms';
@@ -6326,6 +6351,17 @@ async function init() {
     void saveProfile();
     renderAll();
     if (!preferenceSaved) showToast(t('languagePreferenceSaveError'));
+  });
+  document.querySelector('#singlePageRefresh').addEventListener('change', (event) => {
+    state.singlePageRefresh = event.target.checked;
+    try { localStorage.setItem(SINGLE_PAGE_REFRESH_KEY, String(state.singlePageRefresh)); }
+    catch { showToast(t('preferencesSaveError')); }
+    if (!state.singlePageRefresh && state.hidDevice?.native && !state.deckScreenSleeping && !state.deckScreenSaverActive) {
+      // The device cannot report missing images. Bypass cached sends even if
+      // the user switches mode while the previous transfer is still in flight.
+      forceIndividualRefresh = true;
+      scheduleAutomaticPageImages(false);
+    }
   });
   document.querySelector('#metricsRefreshInterval').addEventListener('change', (event) => {
     const value = Number(event.target.value);

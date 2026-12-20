@@ -82,7 +82,7 @@ export async function readCodex(executable = codexPath, launch = spawn) {
         send({id:2,method:'account/rateLimits/read'});
       } else finish(msg.result);
     });
-    send({id:1,method:'initialize',params:{clientInfo:{name:'stream_station_next',version:'1.3.0'}}});
+    send({id:1,method:'initialize',params:{clientInfo:{name:'stream_station_next',version:'1.3.1'}}});
   });
 }
 

@@ -19,6 +19,26 @@ test('15 JPEGs share one host write with all BAT / data / STP reports intact and
   for (const batch of split) assert.equal(batch.reports.length,8*batch.keys.length);
 });
 
+test('single refresh preserves all image data and slot order but sends only one final STP', () => {
+  const sequences = Array.from({length:15},(_,i) => ({
+    physicalKey:i+1, reports:createSs550WindowsHidImageSequenceCandidate(15-i,new Uint8Array(3000+i).fill(i+1))
+  }));
+  const expected = sequences.flatMap(s => s.reports.slice(0,-1));
+  const stp = sequences.at(-1).reports.at(-1);
+  assert.equal(Buffer.from(stp.subarray(6,9)).toString(),'STP');
+  const batches = Array.from(ss550ImageBatches(sequences,512,true));
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].reports.length,106);
+  assert.deepEqual(batches[0].reports,[...expected,stp]);
+  // Bounding native writes must not flush the first chunk mid-page.
+  const split = Array.from(ss550ImageBatches(sequences,14,true));
+  assert.ok(split.length>1);
+  assert.deepEqual(split.flatMap(b=>b.reports),[...expected,stp]);
+  assert.deepEqual(split.flatMap(b=>b.keys),batches[0].keys);
+  assert.deepEqual([...ss550ImageBatches([sequences[0]],512,true)][0].reports,sequences[0].reports);
+  assert.deepEqual([...ss550ImageBatches([],512,true)],[]);
+});
+
 test('Silver Palace has editable, independent controls with two-way navigation', () => {
   const profile = silverPalaceProfile();
   const keys = profile.pages.flatMap(p=>p.buttons.filter(isSilverPanel));

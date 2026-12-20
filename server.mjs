@@ -1664,6 +1664,7 @@ async function sendDeviceImages(request, response) {
   try {
     const payload = await readJsonRequest(request, 6 * 1024 * 1024);
     if (!Array.isArray(payload?.images) || payload.images.length < 1 || payload.images.length > 15
+      || (payload.singleRefresh !== undefined && typeof payload.singleRefresh !== 'boolean')
       || (payload.clearBeforeSync !== undefined && typeof payload.clearBeforeSync !== 'boolean')) {
       throw new Error('invalid_image_batch');
     }
@@ -1685,11 +1686,15 @@ async function sendDeviceImages(request, response) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
         await writeDeviceReports(reports);
       }
-      for (const batch of ss550ImageBatches(sequences)) {
+      const singleRefresh = payload.singleRefresh === true && sequences.length > 1
+        && !payload.clearBeforeSync && !deviceScreenSaverActive;
+      for (const batch of ss550ImageBatches(sequences, 512, singleRefresh)) {
         failedKey = batch.keys[0];
         await writeDeviceReports(batch.reports);
-        sent += batch.keys.length;
+        // Until the final STP there is no committed prefix to cache on failure.
+        if (!singleRefresh) sent += batch.keys.length;
       }
+      if (singleRefresh) sent = sequences.length;
     });
     await queuedSequence;
     sendJson(response, 200, { ok: true, sent, total: sequences.length, physicalKeys: sequences.map(({ physicalKey }) => physicalKey) });
