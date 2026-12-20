@@ -1,4 +1,4 @@
 {
   "version": 1,
-  "manifests": ["core.json", "star-citizen.json"]
+  "manifests": ["core.json", "usage.json", "star-citizen.json"]
 }

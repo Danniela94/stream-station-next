@@ -2,7 +2,10 @@ import { encodeSs550KeyImage } from '../device/ss550-image.js';
 import { requestJsonWithTimeout } from './local-api.js';
 import { starProfile } from './star-profile.js';
 import { createAutoProfileSession } from './auto-profile.js';
-import { poe2Profile, isPoePanel, hasShortcut, drawPoePanel } from './poe2-profile.js';
+import { poe2Profile } from './poe2-profile.js';
+import { silverPalaceProfile, isSilverPanel } from './silver-palace.js';
+import { isGamePanel, hasShortcut, drawGamePanel } from './game-panel.js';
+import { providerOf, usageModel, drawUsage, createUsageClient, appendUsageEditor } from './usage.js';
 import { drawPanel, panelData, panelName } from './star-panel.js';
 import { link as starLink, watchStarProfile, appendStarEditor, starError } from './star-link.js';
 import { normalizeTileBackground, tileBackgroundCss } from './tile-background.js';
@@ -270,6 +273,8 @@ let persistenceBusy = false;
 let persistenceWaiters = [];
 let browserProfileBackupQueue = Promise.resolve();
 let automaticPageSyncTimer = null;
+let scheduledPage = null;
+let navigationStartedAt = null;
 let deviceConnectSyncPending = false;
 let deviceRuntimeSyncTimer = null;
 let deviceRuntimeSyncBusy = false;
@@ -411,6 +416,7 @@ function buttonDeckText(button) {
   if (!button) return '';
   if (button.titleCleared === true) return '';
   if (typeof button.title === 'string' && button.title.trim()) return button.title;
+  if (providerOf(button)) return providerOf(button) === 'codex' ? 'Codex' : 'Claude';
   if (button.actionId === 'star.panel') return panelName(button.config || {},state.lang);
   if (button.actionId === 'profile.gotoProfile') {
     const { profile, pageIndex } = profileDestination(button.config);
@@ -1285,6 +1291,37 @@ async function refreshSystemMetrics() {
   finally { state.metricsFetchBusy = false; }
 }
 
+const usageClient = createUsageClient({
+  active: () => !state.deckScreenSleeping && !state.deckScreenSaverActive,
+  getButtons: () => currentPage()?.buttons || [],
+  async request(input) {
+    const {response,data} = await requestJsonWithTimeout('/api/usage',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)
+    },23000);
+    if (!response.ok) throw new Error('usage_unavailable');
+    return data;
+  },
+  changed(provider) {
+    const buttons = currentPage()?.buttons || [];
+    let changed = false;
+    document.querySelectorAll('#keyGrid .deck-key[data-key-index]').forEach(tile => {
+      const button = buttons[Number(tile.dataset.keyIndex)];
+      if (providerOf(button) !== provider) return;
+      const signature = JSON.stringify(dynamicKeyImageSignature(button));
+      if (tile.dataset.usageSignature === signature) return;
+      tile.dataset.usageSignature = signature;
+      refreshTileFacePreview(tile,button);
+      changed = true;
+    });
+    document.querySelector('[data-usage-provider="' + provider + '"]')?.updateUsage?.();
+    if (changed && state.hidDevice?.native) scheduleMetricImages();
+  }
+});
+
+function usageFace(button) {
+  return usageModel(button.config,usageClient.get(providerOf(button)),state.lang);
+}
+
 function scheduleMetricImages() {
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (state.metricImageTimer) return;
@@ -1298,14 +1335,14 @@ function scheduleMetricImages() {
 async function sendMetricKeyImages() {
   const page = currentPage();
   if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native) return;
-  if (state.deviceOutputBusy || state.metricImagesBusy) {
+  if (state.deviceOutputBusy || state.metricImagesBusy || automaticPageSyncTimer || state.pageImagesPending) {
     state.metricImagesPending = true;
     return;
   }
   const physical = [];
   for (let anchor = 0; anchor < 15; anchor += 1) {
     const button = page?.buttons?.[anchor];
-    if (!['system.metric', 'system.clock', 'system.weather', 'star.panel'].includes(button?.actionId)) continue;
+    if (!providerOf(button) && !['system.metric', 'system.clock', 'system.weather', 'star.panel'].includes(button?.actionId)) continue;
     for (const key of physicalKeysForButton(page, anchor)) physical.push({ key, anchor, button: { ...button } });
   }
   if (!physical.length) return;
@@ -1322,11 +1359,13 @@ async function sendMetricKeyImages() {
   } catch { /* A normal page sync or reconnect will refresh the physical faces. */ }
   finally {
     state.metricImagesBusy = false;
+    flushPendingPageImages();
     flushPendingMetricImages();
   }
 }
 
 function updateMetricPolling() {
+  usageClient.restart();
   clearInterval(state.metricPollTimer);
   clearTimeout(state.clockPollTimer);
   clearInterval(state.weatherPollTimer);
@@ -1436,7 +1475,7 @@ function refreshTileLayoutChoicePreviews(button) {
 }
 
 function refreshTileFacePreview(tile, button) {
-  if (!tile?.isConnected || (!isPoePanel(button) && !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator','star.panel'].includes(button?.actionId))) return;
+  if (!tile?.isConnected || (!providerOf(button) && !isGamePanel(button) && !['system.metric', 'system.clock', 'system.weather', 'profile.pageIndicator','star.panel'].includes(button?.actionId))) return;
   const display = tile.querySelector('.key-display');
   if (!display) return;
   const revision = String((Number(tile.dataset.facePreviewRevision) || 0) + 1);
@@ -1555,10 +1594,10 @@ function applySwitchResult(result) {
   }
 }
 
-function syncDeviceRuntime() {
+function syncDeviceRuntime(immediate = false) {
   deviceRuntimeSyncPending = true;
   clearTimeout(deviceRuntimeSyncTimer);
-  deviceRuntimeSyncTimer = setTimeout(() => { void flushDeviceRuntimeSync(); }, deviceRuntimeSyncDelayMs);
+  deviceRuntimeSyncTimer = setTimeout(() => { void flushDeviceRuntimeSync(); }, immediate ? 0 : deviceRuntimeSyncDelayMs);
 }
 
 async function flushDeviceRuntimeSync() {
@@ -1572,7 +1611,7 @@ async function flushDeviceRuntimeSync() {
     watchedApplications: autoProfiles.targets(),
     buttons: Array.from({ length: 15 }, (_, cell) => {
       const button = buttonAnchorAt(page, cell)?.button;
-      if (isPoePanel(button) && !hasShortcut(button)) return null;
+      if (providerOf(button) || (isGamePanel(button) && !hasShortcut(button))) return null;
       return button?.actionId && !['system.metric', 'system.clock'].includes(button.actionId) ? { actionId: button.actionId, config: actionConfig(button) } : null;
     })
   };
@@ -1710,7 +1749,7 @@ function handleNativeDeviceEvent(event) {
     state.deckScreenSleeping = false;
     state.physicalImageCache.clear();
     updateMetricPolling();
-    if (state.hidDevice?.native) void sendCurrentPageImages(false, true);
+    if (state.hidDevice?.native) void sendCurrentPageImages();
     return;
   }
   if (event.event === 'screensaver-start') {
@@ -1740,7 +1779,7 @@ function handleNativeDeviceEvent(event) {
     state.screenSaverTimer = null;
     state.physicalImageCache.clear();
     updateMetricPolling();
-    if (state.hidDevice?.native) void sendCurrentPageImages(false, true);
+    if (state.hidDevice?.native) void sendCurrentPageImages();
     return;
   }
   if (event.event === 'screen-wake-error') {
@@ -1754,7 +1793,10 @@ function handleNativeDeviceEvent(event) {
     if (decoded.pressed) state.physicalKeysDown.add(key);
     else state.physicalKeysDown.delete(key);
     if (decoded.pressed && event.wakeOnly !== true) {
-      navigateFromTile(buttonAnchorAt(currentPage(), key - 1)?.button, key);
+      const button = buttonAnchorAt(currentPage(), key - 1)?.button;
+      const provider = providerOf(button);
+      if (provider) void usageClient.refresh(provider,true);
+      else navigateFromTile(button,key);
     }
     state.hidReportCount += 1;
     state.hidReports.push({ number: state.hidReportCount, reportId: 0, bytes: [], decoded });
@@ -1888,11 +1930,12 @@ function saveProfile() {
   state.profiles[state.activeProfileIndex] = state.profile;
   autoProfiles.reconcile(state.profiles, state.profile);
   const revision = ++saveRevision;
-  void syncDeviceRuntime();
+  const navigating = currentPage() !== scheduledPage;
+  void syncDeviceRuntime(navigating);
   const status = document.querySelector('#saveState');
   status.textContent = t('saving');
   status.classList.add('saving');
-  scheduleAutomaticPageImages();
+  scheduleAutomaticPageImages(navigating);
   const write = new Promise((resolve, reject) => persistenceWaiters.push({ revision, resolve, reject }));
   write.catch(() => {});
   clearTimeout(persistenceTimer);
@@ -1934,22 +1977,33 @@ async function flushProfilePersistence() {
   }
 }
 
-function scheduleAutomaticPageImages() {
+function scheduleAutomaticPageImages(navigating = currentPage() !== scheduledPage) {
   clearTimeout(automaticPageSyncTimer);
   automaticPageSyncTimer = null;
+  scheduledPage = currentPage();
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
   if (!state.hidDevice?.native) return;
+  if (navigating && !deviceConnectSyncPending) navigationStartedAt = performance.now();
   automaticPageSyncTimer = setTimeout(() => {
     automaticPageSyncTimer = null;
     if (!state.hidDevice?.native || state.deckScreenSleeping || state.deckScreenSaverActive) return;
-    if (state.deviceOutputBusy) {
-      scheduleAutomaticPageImages();
+    if (state.deviceOutputBusy || state.metricImagesBusy) {
+      state.pageImagesPending = true;
       return;
     }
     const clearBeforeSync = deviceConnectSyncPending;
     deviceConnectSyncPending = false;
     void sendCurrentPageImages(clearBeforeSync);
-  }, automaticPageSyncDelayMs);
+  }, navigating && !deviceConnectSyncPending ? 0 : automaticPageSyncDelayMs);
+}
+
+function flushPendingPageImages() {
+  if (!state.pageImagesPending || state.deviceOutputBusy || state.metricImagesBusy) return;
+  state.pageImagesPending = false;
+  if (automaticPageSyncTimer || state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native) return;
+  const clear = deviceConnectSyncPending;
+  deviceConnectSyncPending = false;
+  void sendCurrentPageImages(clear);
 }
 
 function scheduleDeviceConnectSync() {
@@ -2593,7 +2647,7 @@ function renderGrid() {
     }
     grid.append(slot);
     if (button?.actionId === 'star.panel') el.classList.add('star-key');
-    if (metricTile || clockTile || weatherTile || pageIndicatorTile || button?.actionId === 'star.panel' || isPoePanel(button)) refreshTileFacePreview(el, button);
+    if (metricTile || clockTile || weatherTile || pageIndicatorTile || button?.actionId === 'star.panel' || isGamePanel(button) || providerOf(button)) refreshTileFacePreview(el, button);
   }
 
   const nav = document.querySelector('#pageNav');
@@ -2687,6 +2741,7 @@ function updateDeviceOutputButtons() {
   const brightnessSlider = document.querySelector('#deviceBrightness');
   if (clearDeviceButton) clearDeviceButton.disabled = !connected || state.deviceOutputBusy;
   if (brightnessSlider) brightnessSlider.disabled = !connected || state.deviceOutputBusy;
+  flushPendingPageImages();
   flushPendingMetricImages();
 }
 
@@ -2794,17 +2849,17 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
   context.fillRect(0, 0, 300, 300);
   if (blank) return canvas;
   paintTileBackground(context, button, tileWidth, tileHeight, tileX, tileY);
-  if (isPoePanel(button) && !asset) {
+  if (isGamePanel(button) && !asset) {
     context.translate(-tileX * 300, -tileY * 300);
     context.scale(tileWidth, tileHeight);
-    drawPoePanel(context,button,{
+    drawGamePanel(context,button,{
       title:faceTitle, lang:state.lang, textColor:faceTextColor, resized,
       titleScale:tilePartCssScale(button,'title'), iconScale:tilePartScale(button,'icon'),
       background:normalizeTileBackground(button.background)
     });
     return canvas;
   }
-  if (button?.actionId === 'star.panel') {
+  if (button?.actionId === 'star.panel' || providerOf(button)) {
     const cfg = button.config || {};
     if (asset?.mimeType?.startsWith('image/')) {
       const image = new Image();
@@ -2818,6 +2873,14 @@ async function keyFaceAsset(button, physicalKey, profileAssets = state.profile.l
     }
     context.translate(-tileX*300,-tileY*300);
     context.scale(tileWidth,tileHeight);
+    if (providerOf(button)) {
+      drawUsage(context,usageFace(button),{
+        title:resized ? '' : faceTitle, provider:providerOf(button), textColor:faceTextColor,
+        titleScale:tilePartScale(button,'title'), valueScale:tilePartCssScale(button,'value'),
+        background:Boolean(asset || normalizeTileBackground(button.background))
+      });
+      return canvas;
+    }
     drawPanel(context,panelData(cfg,starLink,state.lang),resized ? '' : faceTitle,cfg.style,faceTextColor,
       tilePartCssScale(button,cfg.field ? 'value' : 'icon'),tilePartScale(button,'title'),Boolean(asset || normalizeTileBackground(button.background)));
     return canvas;
@@ -3266,8 +3329,8 @@ function bytesToBase64(bytes) {
 async function prepareKeyImage(physicalKey, button, profileAssets, blank = false, tileAnchor = physicalKey - 1) {
   const face = await keyFaceAsset(button, physicalKey, profileAssets, blank, tileAnchor);
   try {
-    const jpeg = await encodeSs550KeyImage(face);
-    return { physicalKey, jpegBase64: bytesToBase64(jpeg) };
+    const jpegBase64 = await encodeSs550KeyImage(face, { quality: 0.82, base64: true });
+    return { physicalKey, jpegBase64 };
   } finally {
     face.width = 0;
     face.height = 0;
@@ -3363,7 +3426,8 @@ async function prepareKeyImageBatch(entries) {
 }
 
 function dynamicKeyImageSignature(button) {
-  if (isPoePanel(button)) return [button.config.poePanel,button.config.shortcut];
+  if (providerOf(button)) return [providerOf(button),usageFace(button)];
+  if (isGamePanel(button)) return [button.config.poePanel,button.config.silverPanel,button.config.shortcut];
   if (button?.actionId === 'star.panel') return [button.config,panelData(button.config || {},starLink,state.lang)];
   if (button?.actionId === 'system.metric') {
     const metric = button.config?.metric || 'cpu';
@@ -3434,11 +3498,17 @@ function keyImageRenderCacheEntry({ physicalKey, button, profileAssets, blank, t
 
 async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly = false } = {}) {
   const images = await prepareKeyImageBatch(entries);
+  if (state.deckScreenSleeping || state.deckScreenSaverActive || !state.hidDevice?.native ||
+      (!clearBeforeSync && entries[0]?.cachePage !== currentPage())) {
+    return { sent: 0, total: 0, skipped: images.length, physicalKeys: [] };
+  }
   const changedImages = changedOnly && !clearBeforeSync
     ? images.filter((image) => state.physicalImageCache.get(image.physicalKey) !== image.jpegBase64)
     : images;
   if (!changedImages.length) return { sent: 0, total: 0, skipped: images.length, physicalKeys: [] };
+  // If the request times out, the host may still have sent part of the page.
   if (clearBeforeSync) state.physicalImageCache.clear();
+  else for (const image of changedImages) state.physicalImageCache.delete(image.physicalKey);
   const { response, data: result } = await requestJsonWithTimeout('/api/device/images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -3456,30 +3526,34 @@ async function sendKeyImageBatch(entries, { clearBeforeSync = false, changedOnly
   return { ...result, sent: changedImages.length, total: changedImages.length, skipped: images.length - changedImages.length };
 }
 
-async function sendCurrentPageImages(clearBeforeSync = false, forceRestore = false) {
+async function sendCurrentPageImages(clearBeforeSync = false) {
   if (!state.hidDevice?.native) return;
   if (state.deckScreenSleeping || state.deckScreenSaverActive) return;
-  if (state.deviceOutputBusy) {
+  if (state.deviceOutputBusy || state.metricImagesBusy) {
     state.pageImagesPending = true;
+    if (clearBeforeSync) deviceConnectSyncPending = true;
     return;
   }
-  const assets = state.profile.legacy?.assets ?? null;
-  const entries = Array.from({ length: 15 }, (_, index) => {
-    const resolved = buttonAnchorAt(currentPage(), index);
-    const button = resolved?.button || null;
-    return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, assets, blank: !button, cachePage: currentPage() };
-  });
   const page = currentPage();
+  const started = navigationStartedAt;
+  navigationStartedAt = null;
+  const profileAssets = state.profile.legacy?.assets ?? null;
+  const entries = Array.from({ length: 15 }, (_, index) => {
+    const resolved = buttonAnchorAt(page, index);
+    const button = resolved?.button || null;
+    return { button: button ? { ...button } : null, physicalKey: index + 1, tileAnchor: resolved?.anchor ?? index, profileAssets, blank: !button, cachePage: page };
+  });
   state.deviceOutputBusy = true;
   updateDeviceOutputButtons();
   let sent = 0;
   let failedKey = entries[0].physicalKey;
   try {
-    const result = await sendKeyImageBatch(entries.map(({ button, physicalKey, tileAnchor, assets: profileAssets, blank }) => ({
-      button, physicalKey, tileAnchor, profileAssets, blank, cachePage: page,
-    })), { clearBeforeSync, changedOnly: !clearBeforeSync });
+    const result = await sendKeyImageBatch(entries, { clearBeforeSync, changedOnly: !clearBeforeSync });
     sent = result.sent;
-    if (sent > 0 || clearBeforeSync) showToast(t('pageImagesSent', { count: String(sent) }));
+    if (page === currentPage() && (sent > 0 || clearBeforeSync)) {
+      const elapsed = started === null ? '' : ' · ' + Math.round(performance.now() - started) + ' ms';
+      showToast(t('pageImagesSent', { count: String(sent) }) + elapsed);
+    }
   } catch (error) {
     sent = Number.isInteger(error?.batchSent) ? error.batchSent : (Number.isInteger(error?.sent) ? error.sent : sent);
     failedKey = Number.isInteger(error?.failedKey) && error.failedKey > 0
@@ -3491,11 +3565,6 @@ async function sendCurrentPageImages(clearBeforeSync = false, forceRestore = fal
   } finally {
     state.deviceOutputBusy = false;
     updateDeviceOutputButtons();
-    if (state.pageImagesPending) {
-      state.pageImagesPending = false;
-      state.physicalImageCache.clear();
-      queueMicrotask(() => void sendCurrentPageImages());
-    }
   }
 }
 
@@ -3639,7 +3708,7 @@ function renderEditor() {
     run.type = 'button';
     run.className = 'mini-button';
     run.textContent = t('testAction');
-    if (isPoePanel(button) && !hasShortcut(button)) run.disabled = true;
+    if (isGamePanel(button) && !hasShortcut(button)) run.disabled = true;
     let testActionBusy = false;
     run.addEventListener('click', async () => {
       if (testActionBusy) return;
@@ -3662,12 +3731,13 @@ function renderEditor() {
   heading.className = 'editor-title';
   heading.textContent = t('selectedKey', { n: state.selectedKey + 1 });
   editor.append(heading, actions);
-  if (isPoePanel(button)) {
+  if (isGamePanel(button)) {
     const hint = document.createElement('small');
     hint.className = 'field-hint';
     hint.textContent = !hasShortcut(button)
       ? (state.lang === 'es' ? 'Sin asignar. Si el juego permite vincular este panel a una tecla, usa «Capturar tecla» para grabarla aquí.' : 'Unbound. If the game supports a key for this panel, record it here with Capture key.')
       : (state.lang === 'es' ? 'Usa el SS-550 con Path of Exile 2 en primer plano. Si cambiaste el atajo en el juego, grábalo aquí.' : 'Use the SS-550 with Path of Exile 2 in the foreground. Record your in-game binding here if it differs.');
+    if (isSilverPanel(button)) hint.textContent = hint.textContent.replace('Path of Exile 2','Silver Palace');
     editor.append(hint);
   }
   if (button.actionId === 'star.panel') appendStarEditor(editor,button,state.profile,state.lang,() => {
@@ -3676,6 +3746,7 @@ function renderEditor() {
     renderEditor();
   });
   if (button.actionId === 'system.screensaver') appendScreensaverEditor(editor, button);
+  if (providerOf(button)) appendUsageEditor(editor,button,usageClient,state.lang,showToast);
   const configFields = action.configSchema.filter((field) => field.key !== 'accentColor');
   if (configFields.length) {
     const section = document.createElement('div');
@@ -3877,6 +3948,11 @@ function renderEditor() {
           button.config.presentation = 'dashboard';
         }
         saveProfile();
+        if (providerOf(button)) {
+          renderGrid();
+          if (field.key === 'interval') usageClient.restart();
+          return;
+        }
         if (field.type === 'destination-profile' || field.type === 'destination-page') {
           renderGrid();
           renderEditor();
@@ -4325,7 +4401,7 @@ function appendTilePartSizeEditors(container, button) {
   const clockTile = button.actionId === 'system.clock';
   const titleVisible = size.width === 1 && size.height === 1 && button.showTitle !== false && Boolean(buttonDeckDisplayText(button).trim());
   const starTile = button.actionId === 'star.panel';
-  const iconVisible = starTile ? !button.config?.field : button.actionId !== 'profile.pageIndicator' && !button.imageRef && (weatherTile
+  const iconVisible = starTile ? !button.config?.field : !providerOf(button) && button.actionId !== 'profile.pageIndicator' && !button.imageRef && (weatherTile
     ? button.config?.layout === 'icon'
     : metricTile
       ? !['compact', 'ring', 'minimal'].includes(button.config?.presentation)
@@ -4334,7 +4410,7 @@ function appendTilePartSizeEditors(container, button) {
     || (weatherTile && button.config?.layout === 'air-quality');
   const parts = [
     ...(titleVisible ? [['title', t('tilePartTitleSize')]] : []),
-    ...((weatherTile || metricTile || clockTile || (starTile && button.config?.field)) ? [['value', t('tilePartValueSize')]] : []),
+    ...((weatherTile || metricTile || clockTile || providerOf(button) || (starTile && button.config?.field)) ? [['value', t('tilePartValueSize')]] : []),
     ...(weatherTile && button.config?.layout !== 'compact' && button.config?.layout !== 'icon' ? [['condition', t('tilePartConditionSize')]] : []),
     ...(weatherTile ? [['location', t('tilePartLocationSize')]] : []),
     ...(detailVisible ? [['detail', t('tilePartDetailSize')]] : []),
@@ -4362,7 +4438,7 @@ function appendTilePartSizeEditors(container, button) {
       value.textContent = `${range.value}%`;
       const tile = document.querySelector(`#keyGrid [data-key-index="${state.selectedKey}"]`);
       if (tile) tile.style.setProperty(`--tile-${part}-scale`, tilePartCssScale(button, part).toFixed(3));
-      if (starTile || isPoePanel(button)) refreshTileFacePreview(tile,button);
+      if (starTile || isGamePanel(button) || providerOf(button)) refreshTileFacePreview(tile,button);
     });
     range.addEventListener('change', () => persistButtonAppearance(button));
   }
@@ -5501,7 +5577,7 @@ function captureShortcut(control, button) {
     button.config.shortcut = value;
     control.value = value;
     saveProfile();
-    if (isPoePanel(button)) {
+    if (isGamePanel(button)) {
       renderGrid();
       renderEditor();
     }
@@ -5600,6 +5676,9 @@ function openNewProfileDialog() {
   template.hidden = false;
   template.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil de 10 páginas para el SS-550' : 'Create a 10-page profile for the SS-550';
   const poeTemplate = document.querySelector('#poe2Template');
+  const silver = document.querySelector('#silverTemplate');
+  silver.hidden = false;
+  silver.querySelector('small').textContent = state.lang === 'es' ? '28 atajos en dos páginas · Paneles y exploración' : '28 shortcuts on two pages · Panels and exploration';
   poeTemplate.hidden = false;
   poeTemplate.querySelector('small').textContent = state.lang === 'es' ? 'Crear perfil con 12 paneles y 3 teclas libres' : 'Create a profile with 12 panels and 3 free keys';
   dialog.querySelector('h2').textContent = t('newProfile');
@@ -5632,9 +5711,10 @@ function assignAction(actionId, keyIndex = state.selectedKey) {
   if (actionId === 'profile.folder' && state.profile.pages.length > 1 && Number(config.pageIndex) === state.profile.activePage) {
     config.pageIndex = (state.profile.activePage + 1) % state.profile.pages.length;
   }
+  const newMeter = providerOf({actionId}) && previous?.actionId !== actionId;
   currentPage().buttons[keyIndex] = {
-    actionId, title: previous?.title || '', icon: previous?.icon || '', config,
-    ...(previous?.titleCleared === true ? { titleCleared: true } : {}),
+    actionId, title: newMeter ? '' : previous?.title || '', icon: previous?.icon || '', config,
+    ...(!newMeter && previous?.titleCleared === true ? { titleCleared: true } : {}),
     ...(previous?.legacy ? { legacy: previous.legacy, legacyActionId: previous.actionId } : {}),
     ...(previous?.imageRef ? { imageRef: previous.imageRef } : {}),
     ...(previous?.size ? { size: previous.size } : {})
@@ -5923,6 +6003,7 @@ function renameProfile(index) {
   dialog.dataset.renameIndex = String(index);
   document.querySelector('#starTemplate').hidden = true;
   document.querySelector('#poe2Template').hidden = true;
+  document.querySelector('#silverTemplate').hidden = true;
   dialog.querySelector('h2').textContent = t('renameProfile');
   dialog.querySelector('.primary-button').textContent = t('savePageName');
   const input = document.querySelector('#profileInput');
@@ -6402,6 +6483,7 @@ async function init() {
   }
   document.querySelector('#starTemplate').addEventListener('click', () => createGameProfile(starProfile(state.lang)));
   document.querySelector('#poe2Template').addEventListener('click', () => createGameProfile(poe2Profile(state.lang)));
+  document.querySelector('#silverTemplate').addEventListener('click', () => createGameProfile(silverPalaceProfile(state.lang)));
   document.querySelector('#profileForm').addEventListener('submit', (event) => {
     event.preventDefault();
     const dialog = document.querySelector('#profileDialog');

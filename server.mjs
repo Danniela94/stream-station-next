@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createStarLink } from './server/star-link.mjs';
+import { claudeBridge, readCodex, usageMonitor } from './server/usage.mjs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -11,6 +12,7 @@ import {
   createSs550WindowsHidBrightnessSequenceCandidate,
   createSs550WindowsHidClearAllSequenceCandidate,
   createSs550WindowsHidImageSequenceCandidate,
+  ss550ImageBatches,
 } from './device/ss550-protocol.js';
 import { ss550ReferenceImageSlot } from './device/ss550-layout.js';
 import { PROFILE_NAVIGATION_ACTION_IDS, isProfileNavigationAction, shouldRunPhysicalActionOnEdge } from './device/physical-actions.js';
@@ -29,6 +31,8 @@ const userDataRoot = process.env.LOCALAPPDATA
     : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share')));
 const appStateFile = path.join(userDataRoot, 'Stream Station Next', 'app-state.json');
 const appStateBackupFile = `${appStateFile}.bak`;
+const claude = claudeBridge(path.dirname(appStateFile));
+const usage = usageMonitor({codex:readCodex, claude:claude.read});
 const maxAppStateBytes = 128 * 1024 * 1024;
 const allowedOrigins = new Set([`http://${host}:${port}`, `http://localhost:${port}`]);
 let previousCpuSample = null;
@@ -1681,10 +1685,10 @@ async function sendDeviceImages(request, response) {
         const reports = createSs550WindowsHidClearAllSequenceCandidate();
         await writeDeviceReports(reports);
       }
-      for (const sequence of sequences) {
-        failedKey = sequence.physicalKey;
-        await writeDeviceReports(sequence.reports);
-        sent += 1;
+      for (const batch of ss550ImageBatches(sequences)) {
+        failedKey = batch.keys[0];
+        await writeDeviceReports(batch.reports);
+        sent += batch.keys.length;
       }
     });
     await queuedSequence;
@@ -1876,6 +1880,21 @@ async function listBuiltinKeyIcons() {
 
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', `http://${host}:${port}`).pathname;
+  if (request.method === 'POST' && pathname === '/api/usage') {
+    if (!allowedOrigins.has(request.headers.origin)) return sendJson(response,403,{error:'origin_rejected'});
+    if (!/^application\/json\b/i.test(request.headers['content-type'] || '')) return sendJson(response,415,{error:'json_required'});
+    let input;
+    try { input = await readJsonRequest(request,1024); } catch { return sendJson(response,400,{error:'invalid_request'}); }
+    if (!['claude','codex'].includes(input?.provider)) return sendJson(response,400,{error:'invalid_provider'});
+    if (input.configure !== undefined) {
+      if (input.provider !== 'claude' || typeof input.configure !== 'boolean' || input.confirmed !== true) {
+        return sendJson(response,400,{error:'invalid_request'});
+      }
+      try { await claude.configure(input.configure); }
+      catch { return sendJson(response,409,{error:'settings_conflict'}); }
+    }
+    return sendJson(response,200,await usage.read(input.provider,input.force === true));
+  }
   if (request.method === 'GET' && pathname === '/api/icons/catalog') {
     if (request.headers.origin && !allowedOrigins.has(request.headers.origin)) {
       sendJson(response, 403, { error: 'origin_rejected' });

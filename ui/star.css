@@ -5,6 +5,9 @@
   border:1px solid color-mix(in srgb,var(--card-accent) 35%,transparent);border-radius:13px;color:var(--card-text);
   background:radial-gradient(ellipse at top left,var(--card-glow),transparent 75%),var(--card-bg);
   transition:transform .18s ease-out,border-color .18s}
+#silverTemplate:not([hidden]){
+  --card-accent:#acf0ff;--card-text:#effbff;--card-muted:#c0d3ec;--card-glow:#25415e;--card-bg:#10142a;
+  margin-top:10px}
 #poe2Template:not([hidden]){
   --card-accent:#eac483;--card-text:#fff4de;--card-muted:#e1c9a4;--card-glow:#51381f;--card-bg:#15100d;
   margin-top:10px}

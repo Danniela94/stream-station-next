@@ -1,5 +1,28 @@
 # Stream Station Next
 
+## Uso de Codex y Claude Code
+
+En **Acciones → Uso de IA**, elige **Uso de Codex** o **Uso de Claude**. Cada tecla puede mostrar dos barras o un anillo para la ventana de 5 horas, la de 7 días o la que tenga mayor consumo. En Propiedades puedes ver porcentaje consumido o disponible, elegir cuenta atrás o fecha y hora local y actualizar cada 1, 2, 5 o 15 minutos. El color depende del consumo. Pasa a ámbar al 70 % y a rojo al 90 %. El aviso **Anterior** marca muestras de más de 15 minutos o una consulta fallida. Los datos vencidos se ocultan.
+
+Solo se consulta la página visible. Pulsa el botón físico o **Actualizar ahora** para releer los datos. Las lecturas simultáneas del mismo proveedor se agrupan. Las consultas manuales de Codex respetan un mínimo de 10 segundos. Los límites disponibles dependen de la cuenta.
+
+- **Codex** usa [account/rateLimits/read](https://developers.openai.com/codex/app-server/) en el cliente local. Inicia sesión con ChatGPT en Codex. Next busca la CLI y la versión incluida con la aplicación de Windows.
+- **Claude Code** usa los campos [rate_limits de statusLine](https://code.claude.com/docs/en/statusline). Pulsa **Vincular Claude Code**, confirma y reinicia Claude Code. Después de una respuesta en una cuenta compatible se publicarán los porcentajes. Actualizar el tile vuelve a leer la última muestra, sin enviar mensajes al modelo. La vinculación opcional guarda una copia de `~/.claude/settings.json` si existe y respeta `CLAUDE_CONFIG_DIR`. **Desvincular Claude Code** quita la entrada de Next. Hazlo antes de desinstalar Next si activaste este enlace.
+- Si ya tienes otra línea de estado, Next la respeta. Para integrarla manualmente, copia [claude-statusline.cjs](server/claude-statusline.cjs) a `%LOCALAPPDATA%\Stream Station Next\`. Desde tu script actual, pasa el mismo JSON por entrada estándar a Node con esa copia como argumento y descarta su salida de texto. El complemento solo guarda porcentajes, momentos de reinicio y fecha de lectura en `claude-usage.json` junto al script. Ningún medidor pide claves ni guarda datos de uso en perfiles exportados.
+
+## Silver Palace
+
+Pulsa **+ → Silver Palace** para crear dos páginas. La tecla 15 alterna entre ellas. Activa **Acciones desde teclas físicas** y usa el juego en primer plano. Puedes vincular su ejecutable desde **Gestionar perfiles**. El perfil se basa en los [controles de PC de la versión 1.0](https://silverpalacegame.wiki/guides/controls-and-keybinds-guide/). Ajusta las diferencias con **Capturar tecla**.
+
+| Página | Fila superior | Fila central | Fila inferior |
+| --- | --- | --- | --- |
+| Paneles | Inventario, personajes, mapa, encargos, compañeros | Eventos, agenda, revelación, hora, correo | Guía, tienda, foto, menú, exploración |
+| Exploración | Aliados 1 a 4, seguir misión | Interactuar, montura, sigilo, habilidad, definitiva | Orden, plan de fase, reconstruir, chat, paneles |
+
+## Cambio de página y perfil
+
+Al navegar, Next prepara la página sin la demora que agrupa las ediciones del diseñador. Prioriza la página más reciente frente a las actualizaciones periódicas y entrega las imágenes modificadas al lector en un lote. Conserva el comando de refresco de cada tecla. El aviso de envío indica el tiempo hasta la confirmación del host USB en milisegundos. La pantalla física puede tardar algo más.
+
 ## Regreso al cerrar una aplicación vinculada
 
 En **Gestionar perfiles**, vincula un ejecutable al perfil y activa **Cambiar perfil según aplicación**. Next conserva la página que estabas usando antes del cambio. Al cerrar la última instancia del ejecutable vinculado, regresa a esa página. Minimizar o usar Alt+Tab mantiene el perfil del programa abierto. Si activaste varias aplicaciones vinculadas, vuelve a la anterior que siga abierta. Elegir otro perfil manualmente cancela el regreso pendiente.

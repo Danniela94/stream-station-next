@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { poe2Profile, isPoePanel, hasShortcut, shortcutBadge } from '../ui/poe2-profile.js';
+import { poe2Profile, isPoePanel } from '../ui/poe2-profile.js';
+import { hasShortcut, shortcutBadge } from '../ui/game-panel.js';
 import { shouldRunPhysicalActionOnEdge } from '../device/physical-actions.js';
 
 test('PoE 2 keeps the menu order, 11 shortcuts, unbound Events and three free keys', () => {

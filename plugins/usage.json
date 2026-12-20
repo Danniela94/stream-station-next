@@ -1,0 +1,36 @@
+{
+  "pluginId": "org.streamstation.next.usage",
+  "version": 1,
+  "actions": [
+    {
+      "id": "usage.codex",
+      "name": {"es":"Uso de Codex","en":"Codex usage"},
+      "description": {"es":"Cuota de 5 horas y semanal. Pulsa la tecla para actualizar.","en":"5-hour and weekly limits. Press the key to refresh."},
+      "category": {"es":"Uso de IA","en":"AI usage"},
+      "icon": "◫",
+      "kind": "telemetry",
+      "config": {"view":"both","mode":"used","reset":"countdown","interval":"120"},
+      "configSchema": [
+        {"key":"view","type":"select","label":{"es":"Ventana","en":"Window"},"options":[{"value":"both","label":{"es":"Dos barras · 5 h y 7 d","en":"Dual bars · 5 h and 7 d"}},{"value":"short","label":{"es":"Anillo · 5 horas","en":"Ring · 5 hours"}},{"value":"week","label":{"es":"Anillo · 7 días","en":"Ring · 7 days"}},{"value":"highest","label":{"es":"Anillo · Mayor uso","en":"Ring · Highest usage"}}]},
+        {"key":"mode","type":"select","label":{"es":"Porcentaje","en":"Percentage"},"options":[{"value":"used","label":{"es":"Consumido","en":"Used"}},{"value":"remaining","label":{"es":"Disponible","en":"Remaining"}}]},
+        {"key":"reset","type":"select","label":{"es":"Reinicio","en":"Reset"},"options":[{"value":"countdown","label":{"es":"Tiempo restante","en":"Countdown"}},{"value":"local","label":{"es":"Día y hora local","en":"Local day and time"}}]},
+        {"key":"interval","type":"select","label":{"es":"Actualizar cada","en":"Refresh every"},"options":[{"value":"60","label":{"es":"1 minuto","en":"1 minute"}},{"value":"120","label":{"es":"2 minutos","en":"2 minutes"}},{"value":"300","label":{"es":"5 minutos","en":"5 minutes"}},{"value":"900","label":{"es":"15 minutos","en":"15 minutes"}}]}
+      ]
+    },
+    {
+      "id": "usage.claude",
+      "name": {"es":"Uso de Claude","en":"Claude usage"},
+      "description": {"es":"Cuota de 5 horas y semanal. Pulsa la tecla para actualizar.","en":"5-hour and weekly limits. Press the key to refresh."},
+      "category": {"es":"Uso de IA","en":"AI usage"},
+      "icon": "✳",
+      "kind": "telemetry",
+      "config": {"view":"both","mode":"used","reset":"countdown","interval":"120"},
+      "configSchema": [
+        {"key":"view","type":"select","label":{"es":"Ventana","en":"Window"},"options":[{"value":"both","label":{"es":"Dos barras · 5 h y 7 d","en":"Dual bars · 5 h and 7 d"}},{"value":"short","label":{"es":"Anillo · 5 horas","en":"Ring · 5 hours"}},{"value":"week","label":{"es":"Anillo · 7 días","en":"Ring · 7 days"}},{"value":"highest","label":{"es":"Anillo · Mayor uso","en":"Ring · Highest usage"}}]},
+        {"key":"mode","type":"select","label":{"es":"Porcentaje","en":"Percentage"},"options":[{"value":"used","label":{"es":"Consumido","en":"Used"}},{"value":"remaining","label":{"es":"Disponible","en":"Remaining"}}]},
+        {"key":"reset","type":"select","label":{"es":"Reinicio","en":"Reset"},"options":[{"value":"countdown","label":{"es":"Tiempo restante","en":"Countdown"}},{"value":"local","label":{"es":"Día y hora local","en":"Local day and time"}}]},
+        {"key":"interval","type":"select","label":{"es":"Actualizar cada","en":"Refresh every"},"options":[{"value":"60","label":{"es":"1 minuto","en":"1 minute"}},{"value":"120","label":{"es":"2 minutos","en":"2 minutes"}},{"value":"300","label":{"es":"5 minutos","en":"5 minutes"}},{"value":"900","label":{"es":"15 minutos","en":"15 minutes"}}]}
+      ]
+    }
+  ]
+}

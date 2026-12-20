@@ -106,6 +106,23 @@ export function createSs550WindowsHidImageSequenceCandidate(imageSlot, jpegBytes
   ];
 }
 
+// Keep complete BAT/data/STP sequences together. One native round trip per
+// ordinary page, with a bound for unusually large imported JPEGs.
+export function* ss550ImageBatches(sequences, maxReports = 512) {
+  let reports = [];
+  let keys = [];
+  for (const sequence of sequences) {
+    if (keys.length && reports.length + sequence.reports.length > maxReports) {
+      yield { keys, reports };
+      reports = [];
+      keys = [];
+    }
+    keys.push(sequence.physicalKey);
+    reports.push(...sequence.reports);
+  }
+  if (keys.length) yield { keys, reports };
+}
+
 export function createSs550WakeClearBrightnessSequence(brightnessPercent) {
   if (!Number.isFinite(brightnessPercent) || brightnessPercent < 0 || brightnessPercent > 100) {
     throw new RangeError('Brightness must be between 0 and 100.');

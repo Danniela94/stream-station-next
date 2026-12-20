@@ -12,7 +12,7 @@ function assetToBlob(asset) {
 
 // Convert an imported/profile image into the SS-550 reference driver's face format.
 // This only returns bytes; it does not open or write to a HID device.
-export async function encodeSs550KeyImage(asset, { quality = 0.9 } = {}) {
+export async function encodeSs550KeyImage(asset, { quality = 0.9, base64 = false } = {}) {
   if (!Number.isFinite(quality) || quality < 0.1 || quality > 1) {
     throw new RangeError('JPEG quality must be between 0.1 and 1.');
   }
@@ -45,6 +45,13 @@ export async function encodeSs550KeyImage(asset, { quality = 0.9 } = {}) {
     context.rotate(Math.PI);
     context.drawImage(imageSource, (100 - width) / 2, (100 - height) / 2, width, height);
 
+    // The page endpoint needs base64 directly. These fixed 100px canvases avoid
+    // idle-time scheduling and a Blob -> buffer -> binary -> base64 round trip.
+    if (base64) {
+      const url = canvas.toDataURL('image/jpeg', quality);
+      if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('JPEG encoding failed.');
+      return url.slice(url.indexOf(',') + 1);
+    }
     const jpeg = await new Promise((resolve, reject) => {
       canvas.toBlob((output) => output ? resolve(output) : reject(new Error('JPEG encoding failed.')), 'image/jpeg', quality);
     });
